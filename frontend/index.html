@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nimonspedia - Marketplace</title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="nav-brand">Nimonspedia</div>
+            <div class="nav-links" id="navLinks">
+                <a href="/login">Login</a>
+                <a href="/register">Daftar</a>
+            </div>
+        </nav>
+    </header>
+    <main class="container">
+        <section class="hero-section">
+            <h1 class="hero-title">Selamat Datang di Nimonspedia</h1>
+            <p class="hero-subtitle">Marketplace untuk semua kebutuhan Anda</p>
+        </section>
+    </main>
+    <script src="/js/config.js"></script>
+    <script src="/js/ajax-utils.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        function initPage() {
+            checkAuth().then(function(user) {
+                const navLinks = document.getElementById('navLinks');
+
+                if (user) {
+                    navLinks.innerHTML = '<span class="welcome-text">Welcome, ' + user.name + '</span>' +
+                        '<button onclick="logout()">Logout</button>';
+                }
+            });
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

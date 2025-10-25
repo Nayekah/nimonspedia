@@ -1,0 +1,13 @@
+# Composer
+/src/vendor/
+/src/composer.lock
+
+# Cache
+/cache/
+/src/cache/
+
+# Uploads
+/uploads/
+
+# Environment
+.env

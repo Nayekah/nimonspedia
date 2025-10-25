@@ -1,0 +1,240 @@
+function showError(message) {
+    const errorDiv = document.getElementById('error-message');
+    if (errorDiv) {
+        errorDiv.textContent = message;
+        errorDiv.classList.add('show');
+    }
+}
+
+function hideError() {
+    const errorDiv = document.getElementById('error-message');
+    if (errorDiv) {
+        errorDiv.classList.remove('show');
+    }
+}
+
+function setLoading(button, isLoading) {
+    if (isLoading) {
+        button.disabled = true;
+        button.dataset.originalText = button.textContent;
+        button.textContent = 'Loading...';
+    } else {
+        button.disabled = false;
+        button.textContent = button.dataset.originalText;
+    }
+}
+
+function setupPasswordToggle() {
+    if (document.querySelector('.multistep-register-container')) {
+        return;
+    }
+
+    const toggleButtons = document.querySelectorAll('.toggle-password');
+    toggleButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const wrapper = this.closest('.password-wrapper');
+            const input = wrapper.querySelector('input');
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                this.textContent = 'Hide';
+            } else {
+                input.type = 'password';
+                this.textContent = 'Show';
+            }
+        });
+    });
+}
+
+function handleLogin() {
+    const form = document.getElementById('loginForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    setupLoginPasswordToggle();
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        hideError();
+
+        const formData = {
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value
+        };
+
+        setLoading(submitBtn, true);
+
+        AjaxUtils.post(API_BASE_URL + '/auth/login', formData, {
+            credentials: true,
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(function(response) {
+            const result = response.data;
+
+            if (result.success) {
+                window.location.href = '/';
+            } else {
+                showError(result.message || 'Login gagal. Periksa email dan kata sandi Anda.');
+                setLoading(submitBtn, false);
+            }
+        })
+        .catch(function(error) {
+            if (error.data && error.data.message) {
+                showError(error.data.message);
+            } else {
+                showError('Terjadi kesalahan jaringan. Periksa koneksi Anda.');
+            }
+            setLoading(submitBtn, false);
+        });
+    });
+}
+
+function setupLoginPasswordToggle() {
+    const toggleButton = document.querySelector('.toggle-password');
+    if (!toggleButton) return;
+
+    toggleButton.addEventListener('click', function(e) {
+        e.preventDefault();
+        const wrapper = this.closest('.password-input-wrapper');
+        const input = wrapper.querySelector('input');
+        const eyeOpen = this.querySelector('.eye-open');
+        const eyeClosed = this.querySelector('.eye-closed');
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            if (eyeOpen) eyeOpen.classList.add('hidden');
+            if (eyeClosed) eyeClosed.classList.remove('hidden');
+        } else {
+            input.type = 'password';
+            if (eyeOpen) eyeOpen.classList.remove('hidden');
+            if (eyeClosed) eyeClosed.classList.add('hidden');
+        }
+    });
+}
+
+function handleRegister() {
+    const form = document.getElementById('registerForm');
+
+    if (document.querySelector('.multistep-register-container')) {
+        console.log('Multistep form detected - skipping handleRegister initialization');
+        return;
+    }
+
+    const submitBtn = document.getElementById('submitBtn');
+    const roleInputs = document.querySelectorAll('input[name="role"]');
+    const sellerFields = document.getElementById('sellerFields');
+
+    setupPasswordToggle();
+
+    roleInputs.forEach(function(input) {
+        input.addEventListener('change', function() {
+            if (this.value === 'SELLER') {
+                if (sellerFields) {
+                    sellerFields.classList.remove('hidden');
+                }
+                const storeNameField = document.getElementById('store_name');
+                const storeDescField = document.getElementById('store_description');
+                if (storeNameField) storeNameField.required = true;
+                if (storeDescField) storeDescField.required = true;
+            } else {
+                if (sellerFields) {
+                    sellerFields.classList.add('hidden');
+                }
+                const storeNameField = document.getElementById('store_name');
+                const storeDescField = document.getElementById('store_description');
+                if (storeNameField) storeNameField.required = false;
+                if (storeDescField) storeDescField.required = false;
+            }
+        });
+    });
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        hideError();
+
+        const role = document.querySelector('input[name="role"]:checked').value;
+        const formData = new FormData();
+
+        formData.append('role', role);
+        formData.append('name', document.getElementById('name').value);
+        formData.append('email', document.getElementById('email').value);
+        formData.append('password', document.getElementById('password').value);
+        formData.append('confirm_password', document.getElementById('confirm_password').value);
+        formData.append('address', document.getElementById('address').value);
+
+        if (role === 'SELLER') {
+            formData.append('store_name', document.getElementById('store_name').value);
+            formData.append('store_description', document.getElementById('store_description').value);
+
+            const logoFile = document.getElementById('store_logo').files[0];
+            if (logoFile) {
+                formData.append('store_logo', logoFile);
+            }
+        }
+
+        setLoading(submitBtn, true);
+
+        AjaxUtils.post(API_BASE_URL + '/auth/register', formData, {
+            credentials: true
+        })
+        .then(function(response) {
+            const result = response.data;
+
+            if (result.success) {
+                const role = result.data.user.role;
+                if (role === 'BUYER') {
+                    window.location.href = '/';
+                } else {
+                    window.location.href = '/';
+                }
+            } else {
+                if (result.data && result.data.errors) {
+                    const firstError = Object.values(result.data.errors)[0];
+                    showError(firstError);
+                } else {
+                    showError(result.message || 'Registration failed');
+                }
+                setLoading(submitBtn, false);
+            }
+        })
+        .catch(function(error) {
+            if (error.data && error.data.message) {
+                showError(error.data.message);
+            } else {
+                showError('Network error occurred');
+            }
+            setLoading(submitBtn, false);
+        });
+    });
+}
+
+function logout() {
+    AjaxUtils.post(API_BASE_URL + '/auth/logout', null, {
+        credentials: true
+    })
+    .then(function(response) {
+        const result = response.data;
+
+        if (result.success) {
+            window.location.href = '/login';
+        }
+    })
+    .catch(function(error) {
+        console.error('Logout error:', error);
+        window.location.href = '/login';
+    });
+}
+
+function checkAuth() {
+    return AjaxUtils.get(API_BASE_URL + '/user/me', {
+        credentials: true
+    })
+    .then(function(response) {
+        const result = response.data;
+        return result.success ? result.data.user : null;
+    })
+    .catch(function(error) {
+        return null;
+    });
+}

@@ -1,0 +1,6 @@
+<?php
+$router->post('/api/auth/login', [AuthController::class, 'login'], [GuestMiddleware::class]);
+$router->post('/api/auth/register', [AuthController::class, 'register'], [GuestMiddleware::class]);
+$router->post('/api/auth/logout', [AuthController::class, 'logout'], [AuthMiddleware::class]);
+$router->get('/api/user/me', [UserController::class, 'me'], [AuthMiddleware::class]);
+?>
