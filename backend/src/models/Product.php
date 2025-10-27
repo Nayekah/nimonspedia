@@ -1,0 +1,120 @@
+<?php
+class Product {
+    private $db;
+
+    public function __construct() {
+        $this->db = Database::getInstance()->getConnection();
+    }
+
+    /**
+     * Get products with filters and pagination.
+     * $filters: [q, category, price_min, price_max, page, per_page]
+     */
+    public function getProducts($filters = []) {
+        $q = isset($filters['q']) ? trim($filters['q']) : '';
+        $category = isset($filters['category']) ? trim($filters['category']) : '';
+        $price_min = isset($filters['price_min']) && $filters['price_min'] !== '' ? (int)$filters['price_min'] : null;
+        $price_max = isset($filters['price_max']) && $filters['price_max'] !== '' ? (int)$filters['price_max'] : null;
+        $page = isset($filters['page']) && (int)$filters['page'] > 0 ? (int)$filters['page'] : 1;
+        $per_page = isset($filters['per_page']) && (int)$filters['per_page'] > 0 ? (int)$filters['per_page'] : 12;
+
+        $where = ['p.deleted_at IS NULL'];
+        $params = [];
+
+        if ($q !== '') {
+            $where[] = 'p.product_name ILIKE :q';
+            $params[':q'] = '%' . $q . '%';
+        }
+
+        if ($price_min !== null) {
+            $where[] = 'p.price >= :price_min';
+            $params[':price_min'] = $price_min;
+        }
+
+        if ($price_max !== null) {
+            $where[] = 'p.price <= :price_max';
+            $params[':price_max'] = $price_max;
+        }
+
+        $joinCategory = false;
+        if ($category !== '') {
+            $joinCategory = true;
+            $where[] = 'c.name = :category';
+            $params[':category'] = $category;
+        }
+
+        $whereSql = '';
+        if (count($where) > 0) {
+            $whereSql = 'WHERE ' . implode(' AND ', $where);
+        }
+
+        // total count
+        if ($joinCategory) {
+            $countSql = "SELECT COUNT(DISTINCT p.product_id) AS cnt
+                FROM products p
+                JOIN category_items ci ON p.product_id = ci.product_id
+                JOIN categories c ON ci.category_id = c.category_id
+                JOIN stores s ON p.store_id = s.store_id
+                $whereSql";
+        } else {
+            $countSql = "SELECT COUNT(DISTINCT p.product_id) AS cnt
+                FROM products p
+                JOIN stores s ON p.store_id = s.store_id
+                $whereSql";
+        }
+
+        $stmt = $this->db->prepare($countSql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v);
+        }
+        $stmt->execute();
+        $total = (int)$stmt->fetchColumn();
+
+        $offset = ($page - 1) * $per_page;
+
+        // select products with categories aggregated
+        $selectSql = "SELECT p.product_id, p.product_name, p.description, p.price, p.stock, p.main_image_path,
+            s.store_id, s.store_name,
+            COALESCE(string_agg(DISTINCT c.name, ', '), '') AS categories
+            FROM products p
+            JOIN stores s ON p.store_id = s.store_id
+            LEFT JOIN category_items ci ON p.product_id = ci.product_id
+            LEFT JOIN categories c ON ci.category_id = c.category_id
+            $whereSql
+            GROUP BY p.product_id, s.store_id, s.store_name
+            ORDER BY p.created_at DESC
+            LIMIT :limit OFFSET :offset";
+
+        $stmt2 = $this->db->prepare($selectSql);
+        foreach ($params as $k => $v) {
+            $stmt2->bindValue($k, $v);
+        }
+        $stmt2->bindValue(':limit', (int)$per_page, PDO::PARAM_INT);
+        $stmt2->bindValue(':offset', (int)$offset, PDO::PARAM_INT);
+        $stmt2->execute();
+        $items = $stmt2->fetchAll();
+
+        // Normalize result shape
+        $results = [];
+        foreach ($items as $row) {
+            $results[] = [
+                'id' => $row['product_id'],
+                'name' => $row['product_name'],
+                'description' => $row['description'],
+                'price' => (int)$row['price'],
+                'stock' => (int)$row['stock'],
+                'image' => $row['main_image_path'],
+                'store' => [ 'id' => $row['store_id'], 'name' => $row['store_name'] ],
+                'category' => $row['categories']
+            ];
+        }
+
+        return [
+            'items' => $results,
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $per_page
+        ];
+    }
+}
+?>
