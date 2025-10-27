@@ -158,9 +158,9 @@
         <div class="meta">
           <div class="title">${escapeHtml(item.name)}</div>
           <div class="price">${formatPrice(item.price)}</div>
-          <div class="store" data-store-id="${item.store?.id || ''}">
+          <a href="/store-detail?id=${item.store?.id || ''}" class="store" data-store-id="${item.store?.id || ''}" onclick="event.stopPropagation()">
             ${escapeHtml(item.store?.name || 'Toko')}
-          </div>
+          </a>
         </div>
         <div class="actions">
           <button class="btn-primary btn-add" data-id="${item.id}" ${

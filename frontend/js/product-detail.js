@@ -175,7 +175,7 @@
     if (product.store) {
       elements.storeName.textContent = product.store.name || product.store.store_name;
       elements.storeDescription.textContent = product.store.description || 'Tidak ada deskripsi toko.';
-      elements.storeLink.href = `/store/${product.store.id || product.store.store_id}`;
+      elements.storeLink.href = `/store-detail?id=${product.store.id || product.store.store_id}`;
     }
     
     // Update cart section based on auth status
