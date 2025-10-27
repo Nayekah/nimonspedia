@@ -27,4 +27,24 @@ class ProductController {
             Response::error('Server error: ' . $e->getMessage(), 500);
         }
     }
+
+    public function show($productId) {
+        try {
+            $productModel = new Product();
+            $product = $productModel->getProductById($productId);
+
+            if (!$product) {
+                Response::error('Product not found', 404);
+            }
+
+            Response::json(['data' => $product]);
+
+        } catch (PDOException $e) {
+            error_log('Database error: ' . $e->getMessage());
+            Response::error('Database error: ' . $e->getMessage(), 500);
+        } catch (Exception $e) {
+            error_log('Server error: ' . $e->getMessage());
+            Response::error('Server error: ' . $e->getMessage(), 500);
+        }
+    }
 }

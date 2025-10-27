@@ -116,5 +116,44 @@ class Product {
             'per_page' => $per_page
         ];
     }
+
+    public function getProductById($productId) {
+        $sql = "SELECT p.product_id, p.product_name, p.description, p.price, p.stock, p.main_image_path,
+                    s.store_id, s.store_name, s.store_description AS store_description,
+                    COALESCE(string_agg(DISTINCT c.name, ', '), '') AS categories
+                FROM products p
+                JOIN stores s ON p.store_id = s.store_id
+                LEFT JOIN category_items ci ON p.product_id = ci.product_id
+                LEFT JOIN categories c ON ci.category_id = c.category_id
+                WHERE p.product_id = :product_id AND p.deleted_at IS NULL
+                GROUP BY p.product_id, s.store_id, s.store_name, s.store_description";
+
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':product_id', $productId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $product = $stmt->fetch();
+
+        if (!$product) {
+            return null;
+        }
+
+        return [
+            'id' => $product['product_id'],
+            'name' => $product['product_name'],
+            'description' => $product['description'],
+            'price' => (int)$product['price'],
+            'stock' => (int)$product['stock'],
+            'image' => $product['main_image_path'],
+            'store' => [
+                'id' => $product['store_id'],
+                'name' => $product['store_name'],
+                'description' => $product['store_description']
+            ],
+            'categories' => $product['categories']
+        ];
+    }
+    
 }
 ?>

@@ -152,7 +152,7 @@
       const card = document.createElement('div');
       card.className = `product-card ${item.stock === 0 ? 'out-of-stock' : ''}`;
       card.innerHTML = `
-        <a href="/product/${item.id}" class="product-link" aria-label="Lihat ${escapeHtml(item.name)}">
+        <a href="/product-detail.html?id=${item.id}" class="product-link" aria-label="Lihat ${escapeHtml(item.name)}">
           <img data-src="${item.image}" alt="${escapeHtml(item.name)}" loading="lazy">
         </a>
         <div class="meta">

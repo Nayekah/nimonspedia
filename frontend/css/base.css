@@ -253,3 +253,28 @@ body {
     color: #359c3d;
     text-decoration: underline;
 }
+
+/* Add to base.css */
+.product-card.out-of-stock {
+    opacity: 0.7;
+    position: relative;
+}
+
+.product-card.out-of-stock::after {
+    content: "Stok Habis";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.product-card.out-of-stock .btn-add {
+    background: var(--text-tertiary);
+    cursor: not-allowed;
+}
