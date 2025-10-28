@@ -71,7 +71,7 @@
     if (type === 'error') {
       toastContent.style.background = '#e74c3c'; // Red for errors
     } else {
-      toastContent.style.background = '#03AC0E'; // Tokopedia green for success
+      toastContent.style.background = '#03AC0E'; 
     }
     
     elements.toast.classList.remove('hidden');
