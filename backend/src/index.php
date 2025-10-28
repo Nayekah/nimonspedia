@@ -1,4 +1,8 @@
 <?php
+// Enable error reporting for development
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
 session_start();
 
 require_once __DIR__ . '/bootstrap.php';
@@ -17,11 +21,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-$router = new Router();
-require_once __DIR__ . '/routes/api.php';
+try {
+    $router = new Router();
+    require_once __DIR__ . '/routes/api.php';
 
-$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$method = $_SERVER['REQUEST_METHOD'];
+    $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $method = $_SERVER['REQUEST_METHOD'];
 
-$router->dispatch($uri, $method);
+    $router->dispatch($uri, $method);
+} catch (Exception $e) {
+    Response::json([
+        'success' => false,
+        'message' => 'Internal server error',
+        'error' => $e->getMessage(),
+        'trace' => $e->getTraceAsString()
+    ], 500);
+}
 ?>

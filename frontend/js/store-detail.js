@@ -205,7 +205,7 @@
   function renderProducts() {
 
     elements.loadingState.classList.add('hidden');
-    
+
     if (!currentProducts || !currentProducts.items || currentProducts.items.length === 0) {
       elements.emptyState.classList.remove('hidden');
       elements.emptyMessage.textContent = 'Tidak ada produk yang sesuai dengan filter Anda';
@@ -357,15 +357,45 @@
           isGuest = false;
           currentUser = response.data.data;
           renderAuthSection();
+          loadCartCount();
         } else {
           isGuest = true;
           renderAuthSection();
+          updateCartCount(0);
         }
       })
       .catch(() => {
         isGuest = true;
         renderAuthSection();
+        updateCartCount(0);
       });
+  }
+
+  // Update cart count
+  function updateCartCount(count) {
+    elements.cartCount.textContent = count || 0;
+  }
+
+  // Load cart count from API
+  async function loadCartCount() {
+    if (!currentUser) {
+      updateCartCount(0);
+      return;
+    }
+    
+    try {
+      const url = `${API_BASE_URL}/cart/count`;
+      const response = await AjaxUtils.get(url, { credentials: true });
+      
+      if (response.data && response.data.data) {
+        updateCartCount(response.data.data.count);
+      } else {
+        updateCartCount(0);
+      }
+    } catch (error) {
+      // If error (like 401), just set to 0
+      updateCartCount(0);
+    }
   }
 
   // Render auth section

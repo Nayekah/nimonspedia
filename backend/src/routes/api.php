@@ -8,4 +8,12 @@ $router->get('/api/products/{id}', [ProductController::class, 'show']);
 $router->get('/api/stores', [StoreController::class, 'index']);
 $router->get('/api/stores/{id}', [StoreController::class, 'show']);
 $router->get('/api/stores/{id}/products', [StoreController::class, 'products']);
+
+// Cart routes (require authentication)
+$router->get('/api/cart', [CartController::class, 'index'], [AuthMiddleware::class]);
+$router->post('/api/cart', [CartController::class, 'store'], [AuthMiddleware::class]);
+$router->put('/api/cart', [CartController::class, 'update'], [AuthMiddleware::class]);
+$router->delete('/api/cart', [CartController::class, 'destroy'], [AuthMiddleware::class]);
+$router->get('/api/cart/count', [CartController::class, 'count'], [AuthMiddleware::class]);
+$router->delete('/api/cart/clear', [CartController::class, 'clear'], [AuthMiddleware::class]);
 ?>

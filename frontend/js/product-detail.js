@@ -190,7 +190,7 @@
   }
 
   // Add to cart functionality
-  function addToCart() {
+  async function addToCart() {
     if (!currentProduct || !currentUser) return;
     
     const quantity = parseInt(elements.quantity.value) || 1;
@@ -214,23 +214,66 @@
       quantity: quantity
     };
     
-    // In a real implementation, this would call your cart API
-    // For demo purposes, we'll simulate API call
-    setTimeout(() => {
-      // Simulate successful add to cart
-      updateCartCount(parseInt(elements.cartCount.textContent || 0) + quantity);
+    try {
+      const response = await AjaxUtils.post(`${API_BASE_URL}/cart`, cartData, {
+        credentials: true
+      });
       
+      if (response.data && response.data.success) {
+        // Update cart count by fetching current count
+        const countResponse = await AjaxUtils.get(`${API_BASE_URL}/cart/count`, {
+          credentials: true
+        });
+        
+        if (countResponse.data && countResponse.data.success) {
+          updateCartCount(countResponse.data.data.count);
+        }
+        
+        showToast(`Berhasil menambahkan ${quantity} produk ke keranjang`);
+        
+        // Reset quantity to 1 after successful add
+        elements.quantity.value = 1;
+        updateQuantityControls(currentProduct.stock);
+      } else {
+        showToast(response.data?.message || 'Gagal menambahkan produk ke keranjang', 'error');
+      }
+      
+    } catch (error) {
+      console.error('Error adding to cart:', error);
+      showToast('Gagal menambahkan produk ke keranjang', 'error');
+    } finally {
       btnText.classList.remove('hidden');
       btnLoading.classList.add('hidden');
       updateQuantityControls(currentProduct.stock);
-      
-      showToast(`Berhasil menambahkan ${quantity} produk ke keranjang`);
-    }, 1000);
+    }
   }
 
   // Update cart count
   function updateCartCount(count) {
     elements.cartCount.textContent = count;
+  }
+
+  // Load cart count from API
+  async function loadCartCount() {
+    if (!currentUser) {
+      updateCartCount(0);
+      return;
+    }
+    
+    try {
+      const response = await AjaxUtils.get(`${API_BASE_URL}/cart/count`, {
+        credentials: true
+      });
+      
+      if (response.data && response.data.success) {
+        updateCartCount(response.data.data.count);
+      } else {
+        updateCartCount(0);
+      }
+    } catch (error) {
+      // If error (like 401), just set to 0
+      updateCartCount(0);
+    }
   }
 
   // Initialize
@@ -259,8 +302,7 @@
         });
         
         // Load initial cart count
-        // In real implementation, fetch from API
-        updateCartCount(0);
+        loadCartCount();
       }
       
       // Load product data

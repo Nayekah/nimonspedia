@@ -18,6 +18,8 @@
     emptyState: document.getElementById('emptyState'),
     itemsPerPage: document.getElementById('itemsPerPage'),
     productsCount: document.getElementById('productsCount'),
+    authSection: document.getElementById('authSection'),
+    cartCount: document.getElementById('cartCount'),
   };
 
   let isFetching = false;
@@ -292,10 +294,62 @@
   }
 
   // ────────────────────────────────────────────────────────────────
+  // Auth & Cart Functions
+  // ────────────────────────────────────────────────────────────────
+  function updateAuthSection(user) {
+    if (!elements.authSection) return;
+    
+    if (user) {
+      elements.authSection.innerHTML = `
+        <span class="user-name">Halo, ${user.name}</span>
+        <button onclick="logout()" class="btn-secondary">Logout</button>
+      `;
+    } else {
+      elements.authSection.innerHTML = `
+        <a href="/login" class="btn-secondary">Masuk</a>
+        <a href="/register" class="btn-primary">Daftar</a>
+      `;
+    }
+  }
+
+  function updateCartCount(count) {
+    if (elements.cartCount) {
+      elements.cartCount.textContent = count || 0;
+    }
+  }
+
+  async function loadCartCount(user) {
+    if (!user || !elements.cartCount) {
+      updateCartCount(0);
+      return;
+    }
+    
+    try {
+      const response = await ajax({
+        url: '/api/cart/count',
+        method: 'GET'
+      });
+      
+      if (response.success) {
+        updateCartCount(response.data.count);
+      } else {
+        updateCartCount(0);
+      }
+    } catch (error) {
+      updateCartCount(0);
+    }
+  }
+
+  // ────────────────────────────────────────────────────────────────
   // Initialization
   // ────────────────────────────────────────────────────────────────
   checkAuth().then((user) => {
     isGuest = !user;
+    
+    // Update auth section and cart count
+    updateAuthSection(user);
+    loadCartCount(user);
+    
     const params = parseParams();
 
     // Prefill controls

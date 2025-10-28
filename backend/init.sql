@@ -54,6 +54,7 @@ CREATE TABLE cart_items (
 
 CREATE INDEX idx_cart_buyer_id ON cart_items(buyer_id);
 CREATE INDEX idx_cart_product_id ON cart_items(product_id);
+CREATE UNIQUE INDEX idx_cart_buyer_product ON cart_items(buyer_id, product_id);
 
 CREATE TABLE categories (
     category_id SERIAL PRIMARY KEY,
@@ -96,7 +97,8 @@ CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 
 INSERT INTO users (email, password, role, name, address, balance)
 VALUES
-('seller@example.com', 'password123', 'SELLER', 'Test Seller', '123 Test Street', 1000);
+('seller@example.com', 'password123', 'SELLER', 'Test Seller', '123 Test Street', 1000),
+('buyer@example.com', 'password123', 'BUYER', 'Test Buyer', '456 Buyer Avenue', 5000);
 
 INSERT INTO stores (user_id, store_name, store_description, store_logo_path, balance)
 VALUES
