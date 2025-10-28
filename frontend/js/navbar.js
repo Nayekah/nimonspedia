@@ -219,6 +219,7 @@
                                     </svg>
                                 </button>
                                 <div class="user-menu-dropdown" id="userMenuDropdown">
+                                    <a href="/profile">Profil Saya</a>
                                     <a href="/order-history">Riwayat Pesanan</a>
                                     <button onclick="window.navbar.logout()">Logout</button>
                                 </div>

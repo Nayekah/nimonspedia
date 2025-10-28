@@ -177,6 +177,8 @@
     background: none;
     cursor: pointer;
     transition: all 0.2s;
+    font-size: 1rem;
+    font-family: inherit;
     font-weight: 500;
 }
 

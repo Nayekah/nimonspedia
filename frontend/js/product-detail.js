@@ -52,12 +52,12 @@
   function showToast(message, type = 'success') {
     elements.toastMessage.textContent = message;
     
-    // Update toast background based on type (Tokopedia-style colors)
+    // Update toast background based on type
     const toastContent = elements.toast.querySelector('.toast-content');
     if (type === 'error') {
       toastContent.style.background = '#e74c3c'; // Red for errors
     } else {
-      toastContent.style.background = '#03AC0E'; // Tokopedia green for success
+      toastContent.style.background = '#03AC0E'; 
     }
     
     elements.toast.classList.remove('hidden');

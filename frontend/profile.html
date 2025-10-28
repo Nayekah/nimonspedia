@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Nimonspedia</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/navbar.css">
+    <link rel="stylesheet" href="/css/profile.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <div id="navbarContainer"></div>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="profile-wrapper">
+                <h1 class="page-title">Profil Saya</h1>
+                
+                <!-- Profile Edit Section -->
+                <section class="profile-section">
+                    <h2 class="section-title">Informasi Profil</h2>
+                    <form id="profileForm" class="profile-form">
+                        <div class="form-group">
+                            <label for="name" class="form-label">Nama Lengkap *</label>
+                            <input 
+                                type="text" 
+                                id="name" 
+                                name="name" 
+                                class="form-input" 
+                                required
+                                placeholder="Masukkan nama lengkap"
+                            >
+                            <span class="error-message" id="nameError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email" class="form-label">Email</label>
+                            <input 
+                                type="email" 
+                                id="email" 
+                                name="email" 
+                                class="form-input" 
+                                readonly
+                                disabled
+                            >
+                            <span class="form-hint">Email tidak dapat diubah</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="address" class="form-label">Alamat *</label>
+                            <textarea 
+                                id="address" 
+                                name="address" 
+                                class="form-textarea" 
+                                rows="4"
+                                required
+                                placeholder="Masukkan alamat lengkap"
+                            ></textarea>
+                            <span class="error-message" id="addressError"></span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary" id="saveProfileBtn">
+                                <span class="btn-text">Simpan Perubahan</span>
+                                <span class="btn-loading hidden">
+                                    <div class="loading-spinner"></div>
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Password Change Section -->
+                <section class="profile-section">
+                    <h2 class="section-title">Ubah Password</h2>
+                    <form id="passwordForm" class="profile-form">
+                        <div class="form-group">
+                            <label for="oldPassword" class="form-label">Password Lama *</label>
+                            <div class="password-input-wrapper">
+                                <input 
+                                    type="password" 
+                                    id="oldPassword" 
+                                    name="oldPassword" 
+                                    class="form-input password-input" 
+                                    required
+                                    placeholder="Masukkan password lama"
+                                >
+                                <button type="button" class="password-toggle" data-target="oldPassword">
+                                    <svg class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                        <path d="M12 5C7 5 2.73 8.11 1 12.5 2.73 16.89 7 20 12 20s9.27-3.11 11-7.5C21.27 8.11 17 5 12 5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/>
+                                    </svg>
+                                    <svg class="eye-off-icon hidden" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                        <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" fill="currentColor"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <span class="error-message" id="oldPasswordError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="newPassword" class="form-label">Password Baru *</label>
+                            <div class="password-input-wrapper">
+                                <input 
+                                    type="password" 
+                                    id="newPassword" 
+                                    name="newPassword" 
+                                    class="form-input password-input" 
+                                    required
+                                    placeholder="Masukkan password baru"
+                                >
+                                <button type="button" class="password-toggle" data-target="newPassword">
+                                    <svg class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                        <path d="M12 5C7 5 2.73 8.11 1 12.5 2.73 16.89 7 20 12 20s9.27-3.11 11-7.5C21.27 8.11 17 5 12 5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/>
+                                    </svg>
+                                    <svg class="eye-off-icon hidden" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                        <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" fill="currentColor"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="password-requirements">
+                                <p class="requirements-title">Password harus memenuhi:</p>
+                                <ul class="requirements-list">
+                                    <li id="req-length" class="requirement-item">
+                                        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor"/>
+                                        </svg>
+                                        Minimal 8 karakter
+                                    </li>
+                                    <li id="req-uppercase" class="requirement-item">
+                                        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor"/>
+                                        </svg>
+                                        Minimal 1 huruf besar (A-Z)
+                                    </li>
+                                    <li id="req-lowercase" class="requirement-item">
+                                        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor"/>
+                                        </svg>
+                                        Minimal 1 huruf kecil (a-z)
+                                    </li>
+                                    <li id="req-number" class="requirement-item">
+                                        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor"/>
+                                        </svg>
+                                        Minimal 1 angka (0-9)
+                                    </li>
+                                    <li id="req-symbol" class="requirement-item">
+                                        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor"/>
+                                        </svg>
+                                        Minimal 1 simbol (!@#$%^&*)
+                                    </li>
+                                </ul>
+                            </div>
+                            <span class="error-message" id="newPasswordError"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirmPassword" class="form-label">Konfirmasi Password Baru *</label>
+                            <div class="password-input-wrapper">
+                                <input 
+                                    type="password" 
+                                    id="confirmPassword" 
+                                    name="confirmPassword" 
+                                    class="form-input password-input" 
+                                    required
+                                    placeholder="Konfirmasi password baru"
+                                >
+                                <button type="button" class="password-toggle" data-target="confirmPassword">
+                                    <svg class="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                        <path d="M12 5C7 5 2.73 8.11 1 12.5 2.73 16.89 7 20 12 20s9.27-3.11 11-7.5C21.27 8.11 17 5 12 5zm0 12.5c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/>
+                                    </svg>
+                                    <svg class="eye-off-icon hidden" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                                        <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" fill="currentColor"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <span class="error-message" id="confirmPasswordError"></span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary" id="savePasswordBtn">
+                                <span class="btn-text">Ubah Password</span>
+                                <span class="btn-loading hidden">
+                                    <div class="loading-spinner"></div>
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="confirmModalTitle">Konfirmasi</h2>
+                <button class="modal-close" onclick="closeConfirmModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmModalMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeConfirmModal()">Batal</button>
+                <button id="confirmModalBtn" class="btn-primary">
+                    <span class="btn-text">Ya, Simpan</span>
+                    <span class="btn-loading hidden">
+                        <div class="loading-spinner"></div>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/js/config.js"></script>
+    <script src="/js/ajax-utils.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/navbar.js"></script>
+    <script src="/js/profile.js"></script>
+</body>
+</html>
