@@ -402,11 +402,8 @@
       return;
     }
     
-    // For now, just show a message
-    showToast('Fitur checkout akan segera tersedia');
-    
-    // In a real implementation, this would redirect to checkout page
-    // window.location.href = '/checkout';
+    // Redirect to checkout page
+    window.location.href = '/checkout.html';
   }
 
   // Modal event listeners
@@ -457,6 +454,7 @@
       if (currentUser) {
         // Update auth section
         elements.authSection.innerHTML = `
+          <a href="/order-history.html" class="btn-text" style="margin-right: 1rem;">Pesanan Saya</a>
           <span>Halo, ${currentUser.name}</span>
           <button onclick="logout()" class="btn-secondary">Logout</button>
         `;

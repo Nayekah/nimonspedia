@@ -180,9 +180,11 @@
           addBtn.disabled = true;
           addBtn.title = 'Silakan login untuk menambahkan ke keranjang';
         } else {
-          addBtn.addEventListener('click', () =>
-            alert('Fungsi add-to-cart belum diimplementasikan di demo ini.')
-          );
+          addBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleAddToCart(item.id, item.name, addBtn);
+          });
         }
       }
 
@@ -325,20 +327,123 @@
     }
     
     try {
-      const response = await ajax({
-        url: '/api/cart/count',
-        method: 'GET'
+      const response = await AjaxUtils.get(`${API_BASE_URL}/cart/count`, {
+        credentials: true
       });
       
-      if (response.success) {
-        updateCartCount(response.data.count);
+      if (response.data && response.data.success) {
+        updateCartCount(response.data.data.count);
       } else {
         updateCartCount(0);
       }
     } catch (error) {
+      console.error('Error loading cart count:', error);
       updateCartCount(0);
     }
   }
+
+  // ────────────────────────────────────────────────────────────────
+  // Add to Cart Handler
+  // ────────────────────────────────────────────────────────────────
+  async function handleAddToCart(productId, productName, button) {
+    if (!productId || isGuest) return;
+    
+    // Store original button state
+    const originalText = button.textContent;
+    
+    try {
+      // Show loading state
+      button.disabled = true;
+      button.textContent = 'Menambahkan...';
+      
+      const response = await AjaxUtils.post(`${API_BASE_URL}/cart`, {
+        product_id: productId,
+        quantity: 1
+      }, {
+        credentials: true
+      });
+      
+      if (response.data && response.data.success) {
+        // Update button temporarily
+        button.textContent = '✓ Ditambahkan';
+        button.style.background = 'var(--success-color, #10B981)';
+        
+        // Update cart count
+        await loadCartCount({ id: true }); // Pass truthy value to indicate user is logged in
+        
+        // Show toast notification
+        showToast(`${productName} berhasil ditambahkan ke keranjang`);
+        
+        // Reset button after 2 seconds
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.style.background = '';
+          button.disabled = false;
+        }, 2000);
+      } else {
+        throw new Error(response.data?.message || 'Gagal menambahkan ke keranjang');
+      }
+    } catch (error) {
+      console.error('Error adding to cart:', error);
+      showToast(error.message || 'Gagal menambahkan ke keranjang', 'error');
+      
+      // Reset button
+      button.textContent = originalText;
+      button.disabled = false;
+    }
+  }
+  
+  // Show toast notification
+  function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast-notification ${type}`;
+    toast.style.cssText = `
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: ${type === 'success' ? '#10B981' : '#EF4444'};
+      color: white;
+      padding: 1rem 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      z-index: 2000;
+      animation: slideIn 0.3s ease;
+    `;
+    toast.textContent = message;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+      toast.style.animation = 'slideOut 0.3s ease';
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+  
+  // Add CSS animations
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes slideIn {
+      from {
+        transform: translateY(100px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    @keyframes slideOut {
+      from {
+        transform: translateY(0);
+        opacity: 1;
+      }
+      to {
+        transform: translateY(100px);
+        opacity: 0;
+      }
+    }
+  `;
+  document.head.appendChild(style);
 
   // ────────────────────────────────────────────────────────────────
   // Initialization
