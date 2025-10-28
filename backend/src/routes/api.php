@@ -22,4 +22,5 @@ $router->delete('/api/cart/clear', [CartController::class, 'clear'], [AuthMiddle
 $router->post('/api/checkout', [OrderController::class, 'checkout'], [AuthMiddleware::class]);
 $router->get('/api/orders', [OrderController::class, 'index'], [AuthMiddleware::class]);
 $router->get('/api/orders/{id}', [OrderController::class, 'show'], [AuthMiddleware::class]);
+$router->post('/api/orders/{id}/confirm-receipt', [OrderController::class, 'confirmReceipt'], [AuthMiddleware::class]);
 ?>

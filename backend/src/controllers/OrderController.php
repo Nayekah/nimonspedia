@@ -222,6 +222,25 @@ class OrderController extends Controller {
             
             $userId = $_SESSION['user_id'];
             
+            // Get filter and sort parameters
+            $status = isset($_GET['status']) ? $_GET['status'] : 'all';
+            $sortBy = isset($_GET['sort']) ? $_GET['sort'] : 'newest';
+            
+            // Build the WHERE clause for filtering
+            $whereClause = "WHERE o.buyer_id = ?";
+            $params = [$userId];
+            
+            if ($status !== 'all') {
+                $whereClause .= " AND o.status = ?";
+                $params[] = $status;
+            }
+            
+            // Build the ORDER BY clause for sorting
+            $orderClause = "ORDER BY o.created_at DESC"; // Default: newest first
+            if ($sortBy === 'oldest') {
+                $orderClause = "ORDER BY o.created_at ASC";
+            }
+            
             $query = "
                 SELECT 
                     o.order_id,
@@ -239,14 +258,46 @@ class OrderController extends Controller {
                 FROM orders o
                 JOIN stores s ON o.store_id = s.store_id
                 LEFT JOIN order_items oi ON o.order_id = oi.order_id
-                WHERE o.buyer_id = ?
+                $whereClause
                 GROUP BY o.order_id, s.store_id, s.store_name
-                ORDER BY o.created_at DESC
+                $orderClause
             ";
             
             $stmt = Database::getConnection()->prepare($query);
-            $stmt->execute([$userId]);
+            $stmt->execute($params);
             $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            // For each order, get product thumbnails and check if confirmation is needed
+            $db = Database::getConnection();
+            foreach ($orders as &$order) {
+                // Get product items with thumbnails
+                $itemQuery = "
+                    SELECT 
+                        p.product_id,
+                        p.product_name,
+                        p.main_image_path,
+                        oi.quantity,
+                        oi.price_at_order
+                    FROM order_items oi
+                    JOIN products p ON oi.product_id = p.product_id
+                    WHERE oi.order_id = ?
+                    LIMIT 3
+                ";
+                
+                $itemStmt = $db->prepare($itemQuery);
+                $itemStmt->execute([$order['order_id']]);
+                $order['products'] = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
+                
+                // Check if confirmation is needed (on_delivery and past delivery_time)
+                $order['needs_confirmation'] = false;
+                if ($order['status'] === 'on_delivery' && $order['delivery_time']) {
+                    $deliveryTime = new DateTime($order['delivery_time']);
+                    $now = new DateTime();
+                    if ($now >= $deliveryTime) {
+                        $order['needs_confirmation'] = true;
+                    }
+                }
+            }
             
             Response::json([
                 'success' => true,
@@ -332,6 +383,16 @@ class OrderController extends Controller {
             
             $order['items'] = $items;
             
+            // Check if confirmation is needed
+            $order['needs_confirmation'] = false;
+            if ($order['status'] === 'on_delivery' && $order['delivery_time']) {
+                $deliveryTime = new DateTime($order['delivery_time']);
+                $now = new DateTime();
+                if ($now >= $deliveryTime) {
+                    $order['needs_confirmation'] = true;
+                }
+            }
+            
             Response::json([
                 'success' => true,
                 'data' => [
@@ -344,6 +405,95 @@ class OrderController extends Controller {
                 'success' => false,
                 'message' => 'Failed to fetch order details'
             ], 500);
+        }
+    }
+    
+    /**
+     * Confirm order receipt (buyer confirms they received the item)
+     */
+    public function confirmReceipt($id) {
+        try {
+            if (!isset($_SESSION['user_id'])) {
+                Response::json([
+                    'success' => false,
+                    'message' => 'Unauthorized'
+                ], 401);
+                return;
+            }
+            
+            $userId = $_SESSION['user_id'];
+            $db = Database::getConnection();
+            
+            // Start transaction
+            $db->beginTransaction();
+            
+            try {
+                // Get order details
+                $query = "
+                    SELECT o.*, s.user_id as seller_id
+                    FROM orders o
+                    JOIN stores s ON o.store_id = s.store_id
+                    WHERE o.order_id = ? AND o.buyer_id = ?
+                ";
+                
+                $stmt = $db->prepare($query);
+                $stmt->execute([$id, $userId]);
+                $order = $stmt->fetch(PDO::FETCH_ASSOC);
+                
+                if (!$order) {
+                    throw new Exception('Order not found');
+                }
+                
+                if ($order['status'] !== 'on_delivery') {
+                    throw new Exception('Order is not in delivery status');
+                }
+                
+                // Check if delivery time has passed
+                if (!$order['delivery_time']) {
+                    throw new Exception('Delivery time not set');
+                }
+                
+                $deliveryTime = new DateTime($order['delivery_time']);
+                $now = new DateTime();
+                
+                if ($now < $deliveryTime) {
+                    throw new Exception('Delivery time has not been reached yet');
+                }
+                
+                // Update order status to received
+                $stmt = $db->prepare("
+                    UPDATE orders 
+                    SET status = 'received', received_at = CURRENT_TIMESTAMP 
+                    WHERE order_id = ?
+                ");
+                $stmt->execute([$id]);
+                
+                // Transfer money from held balance to seller's store balance
+                $stmt = $db->prepare("
+                    UPDATE stores 
+                    SET balance = balance + ?, updated_at = CURRENT_TIMESTAMP 
+                    WHERE store_id = ?
+                ");
+                $stmt->execute([$order['total_price'], $order['store_id']]);
+                
+                // Commit transaction
+                $db->commit();
+                
+                Response::json([
+                    'success' => true,
+                    'message' => 'Order confirmed as received'
+                ]);
+                
+            } catch (Exception $e) {
+                $db->rollBack();
+                throw $e;
+            }
+            
+        } catch (Exception $e) {
+            Response::json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 400);
         }
     }
 }

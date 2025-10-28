@@ -46,6 +46,29 @@
 
             <h1 class="page-title">Riwayat Pesanan</h1>
 
+            <!-- Filters and Sort -->
+            <div id="filterControls" class="filter-controls hidden">
+                <div class="filter-group">
+                    <label for="statusFilter">Filter Status:</label>
+                    <select id="statusFilter" class="filter-select">
+                        <option value="all">Semua</option>
+                        <option value="waiting_approval">Menunggu Konfirmasi</option>
+                        <option value="approved">Disetujui</option>
+                        <option value="on_delivery">Dalam Pengiriman</option>
+                        <option value="received">Diterima</option>
+                        <option value="rejected">Ditolak</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="sortOrder">Urutkan:</label>
+                    <select id="sortOrder" class="filter-select">
+                        <option value="newest">Terbaru</option>
+                        <option value="oldest">Terlama</option>
+                    </select>
+                </div>
+            </div>
+
             <!-- Loading State -->
             <div id="loadingState" class="loading-state">
                 <div class="loading-spinner"></div>
@@ -70,6 +93,20 @@
             </div>
         </div>
     </main>
+
+    <!-- Order Detail Modal -->
+    <div id="orderModal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Detail Pesanan</h2>
+                <button class="modal-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="orderDetails"></div>
+            </div>
+        </div>
+    </div>
 
     <!-- Toast Notification -->
     <div id="toast" class="toast hidden">
