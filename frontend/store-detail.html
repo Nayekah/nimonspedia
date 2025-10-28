@@ -107,8 +107,20 @@
             <!-- Products Section -->
             <section class="products-section">
                 <div class="section-header">
-                    <h2>Semua Produk</h2>
-                    <span id="productsCount" class="count-badge">0 produk</span>
+                    <div class="section-title-group">
+                        <h2>Semua Produk</h2>
+                        <span id="productsCount" class="count-badge">0 produk</span>
+                    </div>
+                    <div class="items-per-page">
+                        <label for="itemsPerPage">Tampilkan:</label>
+                        <select id="itemsPerPage" aria-label="Jumlah item per halaman">
+                            <option value="4">4</option>
+                            <option value="8">8</option>
+                            <option value="12" selected>12</option>
+                            <option value="20">20</option>
+                        </select>
+                        <span>per halaman</span>
+                    </div>
                 </div>
 
                 <div id="productsContainer" class="products-grid">

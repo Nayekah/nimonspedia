@@ -18,6 +18,7 @@
     priceMax: document.getElementById('priceMax'),
     applyFilters: document.getElementById('applyFilters'),
     resetFilters: document.getElementById('resetFilters'),
+    itemsPerPage: document.getElementById('itemsPerPage'),
     
     // Products elements
     productsContainer: document.getElementById('productsContainer'),
@@ -40,6 +41,7 @@
   let currentProducts = null;
   let currentPage = 1;
   let totalPages = 1;
+  let itemsPerPage = 12;
   let isGuest = true;
   let currentUser = null;
 
@@ -156,7 +158,7 @@
       price_min: elements.priceMin.value,
       price_max: elements.priceMax.value,
       page: page,
-      per_page: 12
+      per_page: itemsPerPage
     };
 
     const queryParams = new URLSearchParams();
@@ -201,6 +203,9 @@
 
   // Render products grid
   function renderProducts() {
+
+    elements.loadingState.classList.add('hidden');
+    
     if (!currentProducts || !currentProducts.items || currentProducts.items.length === 0) {
       elements.emptyState.classList.remove('hidden');
       elements.emptyMessage.textContent = 'Tidak ada produk yang sesuai dengan filter Anda';
@@ -411,6 +416,12 @@
   // Event listeners
   elements.applyFilters.addEventListener('click', applyFilters);
   elements.resetFilters.addEventListener('click', resetFilters);
+
+  // Items per page selector
+  elements.itemsPerPage.addEventListener('change', (e) => {
+    itemsPerPage = parseInt(e.target.value);
+    loadProducts(1); // Reset to page 1 when changing items per page
+  });
 
   // Enter key on filters
   [elements.priceMin, elements.priceMax].forEach(input => {

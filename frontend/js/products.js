@@ -16,10 +16,13 @@
     priceMax: document.getElementById('priceMax'),
     applyBtn: document.getElementById('applyFilters'),
     emptyState: document.getElementById('emptyState'),
+    itemsPerPage: document.getElementById('itemsPerPage'),
+    productsCount: document.getElementById('productsCount'),
   };
 
   let isFetching = false;
   let isGuest = true;
+  let itemsPerPage = 12;
 
   // ────────────────────────────────────────────────────────────────
   //  Sample Fallback Data
@@ -230,7 +233,7 @@
       price_min: params.price_min,
       price_max: params.price_max,
       page: params.page || 1,
-      per_page: PER_PAGE,
+      per_page: itemsPerPage,
     }).forEach(([k, v]) => v && url.searchParams.set(k, v));
 
     AjaxUtils.get(url.toString(), { timeout: 20000 })
@@ -244,6 +247,11 @@
           items = res.data.items;
           total = res.data.total || items.length;
           page = res.data.page || page;
+          
+          // Update product count display
+          if (elements.productsCount) {
+            elements.productsCount.textContent = `${total} produk`;
+          }
         } else if (Array.isArray(res)) {
           items = res;
           total = items.length;
@@ -253,7 +261,7 @@
         }
 
         applyFilterOptionsFromData(items.length ? items : sampleProducts);
-        renderProducts(items, page, PER_PAGE, total);
+        renderProducts(items, page, itemsPerPage, total);
       })
       .catch(() => {
         const all = sampleProducts;
@@ -269,9 +277,14 @@
           return true;
         });
 
-        const start = (params.page - 1) * PER_PAGE;
-        const pageItems = filtered.slice(start, start + PER_PAGE);
-        renderProducts(pageItems, params.page, PER_PAGE, filtered.length);
+        const start = (params.page - 1) * itemsPerPage;
+        const pageItems = filtered.slice(start, start + itemsPerPage);
+        renderProducts(pageItems, params.page, itemsPerPage, filtered.length);
+        
+        // Update product count display
+        if (elements.productsCount) {
+          elements.productsCount.textContent = `${filtered.length} produk`;
+        }
       })
       .finally(() => {
         isFetching = false;
@@ -311,6 +324,12 @@
         price_min: elements.priceMin.value,
         price_max: elements.priceMax.value,
       });
+    });
+
+    // Items per page selector
+    elements.itemsPerPage.addEventListener('change', (e) => {
+      itemsPerPage = parseInt(e.target.value);
+      loadProducts({ page: 1 }); // Reset to page 1 when changing items per page
     });
 
     // Initial load
