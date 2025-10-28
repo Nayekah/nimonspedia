@@ -518,10 +518,10 @@
    ──────────────────────────────────────── */
 .toast {
     position: fixed;
-    bottom: 2rem;
+    top: 2rem;
     right: 2rem;
     z-index: 9999;
-    animation: slideIn 0.3s ease;
+    animation: slideInFromTop 0.3s ease;
 }
 
 .toast.hidden {
@@ -529,21 +529,22 @@
 }
 
 .toast-content {
-    background: var(--success-color);
+    background: #03AC0E;
     color: white;
     padding: 1rem 1.5rem;
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     font-weight: 500;
+    font-size: 14px;
 }
 
-@keyframes slideIn {
+@keyframes slideInFromTop {
     from {
-        transform: translateX(100%);
+        transform: translateY(-100%);
         opacity: 0;
     }
     to {
-        transform: translateX(0);
+        transform: translateY(0);
         opacity: 1;
     }
 }

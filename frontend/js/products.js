@@ -17,9 +17,7 @@
     applyBtn: document.getElementById('applyFilters'),
     emptyState: document.getElementById('emptyState'),
     itemsPerPage: document.getElementById('itemsPerPage'),
-    productsCount: document.getElementById('productsCount'),
-    authSection: document.getElementById('authSection'),
-    cartCount: document.getElementById('cartCount'),
+    productsCount: document.getElementById('productsCount')
   };
 
   let isFetching = false;
@@ -298,25 +296,12 @@
   // ────────────────────────────────────────────────────────────────
   // Auth & Cart Functions
   // ────────────────────────────────────────────────────────────────
-  function updateAuthSection(user) {
-    if (!elements.authSection) return;
-    
-    if (user) {
-      elements.authSection.innerHTML = `
-        <span class="user-name">Halo, ${user.name}</span>
-        <button onclick="logout()" class="btn-secondary">Logout</button>
-      `;
-    } else {
-      elements.authSection.innerHTML = `
-        <a href="/login" class="btn-secondary">Masuk</a>
-        <a href="/register" class="btn-primary">Daftar</a>
-      `;
-    }
-  }
 
   function updateCartCount(count) {
-    if (elements.cartCount) {
-      elements.cartCount.textContent = count || 0;
+    
+    // Update navbar badge if available
+    if (window.navbar && window.navbar.updateCartBadge) {
+      window.navbar.updateCartBadge(count || 0);
     }
   }
 
@@ -399,15 +384,15 @@
     toast.className = `toast-notification ${type}`;
     toast.style.cssText = `
       position: fixed;
-      bottom: 2rem;
+      top: 2rem;
       right: 2rem;
-      background: ${type === 'success' ? '#10B981' : '#EF4444'};
+      background: ${type === 'success' ? '#03AC0E' : '#e74c3c'};
       color: white;
       padding: 1rem 1.5rem;
       border-radius: 8px;
       box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
       z-index: 2000;
-      animation: slideIn 0.3s ease;
+      animation: slideInFromTop 0.3s ease;
     `;
     toast.textContent = message;
     
@@ -451,8 +436,7 @@
   checkAuth().then((user) => {
     isGuest = !user;
     
-    // Update auth section and cart count
-    updateAuthSection(user);
+    // Load cart count
     loadCartCount(user);
     
     const params = parseParams();

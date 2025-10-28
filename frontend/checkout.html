@@ -6,34 +6,11 @@
     <title>Checkout - Nimonspedia</title>
     <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
     <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/navbar.css">
     <link rel="stylesheet" href="css/checkout.css">
 </head>
 <body>
-    <!-- Header Navigation -->
-    <header class="site-header">
-        <div class="container">
-            <div class="header-content">
-                <div class="brand-logo">
-                    <a href="/" aria-label="Nimonspedia Home">
-                        <h1>Nimonspedia</h1>
-                    </a>
-                </div>
-                
-                <div class="header-actions">
-                    <a href="/cart" class="cart-link" aria-label="Keranjang Belanja">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                            <path d="M3 3H5L5.4 5M7 13H17L21 5H5.4M7 13L5.4 5M7 13L4.7 15.3C4.3 15.7 4.6 16.4 5.2 16.4H17M17 13V16.4M9 19C9 19.6 8.6 20 8 20C7.4 20 7 19.6 7 19C7 18.4 7.4 18 8 18C8.6 18 9 18.4 9 19ZM17 19C17 19.6 16.6 20 16 20C15.4 20 15 19.6 15 19C15 18.4 15.4 18 16 18C16.6 18 17 18.4 17 19Z" stroke="currentColor" stroke-width="2"/>
-                        </svg>
-                        <span id="cartCount" class="cart-count">0</span>
-                    </a>
-                    <div id="authSection">
-                        <a href="/login" class="btn-secondary">Masuk</a>
-                        <a href="/register" class="btn-primary">Daftar</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
+    <div id="navbarContainer"></div>
 
     <main class="checkout-page">
         <div class="container">
@@ -153,7 +130,7 @@
                             </div>
 
                             <button id="checkoutBtn" class="btn-primary btn-large" disabled>
-                                <span class="btn-text">Proses Checkout</span>
+                                <span class="btn-text" style="text-decoration: none !important;">Proses Checkout</span>
                                 <span class="btn-loading hidden">
                                     <div class="loading-spinner"></div>
                                 </span>
@@ -169,42 +146,6 @@
             </div>
         </div>
     </main>
-
-    <!-- Top-up Modal -->
-    <div id="topupModal" class="modal hidden">
-        <div class="modal-backdrop"></div>
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>Top-up Saldo</h3>
-                <button id="closeTopupModal" class="modal-close" aria-label="Tutup">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                        <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="form-group">
-                    <label for="topupAmount">Jumlah Top-up</label>
-                    <input type="number" id="topupAmount" class="form-input" min="10000" step="10000" placeholder="Masukkan jumlah (minimal Rp 10.000)">
-                </div>
-                <div class="quick-amounts">
-                    <button class="quick-amount-btn" data-amount="50000">Rp 50.000</button>
-                    <button class="quick-amount-btn" data-amount="100000">Rp 100.000</button>
-                    <button class="quick-amount-btn" data-amount="200000">Rp 200.000</button>
-                    <button class="quick-amount-btn" data-amount="500000">Rp 500.000</button>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button id="cancelTopup" class="btn-secondary">Batal</button>
-                <button id="confirmTopup" class="btn-primary">
-                    <span class="btn-text">Top-up</span>
-                    <span class="btn-loading hidden">
-                        <div class="loading-spinner"></div>
-                    </span>
-                </button>
-            </div>
-        </div>
-    </div>
 
     <!-- Confirmation Modal -->
     <div id="confirmModal" class="modal hidden">
@@ -266,6 +207,7 @@
     <script src="js/config.js"></script>
     <script src="js/ajax-utils.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/navbar.js"></script>
     <script src="js/checkout.js"></script>
 </body>
 </html>

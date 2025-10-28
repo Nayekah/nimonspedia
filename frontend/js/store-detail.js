@@ -28,10 +28,6 @@
     emptyState: document.getElementById('emptyState'),
     emptyMessage: document.getElementById('emptyMessage'),
     
-    // Auth elements
-    authSection: document.getElementById('authSection'),
-    cartCount: document.getElementById('cartCount'),
-    
     // Toast
     toast: document.getElementById('toast'),
     toastMessage: document.getElementById('toastMessage')
@@ -72,7 +68,11 @@
     elements.toastMessage.textContent = message;
     
     const toastContent = elements.toast.querySelector('.toast-content');
-    toastContent.style.background = type === 'success' ? 'var(--success-color)' : 'var(--error-color)';
+    if (type === 'error') {
+      toastContent.style.background = '#e74c3c'; // Red for errors
+    } else {
+      toastContent.style.background = '#03AC0E'; // Tokopedia green for success
+    }
     
     elements.toast.classList.remove('hidden');
     
@@ -356,24 +356,28 @@
         if (response.data && response.data.data) {
           isGuest = false;
           currentUser = response.data.data;
-          renderAuthSection();
           loadCartCount();
         } else {
           isGuest = true;
-          renderAuthSection();
           updateCartCount(0);
         }
       })
       .catch(() => {
         isGuest = true;
-        renderAuthSection();
         updateCartCount(0);
       });
   }
 
   // Update cart count
   function updateCartCount(count) {
-    elements.cartCount.textContent = count || 0;
+    if (elements.cartCount) {
+      elements.cartCount.textContent = count || 0;
+    }
+    
+    // Update navbar badge if available
+    if (window.navbar && window.navbar.updateCartBadge) {
+      window.navbar.updateCartBadge(count || 0);
+    }
   }
 
   // Load cart count from API
@@ -395,23 +399,6 @@
     } catch (error) {
       // If error (like 401), just set to 0
       updateCartCount(0);
-    }
-  }
-
-  // Render auth section
-  function renderAuthSection() {
-    if (isGuest) {
-      elements.authSection.innerHTML = `
-        <a href="/login" class="btn-secondary">Masuk</a>
-        <a href="/register" class="btn-primary">Daftar</a>
-      `;
-    } else {
-      elements.authSection.innerHTML = `
-        <span class="user-name">Halo, ${currentUser.name}</span>
-        <button id="logoutBtn" class="btn-secondary">Keluar</button>
-      `;
-
-      document.getElementById('logoutBtn')?.addEventListener('click', handleLogout);
     }
   }
 

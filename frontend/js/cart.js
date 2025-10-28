@@ -19,9 +19,6 @@
     summaryGrandTotal: document.getElementById('summaryGrandTotal'),
     checkoutBtn: document.getElementById('checkoutBtn'),
     
-    // Auth
-    authSection: document.getElementById('authSection'),
-    
     // Modal
     deleteModal: document.getElementById('deleteModal'),
     deleteProductName: document.getElementById('deleteProductName'),
@@ -106,7 +103,14 @@
 
   // Update cart count
   function updateCartCount(count) {
-    elements.cartCount.textContent = count || 0;
+    if (elements.cartCount) {
+      elements.cartCount.textContent = count || 0;
+    }
+    
+    // Update navbar badge if available
+    if (window.navbar && window.navbar.updateCartBadge) {
+      window.navbar.updateCartBadge(count || 0);
+    }
   }
 
   // Update cart summary
@@ -452,13 +456,6 @@
       currentUser = await checkAuth();
       
       if (currentUser) {
-        // Update auth section
-        elements.authSection.innerHTML = `
-          <a href="/order-history.html" class="btn-text" style="margin-right: 1rem;">Pesanan Saya</a>
-          <span>Halo, ${currentUser.name}</span>
-          <button onclick="logout()" class="btn-secondary">Logout</button>
-        `;
-        
         // Load cart data
         await loadCart();
       } else {

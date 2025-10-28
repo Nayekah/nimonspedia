@@ -37,12 +37,6 @@
     checkoutBtn: document.getElementById('checkoutBtn'),
     
     // Modals
-    topupModal: document.getElementById('topupModal'),
-    closeTopupModal: document.getElementById('closeTopupModal'),
-    cancelTopup: document.getElementById('cancelTopup'),
-    confirmTopup: document.getElementById('confirmTopup'),
-    topupAmount: document.getElementById('topupAmount'),
-    
     confirmModal: document.getElementById('confirmModal'),
     closeConfirmModal: document.getElementById('closeConfirmModal'),
     cancelConfirm: document.getElementById('cancelConfirm'),
@@ -50,10 +44,6 @@
     confirmItemCount: document.getElementById('confirmItemCount'),
     confirmStoreCount: document.getElementById('confirmStoreCount'),
     confirmTotal: document.getElementById('confirmTotal'),
-    
-    // Auth
-    authSection: document.getElementById('authSection'),
-    cartCount: document.getElementById('cartCount'),
     
     // Toast
     toast: document.getElementById('toast'),
@@ -243,68 +233,10 @@
     showToast('Alamat pengiriman berhasil diperbarui');
   }
 
-  // Open top-up modal
+  // Open top-up modal (uses navbar modal)
   function openTopupModal() {
-    elements.topupModal.classList.remove('hidden');
-    elements.topupAmount.value = '';
-    elements.topupAmount.focus();
-  }
-
-  // Close top-up modal
-  function closeTopupModal() {
-    elements.topupModal.classList.add('hidden');
-  }
-
-  // Handle quick amount click
-  function handleQuickAmount(e) {
-    if (e.target.classList.contains('quick-amount-btn')) {
-      const amount = e.target.dataset.amount;
-      elements.topupAmount.value = amount;
-    }
-  }
-
-  // Handle top-up
-  async function handleTopup() {
-    const amount = parseInt(elements.topupAmount.value);
-
-    if (!amount || amount < 10000) {
-      showToast('Jumlah top-up minimal Rp 10.000', 'error');
-      return;
-    }
-
-    try {
-      // Show loading
-      const btnText = elements.confirmTopup.querySelector('.btn-text');
-      const btnLoading = elements.confirmTopup.querySelector('.btn-loading');
-      btnText.classList.add('hidden');
-      btnLoading.classList.remove('hidden');
-      elements.confirmTopup.disabled = true;
-
-      const response = await AjaxUtils.post(`${API_BASE_URL}/user/topup`, {
-        amount: amount
-      }, {
-        credentials: true
-      });
-
-      if (response.data && response.data.success) {
-        // Update user balance
-        currentUser.balance = response.data.data.new_balance;
-        updateBalanceInfo();
-        closeTopupModal();
-        showToast(`Berhasil top-up ${formatPrice(amount)}`);
-      } else {
-        showToast(response.data?.message || 'Gagal melakukan top-up', 'error');
-      }
-    } catch (error) {
-      console.error('Error top-up:', error);
-      showToast('Gagal melakukan top-up', 'error');
-    } finally {
-      // Reset button
-      const btnText = elements.confirmTopup.querySelector('.btn-text');
-      const btnLoading = elements.confirmTopup.querySelector('.btn-loading');
-      btnText.classList.remove('hidden');
-      btnLoading.classList.add('hidden');
-      elements.confirmTopup.disabled = false;
+    if (window.navbar && window.navbar.showTopupModal) {
+      window.navbar.showTopupModal();
     }
   }
 
@@ -378,14 +310,14 @@
     elements.cancelAddressBtn.addEventListener('click', handleCancelAddressEdit);
     elements.saveAddressBtn.addEventListener('click', handleSaveAddress);
 
-    // Top-up
+    // Top-up (uses navbar modal)
     elements.topupBtn.addEventListener('click', openTopupModal);
-    elements.closeTopupModal.addEventListener('click', closeTopupModal);
-    elements.cancelTopup.addEventListener('click', closeTopupModal);
-    elements.confirmTopup.addEventListener('click', handleTopup);
-    
-    // Quick amounts
-    document.querySelector('.quick-amounts').addEventListener('click', handleQuickAmount);
+
+    // Listen for balance updates from navbar
+    window.addEventListener('balanceUpdated', (e) => {
+      currentUser.balance = e.detail.balance;
+      updateBalanceInfo();
+    });
 
     // Checkout
     elements.checkoutBtn.addEventListener('click', openConfirmModal);
@@ -394,12 +326,6 @@
     elements.confirmCheckout.addEventListener('click', processCheckout);
 
     // Close modals on backdrop click
-    elements.topupModal.addEventListener('click', (e) => {
-      if (e.target === elements.topupModal || e.target.classList.contains('modal-backdrop')) {
-        closeTopupModal();
-      }
-    });
-
     elements.confirmModal.addEventListener('click', (e) => {
       if (e.target === elements.confirmModal || e.target.classList.contains('modal-backdrop')) {
         closeConfirmModal();
@@ -409,9 +335,6 @@
     // ESC key to close modals
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (!elements.topupModal.classList.contains('hidden')) {
-          closeTopupModal();
-        }
         if (!elements.confirmModal.classList.contains('hidden')) {
           closeConfirmModal();
         }
@@ -431,13 +354,6 @@
         window.location.href = '/login.html';
         return;
       }
-
-      // Update auth section
-      elements.authSection.innerHTML = `
-        <a href="/order-history.html" class="btn-text" style="margin-right: 1rem;">Pesanan Saya</a>
-        <span>Halo, ${currentUser.name}</span>
-        <button onclick="logout()" class="btn-secondary">Logout</button>
-      `;
 
       // Initialize shipping info from user profile
       shippingInfo.name = currentUser.name;

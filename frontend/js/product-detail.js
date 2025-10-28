@@ -26,10 +26,6 @@
     addToCartSection: document.getElementById('addToCartSection'),
     guestMessage: document.getElementById('guestMessage'),
     
-    // Auth elements
-    authSection: document.getElementById('authSection'),
-    cartCount: document.getElementById('cartCount'),
-    
     // Toast
     toast: document.getElementById('toast'),
     toastMessage: document.getElementById('toastMessage')
@@ -56,9 +52,13 @@
   function showToast(message, type = 'success') {
     elements.toastMessage.textContent = message;
     
-    // Update toast style based on type
+    // Update toast background based on type (Tokopedia-style colors)
     const toastContent = elements.toast.querySelector('.toast-content');
-    toastContent.style.background = type === 'success' ? 'var(--success-color)' : 'var(--error-color)';
+    if (type === 'error') {
+      toastContent.style.background = '#e74c3c'; // Red for errors
+    } else {
+      toastContent.style.background = '#03AC0E'; // Tokopedia green for success
+    }
     
     elements.toast.classList.remove('hidden');
     
@@ -250,7 +250,14 @@
 
   // Update cart count
   function updateCartCount(count) {
-    elements.cartCount.textContent = count;
+    if (elements.cartCount) {
+      elements.cartCount.textContent = count;
+    }
+    
+    // Update navbar badge if available
+    if (window.navbar && window.navbar.updateCartBadge) {
+      window.navbar.updateCartBadge(count || 0);
+    }
   }
 
   // Load cart count from API
@@ -290,18 +297,8 @@
       isGuest = !user;
       
       if (user) {
-        // Update auth section for logged in user
-        elements.authSection.innerHTML = `
-          <span class="user-greeting">Halo, ${user.name || user.username}</span>
-          <button id="logoutBtn" class="btn-secondary">Logout</button>
-        `;
-        
-        document.getElementById('logoutBtn').addEventListener('click', () => {
-          // Implement logout logic
-          window.location.href = '/logout';
-        });
-        
-        // Load initial cart count
+        // Load cart count for logged in user
+        loadCartCount();
         loadCartCount();
       }
       

@@ -18,10 +18,6 @@
     orderModal: document.getElementById('orderModal'),
     orderDetails: document.getElementById('orderDetails'),
     
-    // Auth
-    authSection: document.getElementById('authSection'),
-    cartCount: document.getElementById('cartCount'),
-    
     // Toast
     toast: document.getElementById('toast'),
     toastMessage: document.getElementById('toastMessage')
@@ -435,13 +431,6 @@
         window.location.href = '/login.html';
         return;
       }
-
-      // Update auth section
-      elements.authSection.innerHTML = `
-        <a href="/order-history.html" class="btn-text current" style="margin-right: 1rem;">Pesanan Saya</a>
-        <span>Halo, ${currentUser.name}</span>
-        <button onclick="logout()" class="btn-secondary">Logout</button>
-      `;
 
       // Setup handlers
       setupModalHandlers();

@@ -6,34 +6,11 @@
     <title>Detail Toko - Nimonspedia</title>
     <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
     <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/navbar.css">
     <link rel="stylesheet" href="css/store-detail.css">
 </head>
 <body>
-    <!-- Header Navigation -->
-    <header class="site-header">
-        <div class="container">
-            <div class="header-content">
-                <div class="brand-logo">
-                    <a href="/" aria-label="Nimonspedia Home">
-                        <h1>Nimonspedia</h1>
-                    </a>
-                </div>
-                
-                <div class="header-actions">
-                    <a href="/cart" class="cart-link" aria-label="Keranjang Belanja">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                            <path d="M3 3H5L5.4 5M7 13H17L21 5H5.4M7 13L5.4 5M7 13L4.7 15.3C4.3 15.7 4.6 16.4 5.2 16.4H17M17 13V16.4M9 19C9 19.6 8.6 20 8 20C7.4 20 7 19.6 7 19C7 18.4 7.4 18 8 18C8.6 18 9 18.4 9 19ZM17 19C17 19.6 16.6 20 16 20C15.4 20 15 19.6 15 19C15 18.4 15.4 18 16 18C16.6 18 17 18.4 17 19Z" stroke="currentColor" stroke-width="2"/>
-                        </svg>
-                        <span id="cartCount" class="cart-count">0</span>
-                    </a>
-                    <div id="authSection">
-                        <a href="/login" class="btn-secondary">Masuk</a>
-                        <a href="/register" class="btn-primary">Daftar</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </header>
+    <div id="navbarContainer"></div>
 
     <main class="store-detail">
         <div class="container">
@@ -170,6 +147,7 @@
     <script src="js/config.js"></script>
     <script src="js/ajax-utils.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/navbar.js"></script>
     <script src="js/store-detail.js"></script>
 </body>
 </html>
