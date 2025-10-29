@@ -47,4 +47,38 @@ class ProductController {
             Response::error('Server error: ' . $e->getMessage(), 500);
         }
     }
+
+    public function addProduct() {
+        try {
+            $productName = $_POST['product_name'] ?? '';
+            $price = $_POST['price'] ?? '';
+            $storeId = $_POST['store_id'] ?? '';
+            $description = $_POST['description'] ?? '';
+            $stock = $_POST['stock'] ?? '';
+            $mainImagePath = $_POST['main_image_path'] ?? null;
+            if (empty($productName) || empty($price) || empty($storeId)) {
+                Response::error('Tidak mencantumkan fields: Nama Produk, Harga, atau ID Store', 400);
+            }
+            $productModel = new Product();
+            $newProduct = $productModel->insertProduct([
+                'product_name' => $productName,
+                'price' => $price,
+                'store_id' => $storeId,
+                'description' => $description,
+                'stock' => $stock,
+                'main_image_path' => $mainImagePath
+            ]);
+            Response::json([
+                'success' => true,
+                'message' => 'Produk berhasil ditambahkan',
+                'data' => $newProduct
+            ], 201);
+        } catch (PDOException $e) {
+            error_log('Database error: ' . $e->getMessage());
+            Response::error('Database error: ' . $e->getMessage(), 500);
+        } catch (Exception $e) {
+            error_log('Server error: ' . $e->getMessage());
+            Response::error('Server error: ' . $e->getMessage(), 500);
+        }
+    }
 }

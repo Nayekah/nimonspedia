@@ -110,3 +110,10 @@ VALUES
 (1, 'Subaru Forester', 'Reliable SUV for family trips', 30000, 10, '/public/images/subaru.jpg'),
 (1, 'Subaru Impreza', 'Compact sedan with sporty handling', 25000, 15, '/public/images/subaru.jpg'),
 (1, 'Subaru Outback', 'Versatile wagon for adventures', 35000, 8, '/public/images/subaru.jpg');
+
+-- Seed kategori
+INSERT INTO categories (name) VALUES
+('Elektronik'),
+('Fashion'),
+('Rumah Tangga'),
+('Mainan');

@@ -7,6 +7,7 @@ $router->post('/api/user/topup', [UserController::class, 'topup'], [AuthMiddlewa
 $router->put('/api/user/profile', [UserController::class, 'updateProfile'], [AuthMiddleware::class]);
 $router->post('/api/user/change-password', [UserController::class, 'changePassword'], [AuthMiddleware::class]);
 $router->get('/api/products', [ProductController::class, 'index']);
+$router->post('/api/products/add', [ProductController::class,'addProduct'], [AuthMiddleware::class]);
 $router->get('/api/products/{id}', [ProductController::class, 'show']);
 $router->get('/api/stores', [StoreController::class, 'index']);
 $router->get('/api/stores/{id}', [StoreController::class, 'show']);

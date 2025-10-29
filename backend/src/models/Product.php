@@ -155,5 +155,22 @@ class Product {
         ];
     }
     
+    public function insertProduct($data) {
+        $sql = "INSERT INTO products (product_name, store_id, description, stock, main_image_path)
+                VALUES (:product_name, :price, :store_id, :description, :stock, :main_image_path)";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([
+            ':product_name' => $data['product_name'],
+            ':price' => $data['price'],
+            ':store_id' => $data['store_id'],
+            ':description' => $data['description'],
+            ':stock' => $data['stock'],
+            ':main_image_path' => $data['main_image_path']
+        ]);
+        $id = $this->db->lastInsertId();
+        $stmt = $this->db->prepare("SELECT * FROM products WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        return $stmt -> fetch(PDO::FETCH_ASSOC);
+    }
 }
 ?>
