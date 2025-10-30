@@ -355,6 +355,13 @@
         return;
       }
 
+      // Check if user is a buyer
+      if (currentUser.role !== 'BUYER') {
+        // Redirect non-buyers to home page
+        window.location.href = '/';
+        return;
+      }
+
       // Initialize shipping info from user profile
       shippingInfo.name = currentUser.name;
       shippingInfo.address = currentUser.address;

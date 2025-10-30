@@ -165,7 +165,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <path d="M3 9L12 2L21 9V20C21 20.6 20.6 21 20 21H4C3.4 21 3 20.6 3 20V9Z" stroke="currentColor" stroke-width="2"/>
             </svg>
-            <span>${order.store_name}</span>
+            <a href="/store-detail.html?id=${order.store_id}" class="store-name-link">${order.store_name}</a>
           </div>
           
           ${createProductThumbnails(order.products)}
@@ -319,7 +319,7 @@
         <div class="detail-section">
           <h3>Informasi Toko</h3>
           <div class="store-info">
-            <strong>${order.store_name}</strong>
+            <strong><a href="/store-detail.html?id=${order.store_id}" class="store-name-link">${order.store_name}</a></strong>
             ${order.store_description ? `<p>${order.store_description}</p>` : ''}
           </div>
         </div>
@@ -429,6 +429,13 @@
 
       if (!currentUser) {
         window.location.href = '/login.html';
+        return;
+      }
+
+      // Check if user is a buyer
+      if (currentUser.role !== 'BUYER') {
+        // Redirect non-buyers to home page
+        window.location.href = '/';
         return;
       }
 

@@ -142,6 +142,19 @@
     margin: 0;
 }
 
+.store-header h3 .store-name-link {
+    color: #1a1a1a;
+    text-decoration: none;
+    transition: color 0.2s ease;
+    cursor: pointer;
+}
+
+.store-header h3 .store-name-link:hover {
+    color: #03AC0E;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .store-total {
     font-size: 0.9rem;
     color: #6b7280;

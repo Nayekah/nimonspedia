@@ -434,6 +434,13 @@
   // Initialization
   // ────────────────────────────────────────────────────────────────
   checkAuth().then((user) => {
+    // Check if user is a buyer or guest
+    if (user && user.role !== 'BUYER') {
+      // Redirect sellers to home page
+      window.location.href = '/';
+      return;
+    }
+    
     isGuest = !user;
     
     // Load cart count

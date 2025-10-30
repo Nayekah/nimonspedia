@@ -178,7 +178,7 @@
     return `
       <div class="store-group" data-store-id="${store.store_id}">
         <div class="store-header">
-          <h3>${store.store_name}</h3>
+          <h3><a href="/store-detail.html?id=${store.store_id}" class="store-name-link">${store.store_name}</a></h3>
           <p class="store-total">Total: ${formatPrice(store.store_total)}</p>
         </div>
         <div class="store-items">
@@ -454,6 +454,13 @@
     // Check authentication
     try {
       currentUser = await checkAuth();
+      
+      // Check if user is a buyer
+      if (currentUser && currentUser.role !== 'BUYER') {
+        // Redirect non-buyers to home page
+        window.location.href = '/';
+        return;
+      }
       
       if (currentUser) {
         // Load cart data

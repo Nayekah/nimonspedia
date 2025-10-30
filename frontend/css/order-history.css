@@ -171,6 +171,17 @@
     stroke: var(--color-text-light);
 }
 
+.order-store-name .store-name-link {
+    color: var(--color-text);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.order-store-name .store-name-link:hover {
+    color: #03AC0E;
+    text-decoration: underline;
+}
+
 /* Product Thumbnails */
 .order-products {
     display: flex;
@@ -423,6 +434,17 @@
     display: block;
     margin-bottom: 0.5rem;
     font-size: 1.125rem;
+}
+
+.store-info .store-name-link {
+    color: var(--color-text);
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.store-info .store-name-link:hover {
+    color: var(--color-primary);
+    text-decoration: underline;
 }
 
 /* Order Items in Modal */
