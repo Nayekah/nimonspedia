@@ -9,7 +9,6 @@ $router->put('/api/user/profile', [UserController::class, 'updateProfile'], [Aut
 $router->post('/api/user/change-password', [UserController::class, 'changePassword'], [AuthMiddleware::class]);
 $router->get('/api/products', [ProductController::class, 'index']);
 $router->get('/api/products/categories', [ProductController::class, 'categories']);
-$router->post('/api/products/add', [ProductController::class,'addProduct'], [AuthMiddleware::class]);
 $router->get('/api/products/{id}', [ProductController::class, 'show']);
 $router->get('/api/stores', [StoreController::class, 'index']);
 $router->get('/api/stores/{id}', [StoreController::class, 'show']);
@@ -35,4 +34,5 @@ $router->post('/api/seller/store', [SellerDashboardController::class, 'update'],
 $router->get('/api/seller/products', [SellerProductController::class, 'index'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->get('/api/seller/categories', [SellerProductController::class, 'categories'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->delete('/api/seller/products/{productId}', [SellerProductController::class, 'delete'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->post('/api/seller/products', [SellerProductController::class, 'create'], []);
 ?>

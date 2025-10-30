@@ -292,21 +292,31 @@ class Product {
     }
     
     public function insertProduct($data) {
-        $sql = "INSERT INTO products (product_name, store_id, description, stock, main_image_path)
-                VALUES (:product_name, :price, :store_id, :description, :stock, :main_image_path)";
+        $fields = ['store_id', 'product_name', 'description', 'price', 'stock', 'main_image_path'];
+        $placeholders = ['?', '?', '?', '?', '?', '?'];
+        $values = [
+            $data['store_id'],
+            $data['product_name'],
+            $data['description'],
+            $data['price'],
+            $data['stock'],
+            $data['main_image_path']
+        ];
+
+        $sql = "INSERT INTO products (" . implode(', ', $fields) . ", created_at, updated_at) 
+                VALUES (" . implode(', ', $placeholders) . ", CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                RETURNING product_id";
+
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            ':product_name' => $data['product_name'],
-            ':price' => $data['price'],
-            ':store_id' => $data['store_id'],
-            ':description' => $data['description'],
-            ':stock' => $data['stock'],
-            ':main_image_path' => $data['main_image_path']
-        ]);
-        $id = $this->db->lastInsertId();
-        $stmt = $this->db->prepare("SELECT * FROM products WHERE id = :id");
-        $stmt->execute([':id' => $id]);
-        return $stmt -> fetch(PDO::FETCH_ASSOC);
+        $stmt->execute($values);
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+        return (int)$result['product_id'];
+    }
+
+    public function addProductCategory($productId, $categoryId) {
+        $sql = "INSERT INTO category_items (category_id, product_id) VALUES (?, ?)";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([$categoryId, $productId]);
     }
 }
 ?>

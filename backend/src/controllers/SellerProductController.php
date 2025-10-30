@@ -85,6 +85,103 @@ class SellerProductController extends Controller {
         ]);
     }
 
+    public function create() {
+        $store = $this->resolveStore();
+        if (!$store) {
+            return;
+        }
+        $storeId = $store['store_id'];
+        $data = $_POST;
+        $file = $_FILES['product_image'] ?? null;
+        $rules = [
+            'product_name' => ['required', 'max:200'],
+            'description' => ['required', 'max:1000'],
+            'category_id' => ['required', 'numeric'],
+            'price' => ['required', 'numeric', 'min:1000'],
+            'stock' => ['required', 'numeric', 'min:0'],
+        ];
+
+        $errors = Validator::validate($data, $rules);
+        if (!isset($errors['category_id'])) {
+            if (!$this->categoryModel->exists((int)$data['category_id'])) {
+                $errors['category_id'] = 'Kategori yang dipilih tidak valid.';
+            }
+        }
+
+        # Validasi file upload image
+        if (!$file || $file['error'] !== UPLOAD_ERR_OK) {
+            $errors['product_image'] = 'Foto produk wajib diisi.';
+        } else {
+            $maxSizeConfig = Config::getInstance()->get('max_upload_size');
+            $maxSize = $maxSizeConfig ? (int)$maxSizeConfig : 2097152; // Default 2MB
+            $allowedTypes = ['jpg', 'jpeg', 'png', 'webp'];
+            $fileValidation = Validator::validateFile($file, ['image'], $maxSize, $allowedTypes);
+            
+            if (!$fileValidation['valid']) {
+                $errors['product_image'] = $fileValidation['message'];
+            }
+        }
+
+        if (!empty($errors)) {
+            Response::error('Validasi gagal', 422, ['errors' => $errors]);
+            return;
+        }
+
+        $db = Database::getInstance()->getConnection();
+        try {
+            $db->beginTransaction();
+            $imagePath = null;
+            $destination = null;
+
+            try {
+                $db->beginTransaction();
+                $config = Config::getInstance();
+                $baseDirConfig = $config->get('upload_path');
+                $baseDir = $baseDirConfig ? $baseDirConfig : dirname(__DIR__, 2) . '/public/uploads/';
+                $folder = 'products';
+                $uploadPath = $baseDir . $folder . '/';
+                if (!file_exists($uploadPath)) {
+                    if (!mkdir($uploadPath, 0755, true)) {
+                        throw new Exception('Gagal membuat direktori upload.');
+                    }
+                }
+                $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+                $filename = uniqid('prod_') . '_' . time() . '.' . $extension;
+                $destination = $uploadPath . $filename; 
+
+                if (move_uploaded_file($file['tmp_name'], $destination)) {
+                    $imagePath = '/uploads/' . $folder . '/' . $filename;
+                } else {
+                    throw new Exception('Gagal memindahkan file yang diupload. Cek izin folder.');
+                }
+
+                $productData = [
+                    'store_id' => $storeId,
+                    'product_name' => InputSanitizer::sanitizeText($data['product_name']),
+                    'description' => HTMLSanitizer::sanitize($data['description']),
+                    'price' => (int)$data['price'],
+                    'stock' => (int)$data['stock'],
+                    'main_image_path' => $imagePath
+                ];
+
+                $productId = $this->productModel->insertProduct($productData);
+                if (!$productId) {
+                    throw new Exception('Gagal menyimpan produk ke database.');
+                }
+                $this->productModel->addProductCategory($productId, (int)$data['category_id']);
+                $db->commit();
+                Response::success('Produk berhasil ditambahkan', ['product_id' => $productId], 201);
+
+            } catch (Exception $e) {
+                $db->rollBack();
+                if ($destination && file_exists($destination)) {
+                    unlink($destination);
+                }
+                Response::error($e->getMessage(), 500);
+            }
+        }
+    }
+
     public function delete($productId) {
         $store = $this->resolveStore();
         if (!$store) {
