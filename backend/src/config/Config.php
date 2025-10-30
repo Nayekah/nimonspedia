@@ -12,7 +12,7 @@ class Config {
                 'user' => $_ENV['DB_USER'] ?? getenv('DB_USER') ?: 'postgres',
                 'password' => $_ENV['DB_PASSWORD'] ?? getenv('DB_PASSWORD') ?: 'postgres'
             ],
-            'upload_path' => __DIR__ . '/../../uploads/',
+            'upload_path' => '/var/www/html/uploads/',
             'max_upload_size' => 2097152,
             'frontend_url' => $_ENV['FRONTEND_URL'] ?? getenv('FRONTEND_URL') ?: 'http://localhost:3000'
         ];
