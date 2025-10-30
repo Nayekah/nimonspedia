@@ -95,5 +95,68 @@ class User {
         $stmt = $this->db->prepare($sql);
         return $stmt->execute($values);
     }
+
+    public function updateProfile($userId, $data) {
+        $stmt = $this->db->prepare("
+            UPDATE users
+            SET name = :name, address = :address, updated_at = CURRENT_TIMESTAMP
+            WHERE user_id = :userId
+        ");
+        
+        return $stmt->execute([
+            'name' => $data['name'],
+            'address' => $data['address'],
+            'userId' => $userId
+        ]);
+    }
+
+    public function updatePassword($userId, $oldPassword, $newPassword) {
+        $user = $this->findById($userId);
+
+        if (!$user) {
+            throw new Exception('User tidak ditemukan');
+        }
+
+        if (!password_verify($oldPassword, $user['password'])) {
+            throw new Exception('Password lama tidak sesuai');
+        }
+
+        $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
+
+        $stmt = $this->db->prepare("
+            UPDATE users
+            SET password = :password, updated_at = CURRENT_TIMESTAMP
+            WHERE user_id = :userId
+        ");
+
+        return $stmt->execute([
+            'password' => $hashedPassword,
+            'userId' => $userId
+        ]);
+    }
+
+    public function topUpBalance($userId, $amount) {
+        if ($amount <= 0) {
+            throw new Exception('Jumlah top-up harus lebih dari 0');
+        }
+
+        $stmt = $this->db->prepare("
+            UPDATE users
+            SET balance = balance + :amount, updated_at = CURRENT_TIMESTAMP
+            WHERE user_id = :userId AND role = 'BUYER'
+        ");
+
+        $result = $stmt->execute([
+            'amount' => $amount,
+            'userId' => $userId
+        ]);
+
+        if ($result) {
+            $user = $this->findById($userId);
+            return $user['balance'];
+        }
+
+        return false;
+    }
 }
 ?>
