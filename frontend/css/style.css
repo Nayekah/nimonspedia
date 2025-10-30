@@ -73,6 +73,36 @@
     font-family: 'Satoshi', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
+.heroes-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 32px;
+    margin-top: 20px;
+    background: #42b549;
+    color: white;
+    text-decoration: none;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 4px 12px rgba(66, 181, 73, 0.25);
+}
+
+.heroes-button:hover {
+    background: #359c3d;
+    box-shadow: 0 6px 20px rgba(66, 181, 73, 0.4);
+    transform: translateY(-2px);
+}
+
+.heroes-button:active {
+    transform: translateY(0);
+}
+
 @media (max-width: 768px) {
     .navbar {
         flex-direction: column;
@@ -95,5 +125,10 @@
 
     .hero-subtitle {
         font-size: 1rem;
+    }
+
+    .hero-button {
+        padding: 12px 24px;
+        font-size: 0.9375rem;
     }
 }
