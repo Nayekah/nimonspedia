@@ -10,4 +10,14 @@ $router->post('/api/seller/store', [SellerDashboardController::class, 'update'],
 $router->get('/api/seller/products', [SellerProductController::class, 'index'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->get('/api/seller/categories', [SellerProductController::class, 'categories'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->delete('/api/seller/products/{productId}', [SellerProductController::class, 'delete'], [AuthMiddleware::class, SellerMiddleware::class]);
-?>
+$router->get('/api/products', [ProductController::class, 'index']);
+$router->get('/api/products/{productId}', [ProductController::class, 'show']);
+$router->get('/api/categories', [ProductController::class, 'categories']);
+$router->get('/api/stores/{storeId}', [StoreController::class, 'show']);
+$router->get('/api/stores/{storeId}/products', [ProductController::class, 'storeProducts']);
+$router->get('/api/orders', [OrderController::class, 'index'], [AuthMiddleware::class]);
+$router->get('/api/orders/{orderId}', [OrderController::class, 'show'], [AuthMiddleware::class]);
+$router->post('/api/orders/{orderId}/confirm', [OrderController::class, 'confirm'], [AuthMiddleware::class]);
+$router->put('/api/profile', [UserController::class, 'updateProfile'], [AuthMiddleware::class]);
+$router->post('/api/profile/password', [UserController::class, 'updatePassword'], [AuthMiddleware::class]);
+$router->post('/api/profile/topup', [UserController::class, 'topUp'], [AuthMiddleware::class]);
