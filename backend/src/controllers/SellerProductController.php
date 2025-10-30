@@ -213,5 +213,124 @@ class SellerProductController extends Controller {
 
         Response::success('Product deleted');
     }
+
+    public function show($productId) {
+        $store = $this->resolveStore();
+        if (!$store) {
+            return;
+        }
+        $product = $this->productModel->findByIdAndStore($store['store_id'], (int)$productId);   
+        if (!$product) {
+            Response::error('Produk tidak ditemukan', 404);
+            return;
+        }      
+        $product['product_name'] = InputSanitizer::sanitizeText($product['product_name']);
+        Response::success('Produk ditemukan', $product);
+    }
+
+    public function update($productId) {
+        $store = $this->resolveStore();
+        if (!$store) {
+            return;
+        }
+        $productId = (int)$productId;
+        $oldProduct = $this->productModel->findByIdAndStore($store['store_id'], $productId);
+        if (!$oldProduct) {
+            Response::error('Produk tidak ditemukan', 404);
+            return;
+        }
+        $data = $_POST;
+        $file = $_FILES['product_image'] ?? null;
+
+        // Validasi Input
+        $rules = [
+            'product_name' => ['required', 'max:200'],
+            'description' => ['required', 'max:1000'],
+            'category_id' => ['required', 'numeric'],
+            'price' => ['required', 'numeric', 'min:1000'],
+            'stock' => ['required', 'numeric', 'min:0'],
+        ];
+        $errors = Validator::validate($data, $rules);
+
+        // Validasi Kategori
+        if (!isset($errors['category_id']) && !$this->categoryModel->exists((int)$data['category_id'])) {
+            $errors['category_id'] = 'Kategori yang dipilih tidak valid.';
+        }
+
+        // Validasi File 
+        $newImagePath = $oldProduct['main_image_path']; // Default = path lama
+        $newFileDestination = null; // Path server untuk file baru
+
+        if ($file && $file['error'] === UPLOAD_ERR_OK) {
+            $maxSizeConfig = Config::getInstance()->get('max_upload_size');
+            $maxSize = $maxSizeConfig ? (int)$maxSizeConfig : 2097152; // 2MB
+            $allowedTypes = ['jpg', 'jpeg', 'png', 'webp'];
+            $fileValidation = Validator::validateFile($file, ['image'], $maxSize, $allowedTypes);
+            
+            if (!$fileValidation['valid']) {
+                $errors['product_image'] = $fileValidation['message'];
+            }
+        }
+        if (!empty($errors)) {
+            Response::error('Validasi gagal', 422, ['errors' => $errors]);
+            return;
+        }
+        $db = Database::getInstance()->getConnection();
+        
+        try {
+            $db->beginTransaction();
+
+            if ($file && $file['error'] === UPLOAD_ERR_OK) {
+                $config = Config::getInstance();
+                $baseDirConfig = $config->get('upload_path');
+                $baseDir = $baseDirConfig ? $baseDirConfig : dirname(__DIR__, 2) . '/public/uploads/';
+                $folder = 'products';
+                $uploadPath = $baseDir . $folder . '/';
+                if (!file_exists($uploadPath)) {
+                    mkdir($uploadPath, 0755, true);
+                }
+                $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+                $filename = uniqid('prod_') . '_' . time() . '.' . $extension;
+                $newFileDestination = $uploadPath . $filename;
+                if (move_uploaded_file($file['tmp_name'], $newFileDestination)) {
+                    $newImagePath = '/uploads/' . $folder . '/' . $filename; 
+                } else {
+                    throw new Exception('Gagal memindahkan file yang diupload.');
+                }
+            }
+            $productData = [
+                'product_name' => InputSanitizer::sanitizeText($data['product_name']),
+                'description' => HTMLSanitizer::sanitize($data['description']),
+                'price' => (int)$data['price'],
+                'stock' => (int)$data['stock'],
+                'main_image_path' => $newImagePath // Path baru (jika ada) atau path lama
+            ];
+            // Update Produk
+            $this->productModel->updateProduct($productId, $productData);
+
+            // Update Kategori (jika berubah)
+            $newCategoryId = (int)$data['category_id'];
+            if ($newCategoryId !== (int)$oldProduct['category_id']) {
+                $this->productModel->updateProductCategory($productId, $newCategoryId);
+            }
+            $db->commit();
+
+            // Hapus file lama jika upload baru sukses
+            if ($newFileDestination && $oldProduct['main_image_path']) {
+                $oldServerPath = dirname(__DIR__, 2) . '/public' . $oldProduct['main_image_path'];
+                if (file_exists($oldServerPath)) {
+                    @unlink($oldServerPath);
+                }
+            }
+            Response::success('Produk berhasil diupdate', ['product_id' => $productId]);
+
+        } catch (Exception $e) {
+            $db->rollBack();
+            if ($newFileDestination && file_exists($newFileDestination)) {
+                @unlink($newFileDestination);
+            }
+            Response::error($e->getMessage(), 500);
+        }
+    }
 }
 ?>

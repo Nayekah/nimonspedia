@@ -20,12 +20,6 @@ class Product {
         return (int)$row['total'];
     }
 
-    public function findByIdAndStore($storeId, $productId) {
-        $stmt = $this->db->prepare("SELECT * FROM products WHERE store_id = ? AND product_id = ? AND deleted_at IS NULL");
-        $stmt->execute([$storeId, $productId]);
-        return $stmt->fetch();
-    }
-
     public function hasActiveOrderDependency($productId) {
         $stmt = $this->db->prepare("
             SELECT COUNT(*) AS total
@@ -317,6 +311,39 @@ class Product {
         $sql = "INSERT INTO category_items (category_id, product_id) VALUES (?, ?)";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([$categoryId, $productId]);
+    }
+
+    public function findByIdAndStore($storeId, $productId) {
+        $sql = "
+            SELECT p.*, ci.category_id
+            FROM products p
+            LEFT JOIN category_items ci ON p.product_id = ci.product_id
+            WHERE p.store_id = ? AND p.product_id = ? AND p.deleted_at IS NULL
+        ";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$storeId, $productId]);
+        return $stmt->fetch();
+    }
+
+    public function updateProduct($productId, $data) {
+        $fields = [];
+        $values = [];
+        foreach ($data as $key => $value) {
+            $fields[] = "$key = ?";
+            $values[] = $value;
+        }
+        $values[] = $productId; 
+        $sql = "UPDATE products SET " . implode(', ', $fields) . ", updated_at = CURRENT_TIMESTAMP WHERE product_id = ?";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute($values);
+    }
+
+    public function updateProductCategory($productId, $newCategoryId) {
+        $stmtDelete = $this->db->prepare("DELETE FROM category_items WHERE product_id = ?");
+        $stmtDelete->execute([$productId]);
+
+        $stmtInsert = $this->db->prepare("INSERT INTO category_items (category_id, product_id) VALUES (?, ?)");
+        return $stmtInsert->execute([$newCategoryId, $productId]);
     }
 }
 ?>
