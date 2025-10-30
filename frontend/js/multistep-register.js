@@ -663,15 +663,24 @@ function setupFormSubmit() {
                     credentials: true
                 });
 
-                if (response.data.success) {
+                if (response.data && response.data.success) {
                     window.location.href = '/';
                 } else {
-                    showGlobalError(response.data.message || 'Registrasi gagal. Silakan coba lagi.');
+                    const errorMessage = (response.data && response.data.message) || 'Registrasi gagal. Silakan coba lagi.';
+                    showGlobalError(errorMessage);
                     setLoading(submitBtn, false);
                 }
             } catch (error) {
-                showGlobalError('Terjadi kesalahan jaringan. Periksa koneksi Anda.');
                 console.error('Registration error:', error);
+                
+                // Check if  parsing error or network error
+                if (error.message && error.message.includes('parse')) {
+                    showGlobalError('Terjadi kesalahan pada server. Silakan coba lagi atau hubungi administrator.');
+                } else if (error.data && error.data.message) {
+                    showGlobalError(error.data.message);
+                } else {
+                    showGlobalError('Terjadi kesalahan jaringan. Periksa koneksi Anda.');
+                }
                 setLoading(submitBtn, false);
             }
         });

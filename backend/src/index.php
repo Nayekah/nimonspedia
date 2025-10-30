@@ -1,7 +1,11 @@
 <?php
-// Enable error reporting for development
+
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);
+ini_set('log_errors', 1);
+
+// Start output buffering to capture any unwanted output
+ob_start();
 
 session_start();
 
@@ -9,6 +13,9 @@ require_once __DIR__ . '/bootstrap.php';
 
 $config = Config::getInstance();
 $frontendUrl = $config->get('frontend_url');
+
+// Clean output buffer before sending headers
+ob_clean();
 
 header('Content-Type: application/json');
 header("Access-Control-Allow-Origin: $frontendUrl");
