@@ -318,26 +318,20 @@
 
   // Load categories for filter
   function loadCategories() {
-    const url = `${API_BASE_URL}/products`;
+    const url = `${API_BASE_URL}/products/categories`;
     
     AjaxUtils.get(url, { credentials: true })
       .then(response => {
-        if (response.data && response.data.data && response.data.data.items) {
-          const categories = new Set();
-          response.data.data.items.forEach(product => {
-            if (product.categories) {
-              product.categories.split(',').forEach(cat => {
-                const trimmed = cat.trim();
-                if (trimmed) categories.add(trimmed);
-              });
-            }
-          });
-
-          const sortedCategories = Array.from(categories).sort();
-          sortedCategories.forEach(cat => {
+        if (response.data && response.data.data && response.data.data.categories) {
+          const categories = response.data.data.categories;
+          
+          // Clear existing options except the first one (Semua Kategori)
+          elements.categoryFilter.innerHTML = '<option value="">Semua Kategori</option>';
+          
+          categories.forEach(cat => {
             const option = document.createElement('option');
-            option.value = cat;
-            option.textContent = cat;
+            option.value = cat.name;
+            option.textContent = cat.name;
             elements.categoryFilter.appendChild(option);
           });
         }

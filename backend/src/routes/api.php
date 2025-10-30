@@ -1,12 +1,14 @@
 <?php
 $router->post('/api/auth/login', [AuthController::class, 'login'], [GuestMiddleware::class]);
 $router->post('/api/auth/register', [AuthController::class, 'register'], [GuestMiddleware::class]);
+$router->get('/api/auth/check-email', [AuthController::class, 'checkEmail']);
 $router->post('/api/auth/logout', [AuthController::class, 'logout'], [AuthMiddleware::class]);
 $router->get('/api/user/me', [UserController::class, 'me'], [AuthMiddleware::class]);
 $router->post('/api/user/topup', [UserController::class, 'topup'], [AuthMiddleware::class]);
 $router->put('/api/user/profile', [UserController::class, 'updateProfile'], [AuthMiddleware::class]);
 $router->post('/api/user/change-password', [UserController::class, 'changePassword'], [AuthMiddleware::class]);
 $router->get('/api/products', [ProductController::class, 'index']);
+$router->get('/api/products/categories', [ProductController::class, 'categories']);
 $router->post('/api/products/add', [ProductController::class,'addProduct'], [AuthMiddleware::class]);
 $router->get('/api/products/{id}', [ProductController::class, 'show']);
 $router->get('/api/stores', [StoreController::class, 'index']);
@@ -26,4 +28,11 @@ $router->post('/api/checkout', [OrderController::class, 'checkout'], [AuthMiddle
 $router->get('/api/orders', [OrderController::class, 'index'], [AuthMiddleware::class]);
 $router->get('/api/orders/{id}', [OrderController::class, 'show'], [AuthMiddleware::class]);
 $router->post('/api/orders/{id}/confirm-receipt', [OrderController::class, 'confirmReceipt'], [AuthMiddleware::class]);
+
+$router->get('/api/seller/dashboard', [SellerDashboardController::class, 'show'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->put('/api/seller/store', [SellerDashboardController::class, 'update'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->post('/api/seller/store', [SellerDashboardController::class, 'update'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->get('/api/seller/products', [SellerProductController::class, 'index'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->get('/api/seller/categories', [SellerProductController::class, 'categories'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->delete('/api/seller/products/{productId}', [SellerProductController::class, 'delete'], [AuthMiddleware::class, SellerMiddleware::class]);
 ?>

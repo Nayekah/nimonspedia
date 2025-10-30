@@ -457,8 +457,8 @@
       
       // Check if user is a buyer
       if (currentUser && currentUser.role !== 'BUYER') {
-        // Redirect non-buyers to home page
-        window.location.href = '/';
+        // Redirect sellers to seller dashboard
+        window.location.href = '/seller-dashboard.html';
         return;
       }
       

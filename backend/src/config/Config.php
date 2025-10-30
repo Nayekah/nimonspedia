@@ -4,6 +4,19 @@ class Config {
     private $config = [];
 
     private function __construct() {
+        $frontendUrlsEnv = $_ENV['FRONTEND_URLS'] ?? getenv('FRONTEND_URLS');
+        if (!$frontendUrlsEnv) {
+            $frontendUrlsEnv = $_ENV['FRONTEND_URL'] ?? getenv('FRONTEND_URL');
+        }
+        if (!$frontendUrlsEnv) {
+            $frontendUrlsEnv = 'http://localhost:3000';
+        }
+
+        $frontendUrls = array_values(array_filter(array_map('trim', explode(',', $frontendUrlsEnv))));
+        if (empty($frontendUrls)) {
+            $frontendUrls = ['http://localhost:3000'];
+        }
+
         $this->config = [
             'db' => [
                 'host' => $_ENV['DB_HOST'] ?? getenv('DB_HOST') ?: 'db',
@@ -12,9 +25,10 @@ class Config {
                 'user' => $_ENV['DB_USER'] ?? getenv('DB_USER') ?: 'postgres',
                 'password' => $_ENV['DB_PASSWORD'] ?? getenv('DB_PASSWORD') ?: 'postgres'
             ],
-            'upload_path' => '/var/www/html/uploads/',
+            'upload_path' => dirname(__DIR__) . '/uploads/',
             'max_upload_size' => 2097152,
-            'frontend_url' => $_ENV['FRONTEND_URL'] ?? getenv('FRONTEND_URL') ?: 'http://localhost:3000'
+            'frontend_url' => $frontendUrls[0],
+            'frontend_urls' => $frontendUrls
         ];
     }
 

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Toko - Nimonspedia</title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/seller-dashboard.css">
+</head>
+<body>
+    <header>
+        <nav class="seller-navbar">
+            <div class="seller-nav-left">
+                <a href="/seller-dashboard" class="seller-brand">Nimonspedia</a>
+                <div class="seller-nav-links">
+                    <a href="/seller-dashboard" class="active">Dashboard</a>
+                    <a href="/seller-products">Produk</a>
+                    <a href="/seller-orders">Orders</a>
+                </div>
+            </div>
+            <div class="seller-nav-right">
+                <span id="storeBalance" class="store-balance-display">Balance: Rp 0</span>
+                <button type="button" class="seller-logout-btn" id="logoutButton">Logout</button>
+            </div>
+        </nav>
+    </header>
+    <main class="seller-container">
+        <div id="dashboardLoading" class="seller-loading">
+            <div class="seller-loading-spinner"></div>
+            <span>Memuat data toko...</span>
+        </div>
+        <div id="dashboardContent" class="seller-hidden">
+            <section class="seller-card dashboard-store-card">
+                <div id="storeAlert" class="seller-alert seller-hidden"></div>
+                <div class="store-info-top">
+                    <div id="storeLogoInitial" class="store-avatar-placeholder"></div>
+                    <img id="storeLogoImage" src="" alt="Logo toko" class="store-avatar seller-hidden">
+                    <div class="store-texts">
+                        <h1 id="storeName" class="store-name"></h1>
+                        <div id="storeDescription" class="store-description"></div>
+                        <div class="store-meta">
+                            <div class="store-meta-badge" id="storeBalanceCard"></div>
+                            <div class="store-meta-badge" id="storeSince"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="store-edit-actions">
+                    <button type="button" class="seller-outline-btn" id="toggleEditStore">Edit Profil Toko</button>
+                </div>
+                <form id="storeEditForm" class="store-edit-form seller-hidden">
+                    <div class="store-edit-row">
+                        <div>
+                            <label for="storeNameInput">Nama Toko</label>
+                            <input id="storeNameInput" name="store_name" type="text" class="seller-input" maxlength="100" required>
+                        </div>
+                        <div>
+                            <label for="storeLogoInput">Logo Toko</label>
+                            <div class="store-logo-upload">
+                                <img id="storeLogoPreview" class="store-logo-preview" src="" alt="Preview logo">
+                                <input id="storeLogoInput" name="store_logo" type="file" accept=".jpg,.jpeg,.png,.webp">
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="storeDescriptionInput">Deskripsi Toko</label>
+                        <div id="storeDescriptionEditor" class="quill-editor"></div>
+                        <input type="hidden" id="storeDescriptionInput" name="store_description" required>
+                    </div>
+                    <div class="store-edit-actions">
+                        <button type="button" class="seller-outline-btn" id="cancelEditStore">Batal</button>
+                        <button type="submit" class="seller-primary-btn" id="saveStoreButton">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </section>
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Total Produk</span>
+                    <span id="statTotalProducts" class="stat-value">0</span>
+                    <span class="stat-subtext">Produk unik aktif</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Order Pending</span>
+                    <span id="statPendingOrders" class="stat-value">0</span>
+                    <span class="stat-subtext">Menunggu persetujuan</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Stok Menipis</span>
+                    <span id="statLowStock" class="stat-value">0</span>
+                    <span class="stat-subtext">Stok &lt; 10</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Total Pendapatan</span>
+                    <span id="statRevenue" class="stat-value">Rp0</span>
+                    <span class="stat-subtext">Order diterima</span>
+                </div>
+            </section>
+            <section class="seller-card">
+                <h2 class="seller-section-title">Aksi Cepat</h2>
+                <div class="quick-action-group">
+                    <button type="button" class="quick-action-btn" id="manageProductsButton">
+                        Kelola Produk
+                        <span>›</span>
+                    </button>
+                    <button type="button" class="quick-action-btn" id="viewOrdersButton">
+                        Lihat Order
+                        <span>›</span>
+                    </button>
+                    <button type="button" class="quick-action-btn" id="addProductButton">
+                        Tambah Produk Baru
+                        <span>›</span>
+                    </button>
+                </div>
+            </section>
+            <section class="seller-card">
+                <h2 class="seller-section-title">Produk Stok Menipis</h2>
+                <div id="lowStockList" class="low-stock-list"></div>
+            </section>
+        </div>
+    </main>
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+    <script src="/js/config.js"></script>
+    <script src="/js/ajax-utils.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/seller-dashboard.js"></script>
+</body>
+</html>

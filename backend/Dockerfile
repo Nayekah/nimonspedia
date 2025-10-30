@@ -1,38 +1,28 @@
-FROM php:8.3-apache
-
-RUN apt-get update && apt-get install -y \
-    libpq-dev \
-    unzip \
-    curl \
-    && docker-php-ext-install pdo pdo_pgsql \
-    && a2enmod rewrite \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
-
-WORKDIR /var/www/html
-
-# Copy composer files first for caching
+FROM composer:2 AS vendor
+WORKDIR /app
 COPY src/composer.json src/composer.lock* ./
-
-# Install dependencies
-RUN composer install --no-dev --optimize-autoloader --no-interaction || true
-
-# Copy application
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 COPY src/ ./
 
-RUN mkdir -p /var/www/html/uploads && \
+FROM php:8.3-fpm-alpine AS php
+RUN apk add --no-cache postgresql-dev libzip-dev icu-dev && \
+    docker-php-ext-configure intl && \
+    docker-php-ext-install pdo pdo_pgsql intl
+COPY --from=vendor /app /var/www/html
+COPY php/php.ini /usr/local/etc/php/conf.d/99-custom.ini
+WORKDIR /var/www/html
+RUN mkdir -p /var/www/html/uploads/products /var/www/html/uploads/stores /var/www/html/cache/htmlpurifier && \
     chown -R www-data:www-data /var/www/html && \
-    chmod -R 755 /var/www/html
+    chmod -R 775 /var/www/html/uploads /var/www/html/cache
+EXPOSE 9000
+CMD ["php-fpm"]
 
-RUN echo "file_uploads = On" > /usr/local/etc/php/conf.d/uploads.ini && \
-    echo "upload_max_filesize = 100M" >> /usr/local/etc/php/conf.d/uploads.ini && \
-    echo "post_max_size = 100M" >> /usr/local/etc/php/conf.d/uploads.ini && \
-    echo "max_execution_time = 300" >> /usr/local/etc/php/conf.d/uploads.ini && \
-    echo "memory_limit = 256M" >> /usr/local/etc/php/conf.d/uploads.ini && \
-    echo "display_errors = Off" >> /usr/local/etc/php/conf.d/uploads.ini && \
-    echo "error_reporting = E_ALL" >> /usr/local/etc/php/conf.d/uploads.ini
-
+FROM nginx:stable-alpine AS nginx
+RUN apk add --no-cache curl
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+WORKDIR /var/www/html
+COPY --from=vendor /app /var/www/html
+RUN mkdir -p /var/www/html/uploads && \
+    chown -R nginx:nginx /var/www/html/uploads
 EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

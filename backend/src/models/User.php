@@ -7,8 +7,9 @@ class User {
     }
 
     public function findByEmail($email) {
-        $stmt = $this->db->prepare("SELECT * FROM users WHERE email = ?");
-        $stmt->execute([$email]);
+        $normalizedEmail = strtolower(trim($email));
+        $stmt = $this->db->prepare("SELECT * FROM users WHERE LOWER(TRIM(email)) = ?");
+        $stmt->execute([$normalizedEmail]);
         return $stmt->fetch();
     }
 
@@ -25,36 +26,58 @@ class User {
     }
 
     public function create($data) {
-        $stmt = $this->db->prepare("
-            INSERT INTO users (email, password, role, name, address) 
-            VALUES (?, ?, ?, ?, ?) 
-            RETURNING user_id
-        ");
-        
-        $stmt->execute([
-            $data['email'],
-            $data['password'],
-            $data['role'],
-            $data['name'],
-            $data['address']
-        ]);
-        
-        $result = $stmt->fetch();
-        return $result['user_id'];
+        $email = strtolower(trim($data['email']));
+
+        try {
+            $stmt = $this->db->prepare("
+                INSERT INTO users (email, password, role, name, address)
+                VALUES (?, ?, ?, ?, ?)
+                RETURNING user_id
+            ");
+
+            $stmt->execute([
+                $email,
+                $data['password'],
+                $data['role'],
+                $data['name'],
+                $data['address']
+            ]);
+
+            $result = $stmt->fetch();
+            return $result['user_id'];
+        } catch (PDOException $e) {
+            // Check if it's a unique constraint violation
+            if (strpos($e->getMessage(), 'unique') !== false || strpos($e->getMessage(), 'duplicate') !== false) {
+                throw new Exception("Email already exists");
+            }
+            throw $e;
+        }
     }
 
     public function createStore($data) {
-        $stmt = $this->db->prepare("
-            INSERT INTO stores (user_id, store_name, store_description, store_logo_path) 
-            VALUES (?, ?, ?, ?)
-        ");
-        
-        return $stmt->execute([
-            $data['user_id'],
-            $data['store_name'],
-            $data['store_description'],
-            $data['store_logo_path']
-        ]);
+        try {
+            $stmt = $this->db->prepare("
+                INSERT INTO stores (user_id, store_name, store_description, store_logo_path)
+                VALUES (?, ?, ?, ?)
+            ");
+
+            $result = $stmt->execute([
+                $data['user_id'],
+                $data['store_name'],
+                $data['store_description'],
+                $data['store_logo_path']
+            ]);
+
+            if (!$result) {
+                $errorInfo = $stmt->errorInfo();
+                throw new Exception("Failed to create store: " . $errorInfo[2]);
+            }
+
+            return $result;
+        } catch (PDOException $e) {
+            error_log("createStore error: " . $e->getMessage());
+            throw new Exception("Failed to create store: " . $e->getMessage());
+        }
     }
 
     public function update($id, $data) {

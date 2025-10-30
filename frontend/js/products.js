@@ -210,11 +210,31 @@
     renderPagination(page, totalPages);
   }
 
+  function loadCategories() {
+    AjaxUtils.get(`${API_BASE_URL}/products/categories`, { timeout: 10000 })
+      .then((response) => {
+        const res = response.data;
+        if (res?.data?.categories && Array.isArray(res.data.categories)) {
+          const categories = res.data.categories;
+          elements.category.innerHTML =
+            '<option value="">Semua Kategori</option>' +
+            categories.map((cat) => `<option value="${escapeHtml(cat.name)}">${escapeHtml(cat.name)}</option>`).join('');
+          
+          // Restore selected category from URL params
+          const params = parseParams();
+          if (params.category) {
+            elements.category.value = params.category;
+          }
+        }
+      })
+      .catch(() => {
+        // Keep default "Semua Kategori" on error
+        console.warn('Failed to load categories');
+      });
+  }
+
   function applyFilterOptionsFromData(items) {
-    const categories = [...new Set(items.map((i) => i.category).filter(Boolean))];
-    elements.category.innerHTML =
-      '<option value="">Semua Kategori</option>' +
-      categories.map((c) => `<option value="${c}">${c}</option>`).join('');
+    // This function is no longer used for categories but kept for compatibility
   }
 
   // ────────────────────────────────────────────────────────────────
@@ -446,11 +466,13 @@
     // Load cart count
     loadCartCount(user);
     
+    // Load categories
+    loadCategories();
+    
     const params = parseParams();
 
     // Prefill controls
     elements.search.value = params.q || '';
-    elements.category.value = params.category || '';
     elements.priceMin.value = params.price_min || '';
     elements.priceMax.value = params.price_max || '';
 

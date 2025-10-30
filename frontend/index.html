@@ -22,5 +22,26 @@
     <script src="/js/ajax-utils.js"></script>
     <script src="/js/auth.js"></script>
     <script src="/js/navbar.js"></script>
+    <script>
+        function initPage() {
+            checkAuth().then(function(user) {
+                // Redirect sellers to seller dashboard
+                if (user && user.role === 'SELLER') {
+                    window.location.href = '/seller-dashboard.html';
+                    return;
+                }
+
+                const navLinks = document.getElementById('navLinks');
+
+                if (user) {
+                    let linksHtml = '<span class="welcome-text">Welcome, ' + user.name + '</span>';
+                    linksHtml += '<button onclick="logout()">Logout</button>';
+                    navLinks.innerHTML = linksHtml;
+                }
+            });
+        }
+
+        initPage();
+    </script>
 </body>
 </html>

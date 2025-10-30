@@ -28,6 +28,29 @@ class ProductController {
         }
     }
 
+    public function categories() {
+        try {
+            $categoryModel = new Category();
+            $categories = $categoryModel->getAll();
+            
+            $data = array_map(function ($category) {
+                return [
+                    'category_id' => (int)$category['category_id'],
+                    'name' => InputSanitizer::sanitizeText($category['name'])
+                ];
+            }, $categories);
+
+            Response::json(['data' => ['categories' => $data]]);
+
+        } catch (PDOException $e) {
+            error_log('Database error: ' . $e->getMessage());
+            Response::error('Database error: ' . $e->getMessage(), 500);
+        } catch (Exception $e) {
+            error_log('Server error: ' . $e->getMessage());
+            Response::error('Server error: ' . $e->getMessage(), 500);
+        }
+    }
+
     public function show($productId) {
         try {
             $productModel = new Product();

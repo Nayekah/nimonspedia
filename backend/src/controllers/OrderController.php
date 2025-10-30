@@ -150,15 +150,16 @@ class OrderController extends Controller {
                     foreach ($storeOrder['items'] as $item) {
                         // Insert order item
                         $stmt = $db->prepare("
-                            INSERT INTO order_items (order_id, product_id, quantity, price_at_order)
-                            VALUES (?, ?, ?, ?)
+                            INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
+                            VALUES (?, ?, ?, ?, ?)
                         ");
                         
                         $stmt->execute([
                             $orderId,
                             $item['product_id'],
                             $item['quantity'],
-                            $item['price']
+                            $item['price'],
+                            $item['subtotal']
                         ]);
                         
                         // Reduce product stock

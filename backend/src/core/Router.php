@@ -20,7 +20,7 @@ class Router {
 
     public function dispatch($uri, $method) {
         if (!isset($this->routes[$method])) {
-            Response::error('Method not allowed', 405);
+            ErrorHandler::render(405, 'Metode HTTP tidak diperbolehkan untuk endpoint ini.');
             return;
         }
 
@@ -31,26 +31,30 @@ class Router {
             if (preg_match($pattern, $uri, $matches)) {
                 array_shift($matches);
 
-                foreach ($handler['middleware'] as $middleware) {
-                    $middlewareObj = new $middleware();
-                    if (!$middlewareObj->handle()) {
-                        return;
+                try {
+                    foreach ($handler['middleware'] as $middleware) {
+                        $middlewareObj = new $middleware();
+                        if (!$middlewareObj->handle()) {
+                            return;
+                        }
                     }
-                }
 
-                $callback = $handler['callback'];
-                if (is_array($callback)) {
-                    $controller = new $callback[0]();
-                    $method = $callback[1];
-                    call_user_func_array([$controller, $method], $matches);
-                } else {
-                    call_user_func_array($callback, $matches);
+                    $callback = $handler['callback'];
+                    if (is_array($callback)) {
+                        $controller = new $callback[0]();
+                        $method = $callback[1];
+                        call_user_func_array([$controller, $method], $matches);
+                    } else {
+                        call_user_func_array($callback, $matches);
+                    }
+                } catch (Exception $e) {
+                    ErrorHandler::render(500, 'Terjadi kesalahan pada server. Silakan coba lagi nanti.');
                 }
                 return;
             }
         }
 
-        Response::error('Not found', 404);
+        ErrorHandler::render(404, 'Halaman atau endpoint yang Anda cari tidak ditemukan.');
     }
 }
 ?>

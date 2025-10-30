@@ -3,6 +3,7 @@ let currentStep = 1;
 let totalSteps = 3;
 let quillEditor = null;
 let selectedRole = 'BUYER';
+let emailValidationRequestId = 0;
 
 const formData = {
     email: '',
@@ -23,7 +24,8 @@ const validationState = {
     password: false,
     confirm_password: false,
     store_name: false,
-    store_description: false
+    store_description: false,
+    store_logo: false
 };
 
 const stepConfig = {
@@ -49,7 +51,7 @@ const stepConfig = {
         title: 'Informasi Toko',
         subtitle: 'Ceritakan tentang toko Anda',
         indicator: 'Langkah 4 dari 4',
-        fields: ['store_name', 'store_description']
+        fields: ['store_name', 'store_description', 'store_logo']
     }
 };
 
@@ -88,10 +90,12 @@ function setupEmailValidation() {
         clearTimeout(validationTimeout);
         const email = this.value.trim();
 
+        validationState.email = false;
+        formData.email = '';
+        updateButtonState();
+
         if (email === '') {
             hideFieldValidation(emailInput, errorDiv, successDiv);
-            validationState.email = false;
-            updateButtonState();
             return;
         }
 
@@ -103,7 +107,12 @@ function setupEmailValidation() {
     emailInput.addEventListener('blur', function() {
         const email = this.value.trim();
         if (email !== '') {
+            clearTimeout(validationTimeout);
             validateEmail(email, emailInput, errorDiv, successDiv);
+        } else {
+            validationState.email = false;
+            formData.email = '';
+            updateButtonState();
         }
     });
 }
@@ -114,12 +123,77 @@ function validateEmail(email, input, errorDiv, successDiv) {
     if (!emailRegex.test(email)) {
         showFieldError(input, errorDiv, successDiv, 'Format email tidak valid');
         validationState.email = false;
-    } else {
-        showFieldSuccess(input, errorDiv, successDiv, 'Email valid');
-        validationState.email = true;
-        formData.email = email;
+        updateButtonState();
+        return;
     }
+
+    const requestId = ++emailValidationRequestId;
+    validationState.email = false;
+    showFieldSuccess(input, errorDiv, successDiv, 'Memeriksa ketersediaan email...');
     updateButtonState();
+
+    // Normalize email to lowercase before checking
+    const normalizedEmail = email.trim().toLowerCase();
+
+    console.log('Checking email availability:', normalizedEmail);
+
+    AjaxUtils.get(API_BASE_URL + '/auth/check-email?email=' + encodeURIComponent(normalizedEmail), {
+        credentials: true
+    })
+    .then(function(response) {
+        if (requestId !== emailValidationRequestId) {
+            console.log('Stale request, ignoring');
+            return;
+        }
+
+        console.log('Email check response:', response);
+
+        if (response.data && response.data.success && response.data.data) {
+            const isAvailable = response.data.data.available === true;
+
+            if (isAvailable) {
+                showFieldSuccess(input, errorDiv, successDiv, 'Email tersedia');
+                formData.email = normalizedEmail;
+                validationState.email = true;
+                console.log('Email validation SUCCESS: available');
+            } else {
+                showFieldError(input, errorDiv, successDiv, 'Email sudah terdaftar. Gunakan email lain.');
+                formData.email = '';
+                validationState.email = false;
+                console.log('Email validation FAILED: not available');
+
+                // Force user back to step 1 if they somehow got past it
+                if (currentStep !== 1) {
+                    currentStep = 1;
+                    updateStepDisplay();
+                }
+            }
+        } else {
+            console.error('Unexpected response format:', response);
+            showFieldError(input, errorDiv, successDiv, 'Tidak dapat memeriksa email saat ini.');
+            formData.email = '';
+            validationState.email = false;
+        }
+
+        console.log('validationState.email:', validationState.email);
+        updateButtonState();
+    })
+    .catch(function(error) {
+        if (requestId !== emailValidationRequestId) {
+            console.log('Stale request error, ignoring');
+            return;
+        }
+        console.error('Email validation error:', error);
+        const message = getErrorMessage(error, 'Tidak dapat memeriksa email saat ini.');
+        showFieldError(input, errorDiv, successDiv, message);
+        formData.email = '';
+        validationState.email = false;
+        if (currentStep !== 1) {
+            currentStep = 1;
+            updateStepDisplay();
+        }
+        updateButtonState();
+    });
 }
 
 function setupNameValidation() {
@@ -131,6 +205,16 @@ function setupNameValidation() {
 
     nameInput.addEventListener('input', function() {
         const name = this.value.trim();
+        const rawLength = this.value.length; // Length before trim
+        const maxLength = parseInt(this.getAttribute('maxlength')) || 255;
+
+        // Check if approaching or at max length
+        if (rawLength >= maxLength) {
+            showFieldError(nameInput, errorDiv, successDiv, `Maksimal ${maxLength} karakter tercapai`);
+            validationState.name = false;
+            updateButtonState();
+            return;
+        }
 
         if (name === '') {
             hideFieldValidation(nameInput, errorDiv, successDiv);
@@ -142,6 +226,11 @@ function setupNameValidation() {
         if (name.length < 3) {
             showFieldError(nameInput, errorDiv, successDiv, 'Nama minimal 3 karakter');
             validationState.name = false;
+        } else if (rawLength > maxLength - 20) {
+            // Show warning when approaching limit
+            showFieldSuccess(nameInput, errorDiv, successDiv, `${maxLength - rawLength} karakter tersisa`);
+            validationState.name = true;
+            formData.name = name;
         } else {
             showFieldSuccess(nameInput, errorDiv, successDiv, '');
             validationState.name = true;
@@ -386,6 +475,7 @@ function setupFileUpload() {
     const fileNameDisplay = document.getElementById('fileName');
     const errorDiv = document.getElementById('store-logo-error');
     const uploadArea = document.getElementById('fileUploadArea');
+    const allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 
     if (!fileInput) return;
 
@@ -405,24 +495,39 @@ function setupFileUpload() {
         if (files.length > 0) {
             fileInput.files = files;
             handleFileSelect(files[0]);
+        } else {
+            validationState.store_logo = false;
+            updateButtonState();
         }
     });
 
     fileInput.addEventListener('change', function() {
         if (this.files && this.files[0]) {
             handleFileSelect(this.files[0]);
+        } else {
+            fileNameDisplay.textContent = '';
+            formData.store_logo = null;
+            validationState.store_logo = false;
+            if (errorDiv) {
+                errorDiv.textContent = 'Logo toko wajib diunggah';
+                errorDiv.classList.add('show');
+            }
+            updateButtonState();
         }
     });
 
     function handleFileSelect(file) {
         const maxSize = 2 * 1024 * 1024; // 2MB
         const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+        const extension = file.name.split('.').pop().toLowerCase();
 
         if (file.size > maxSize) {
             showFileError('Ukuran file maksimal 2MB');
             fileInput.value = '';
             fileNameDisplay.textContent = '';
             formData.store_logo = null;
+            validationState.store_logo = false;
+            updateButtonState();
             return;
         }
 
@@ -431,15 +536,29 @@ function setupFileUpload() {
             fileInput.value = '';
             fileNameDisplay.textContent = '';
             formData.store_logo = null;
+            validationState.store_logo = false;
+            updateButtonState();
+            return;
+        }
+
+        if (!allowedExtensions.includes(extension)) {
+            showFileError('Ekstensi file harus JPG, JPEG, PNG, atau WEBP');
+            fileInput.value = '';
+            fileNameDisplay.textContent = '';
+            formData.store_logo = null;
+            validationState.store_logo = false;
+            updateButtonState();
             return;
         }
 
         fileNameDisplay.textContent = file.name;
         formData.store_logo = file;
+        validationState.store_logo = true;
         if (errorDiv) {
             errorDiv.textContent = '';
             errorDiv.classList.remove('show');
         }
+        updateButtonState();
     }
 
     function showFileError(message) {
@@ -534,11 +653,41 @@ function setupNavigationButtons() {
 }
 
 function nextStep() {
-    if (currentStep < totalSteps && isCurrentStepValid()) {
+    console.log('nextStep called, currentStep:', currentStep, 'isValid:', isCurrentStepValid());
+    console.log('validationState:', validationState);
+
+    if (!isCurrentStepValid()) {
+        console.log('Current step is NOT valid, blocking navigation');
+        return;
+    }
+
+    // Extra validation for email step
+    if (currentStep === 1) {
+        if (!validationState.email) {
+            console.log('Email validation failed, blocking step 1 navigation');
+            const emailInput = document.getElementById('email');
+            const errorDiv = document.getElementById('email-error');
+            const successDiv = document.getElementById('email-success');
+            showFieldError(emailInput, errorDiv, successDiv, 'Email tidak valid atau sudah terdaftar');
+            return;
+        }
+
+        if (!formData.email || formData.email === '') {
+            console.log('Email formData empty, blocking step 1 navigation');
+            const emailInput = document.getElementById('email');
+            const errorDiv = document.getElementById('email-error');
+            const successDiv = document.getElementById('email-success');
+            showFieldError(emailInput, errorDiv, successDiv, 'Email harus diisi');
+            return;
+        }
+    }
+
+    if (currentStep < totalSteps) {
         currentStep++;
         updateStepDisplay();
         updateButtonState();
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        console.log('Navigated to step:', currentStep);
     }
 }
 
@@ -578,8 +727,7 @@ function updateStepDisplay() {
     // Update progress bar
     const progressFill = document.getElementById('progressFill');
     if (progressFill) {
-        const progress = (currentStep / totalSteps) * 100;
-        progressFill.style.width = `${progress}%`;
+        progressFill.setAttribute('data-step', currentStep);
     }
 
     // Update back button visibility
@@ -640,6 +788,29 @@ function setupFormSubmit() {
                 return;
             }
 
+            if (formData.role === 'SELLER') {
+                if (!formData.store_logo) {
+                    const errorDiv = document.getElementById('store-logo-error');
+                    if (errorDiv) {
+                        errorDiv.textContent = 'Logo toko wajib diunggah untuk pendaftaran seller';
+                        errorDiv.classList.add('show');
+                    }
+                    validationState.store_logo = false;
+                    updateButtonState();
+                    return;
+                }
+
+                // Validate that description is not empty
+                if (!formData.store_description || quillEditor.getText().trim().length === 0) {
+                    const errorDiv = document.getElementById('store-description-error');
+                    if (errorDiv) {
+                        errorDiv.textContent = 'Deskripsi toko tidak boleh kosong';
+                        errorDiv.classList.add('show');
+                    }
+                    return;
+                }
+            }
+
             setLoading(submitBtn, true);
 
             const submitData = new FormData();
@@ -652,9 +823,22 @@ function setupFormSubmit() {
 
             if (formData.role === 'SELLER') {
                 submitData.append('store_name', formData.store_name);
-                submitData.append('store_description', formData.store_description);
+
+                // Get the latest content from Quill editor
+                const storeDescription = quillEditor ? quillEditor.root.innerHTML : formData.store_description;
+                submitData.append('store_description', storeDescription);
+
                 if (formData.store_logo) {
                     submitData.append('store_logo', formData.store_logo);
+                } else {
+                    // This should not happen due to validation, but just in case
+                    const errorDiv = document.getElementById('store-logo-error');
+                    if (errorDiv) {
+                        errorDiv.textContent = 'Logo toko wajib diunggah untuk pendaftaran seller';
+                        errorDiv.classList.add('show');
+                    }
+                    setLoading(submitBtn, false);
+                    return;
                 }
             }
 
@@ -663,14 +847,35 @@ function setupFormSubmit() {
                     credentials: true
                 });
 
-                if (response.data && response.data.success) {
-                    window.location.href = '/';
+                if (response.data.success) {
+                    const userRole = response.data.data && response.data.data.user ? response.data.data.user.role : 'BUYER';
+                    const destination = userRole === 'SELLER' ? '/seller-dashboard' : '/';
+                    window.location.href = destination;
                 } else {
                     const errorMessage = (response.data && response.data.message) || 'Registrasi gagal. Silakan coba lagi.';
                     showGlobalError(errorMessage);
                     setLoading(submitBtn, false);
                 }
             } catch (error) {
+                const friendlyMessage = getErrorMessage(error, 'Terjadi kesalahan jaringan. Periksa koneksi Anda.');
+                showGlobalError(friendlyMessage);
+
+                if (error && typeof error === 'object' && error.status === 422) {
+                    const serverMessage = (error.data && error.data.message) ? String(error.data.message) : '';
+                    if (serverMessage.toLowerCase().includes('email')) {
+                        const emailInput = document.getElementById('email');
+                        const emailError = document.getElementById('email-error');
+                        const emailSuccess = document.getElementById('email-success');
+
+                        if (emailInput) {
+                            showFieldError(emailInput, emailError, emailSuccess, 'Email sudah terdaftar. Gunakan email lain.');
+                            validationState.email = false;
+                            updateButtonState();
+                            emailInput.focus();
+                        }
+                    }
+                }
+
                 console.error('Registration error:', error);
                 
                 // Check if  parsing error or network error
@@ -710,4 +915,23 @@ function showGlobalError(message) {
     setTimeout(() => {
         errorNotif.remove();
     }, 5000);
+}
+
+function getErrorMessage(error, fallbackMessage) {
+    if (!error) {
+        return fallbackMessage;
+    }
+    if (typeof error === 'string') {
+        return error;
+    }
+    if (error.status === 403) {
+        return 'Anda sudah login. Silakan logout terlebih dahulu untuk mendaftar akun baru.';
+    }
+    if (error.data && error.data.message) {
+        return error.data.message;
+    }
+    if (error.message) {
+        return error.message;
+    }
+    return fallbackMessage;
 }

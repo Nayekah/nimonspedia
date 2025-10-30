@@ -20,8 +20,15 @@ class InputSanitizer {
     }
 
     public static function sanitizeEmail($email) {
+        if ($email === null) {
+            return '';
+        }
+
+        $email = trim((string)$email);
+        $email = strtolower($email);
         $email = filter_var($email, FILTER_SANITIZE_EMAIL);
-        return self::sanitizeText($email);
+
+        return htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
     }
 }
 ?>

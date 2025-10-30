@@ -85,9 +85,25 @@
 
 .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #42b549 0%, #359c3d 100%);
+    background: #42b549;
     transition: width 0.4s ease;
     width: 25%;
+}
+
+.progress-fill[data-step="1"] {
+    width: 25%;
+}
+
+.progress-fill[data-step="2"] {
+    width: 50%;
+}
+
+.progress-fill[data-step="3"] {
+    width: 75%;
+}
+
+.progress-fill[data-step="4"] {
+    width: 100%;
 }
 
 .register-box {
@@ -184,6 +200,10 @@
     font-weight: 600;
     color: #333;
     margin-bottom: 8px;
+}
+
+.form-group label .required-asterisk {
+    color: #e53e3e;
 }
 
 .form-group input[type="text"],
@@ -504,7 +524,7 @@
 .btn-primary {
     width: 100%;
     padding: 14px 24px;
-    background: linear-gradient(135deg, #42b549 0%, #359c3d 100%);
+    background: #42b549;
     color: white;
     border: none;
     border-radius: 10px;
@@ -520,7 +540,7 @@
 }
 
 .btn-primary:hover:not(:disabled) {
-    background: linear-gradient(135deg, #359c3d 0%, #2d8533 100%);
+    background: #359c3d;
     box-shadow: 0 6px 20px rgba(66, 181, 73, 0.4);
     transform: translateY(-2px);
 }
@@ -530,7 +550,7 @@
 }
 
 .btn-primary:disabled {
-    background: linear-gradient(135deg, #d0d0d0 0%, #b0b0b0 100%);
+    background: #d0d0d0;
     cursor: not-allowed;
     box-shadow: none;
     opacity: 0.6;

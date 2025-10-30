@@ -13,6 +13,19 @@ function hideError() {
     }
 }
 
+function resolveApiErrorMessage(error, fallback) {
+    if (!error) {
+        return fallback;
+    }
+    if (error.data && error.data.message) {
+        return error.data.message;
+    }
+    if (error.message) {
+        return error.message;
+    }
+    return fallback;
+}
+
 function setLoading(button, isLoading) {
     if (isLoading) {
         button.disabled = true;
@@ -73,7 +86,12 @@ function handleLogin() {
             const result = response.data;
 
             if (result.success) {
-                window.location.href = '/';
+                const userRole = result.data.user.role;
+                if (userRole === 'SELLER') {
+                    window.location.href = '/seller-dashboard';
+                } else {
+                    window.location.href = '/';
+                }
             } else {
                 showError(result.message || 'Login gagal. Periksa email dan kata sandi Anda.');
                 setLoading(submitBtn, false);
@@ -113,6 +131,81 @@ function setupLoginPasswordToggle() {
     });
 }
 
+function setupRegisterEmailValidation(form) {
+    const emailInput = document.getElementById('email');
+    if (!form || !emailInput) {
+        return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    let debounceTimer = null;
+    let lastRequestedEmail = '';
+
+    function setEmailValidity(message, report = false) {
+        emailInput.setCustomValidity(message || '');
+        if (message && report) {
+            emailInput.reportValidity();
+        }
+    }
+
+    function checkEmailAvailability(email) {
+        AjaxUtils.get(API_BASE_URL + '/auth/check-email?email=' + encodeURIComponent(email), {
+            credentials: true
+        })
+        .then(function(response) {
+            if (emailInput.value.trim() !== email) {
+                return;
+            }
+
+            if (response.data && response.data.success && response.data.data && response.data.data.available) {
+                setEmailValidity('', false);
+            } else {
+                setEmailValidity('Email sudah terdaftar. Gunakan email lain.', true);
+            }
+        })
+        .catch(function(error) {
+            if (emailInput.value.trim() !== email) {
+                return;
+            }
+            const message = resolveApiErrorMessage(error, 'Tidak dapat memeriksa email saat ini.');
+            setEmailValidity(message, true);
+        });
+    }
+
+    emailInput.addEventListener('input', function() {
+        const email = emailInput.value.trim();
+        clearTimeout(debounceTimer);
+        setEmailValidity('', false);
+
+        if (!emailRegex.test(email)) {
+            lastRequestedEmail = '';
+            return;
+        }
+
+        debounceTimer = setTimeout(function() {
+            lastRequestedEmail = email;
+            checkEmailAvailability(email);
+        }, 400);
+    });
+
+    emailInput.addEventListener('blur', function() {
+        const email = emailInput.value.trim();
+        if (emailRegex.test(email) && email !== lastRequestedEmail) {
+            lastRequestedEmail = email;
+            checkEmailAvailability(email);
+        } else if (emailInput.validationMessage) {
+            emailInput.reportValidity();
+        }
+    });
+
+    form.addEventListener('submit', function(e) {
+        if (emailInput.validationMessage) {
+            emailInput.reportValidity();
+            e.preventDefault();
+        }
+    });
+}
+
 function handleRegister() {
     const form = document.getElementById('registerForm');
 
@@ -126,6 +219,7 @@ function handleRegister() {
     const sellerFields = document.getElementById('sellerFields');
 
     setupPasswordToggle();
+    setupRegisterEmailValidation(form);
 
     roleInputs.forEach(function(input) {
         input.addEventListener('change', function() {
@@ -183,26 +277,39 @@ function handleRegister() {
 
             if (result.success) {
                 const role = result.data.user.role;
-                if (role === 'BUYER') {
-                    window.location.href = '/';
-                } else {
-                    window.location.href = '/';
-                }
+                const destination = role === 'SELLER' ? '/seller-dashboard' : '/';
+                window.location.href = destination;
             } else {
+                let errorMessage = result.message || 'Registration failed';
                 if (result.data && result.data.errors) {
                     const firstError = Object.values(result.data.errors)[0];
-                    showError(firstError);
-                } else {
-                    showError(result.message || 'Registration failed');
+                    if (firstError) {
+                        errorMessage = firstError;
+                    }
+                }
+
+                showError(errorMessage);
+
+                if (errorMessage && errorMessage.toLowerCase().includes('email')) {
+                    const emailInput = document.getElementById('email');
+                    if (emailInput) {
+                        emailInput.setCustomValidity('Email sudah terdaftar. Gunakan email lain.');
+                        emailInput.reportValidity();
+                    }
                 }
                 setLoading(submitBtn, false);
             }
         })
         .catch(function(error) {
-            if (error.data && error.data.message) {
-                showError(error.data.message);
-            } else {
-                showError('Network error occurred');
+            const message = resolveApiErrorMessage(error, 'Terjadi kesalahan jaringan. Periksa koneksi Anda.');
+            showError(message);
+
+            if (message && message.toLowerCase().includes('email')) {
+                const emailInput = document.getElementById('email');
+                if (emailInput) {
+                    emailInput.setCustomValidity('Email sudah terdaftar. Gunakan email lain.');
+                    emailInput.reportValidity();
+                }
             }
             setLoading(submitBtn, false);
         });
