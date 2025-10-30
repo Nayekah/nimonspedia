@@ -37,4 +37,9 @@ $router->delete('/api/seller/products/{productId}', [SellerProductController::cl
 $router->post('/api/seller/products', [SellerProductController::class, 'create'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->get('/api/seller/products/{productId}', [SellerProductController::class, 'show'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->post('/api/seller/products/{productId}', [SellerProductController::class, 'update'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->get('/api/seller/orders', [SellerOrderController::class, 'index'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->get('/api/seller/orders/{orderId}', [SellerOrderController::class, 'show'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->post('/api/seller/orders/{orderId}/approve', [SellerOrderController::class, 'approve'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->post('/api/seller/orders/{orderId}/reject', [SellerOrderController::class, 'reject'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->post('/api/seller/orders/{orderId}/ship', [SellerOrderController::class, 'ship'], [AuthMiddleware::class, SellerMiddleware::class]);
 ?>

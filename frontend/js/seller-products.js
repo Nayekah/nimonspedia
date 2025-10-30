@@ -1,6 +1,5 @@
 (function() {
     'use strict';
-
     const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
     const state = {
         page: 1,
@@ -16,7 +15,6 @@
     };
 
     const elements = {};
-
     document.addEventListener('DOMContentLoaded', init);
 
     function init() {
@@ -237,7 +235,6 @@
 
         elements.tableBody.innerHTML = '';
         elements.mobileContainer.innerHTML = '';
-
         if (!products || !products.length) {
             showContentState('empty');
             return;
@@ -245,14 +242,11 @@
 
         products.forEach(function(product) {
             const row = document.createElement('tr');
-
             const productCell = document.createElement('td');
             const productWrapper = document.createElement('div');
             productWrapper.className = 'product-name-cell';
-
             const productHeader = document.createElement('div');
             productHeader.className = 'product-header';
-
             if (product.main_image_path) {
                 const img = document.createElement('img');
                 img.src = backendBaseUrl + product.main_image_path;
@@ -270,11 +264,9 @@
             nameText.textContent = product.product_name;
             nameText.className = 'product-name-text';
             productHeader.appendChild(nameText);
-
             productWrapper.appendChild(productHeader);
             productCell.appendChild(productWrapper);
             row.appendChild(productCell);
-
             const categoryCell = document.createElement('td');
             const categoryWrapper = document.createElement('div');
             categoryWrapper.className = 'product-category-tags';
@@ -292,11 +284,9 @@
             }
             categoryCell.appendChild(categoryWrapper);
             row.appendChild(categoryCell);
-
             const priceCell = document.createElement('td');
             priceCell.textContent = formatCurrency(product.price);
             row.appendChild(priceCell);
-
             const stockCell = document.createElement('td');
             stockCell.textContent = product.stock;
             if (product.stock < 10) {
@@ -310,11 +300,9 @@
             statusBadge.textContent = product.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif';
             statusCell.appendChild(statusBadge);
             row.appendChild(statusCell);
-
             const actionCell = document.createElement('td');
             const actionWrapper = document.createElement('div');
             actionWrapper.className = 'product-actions';
-
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
             editBtn.className = 'product-action-btn product-action-edit';
@@ -335,15 +323,11 @@
             actionWrapper.appendChild(deleteBtn);
             actionCell.appendChild(actionWrapper);
             row.appendChild(actionCell);
-
             elements.tableBody.appendChild(row);
-
             const card = document.createElement('div');
             card.className = 'product-card';
-
             const cardHeader = document.createElement('div');
             cardHeader.className = 'product-card-header';
-
             if (product.main_image_path) {
                 const imgMobile = document.createElement('img');
                 imgMobile.src = backendBaseUrl + product.main_image_path;
@@ -359,12 +343,10 @@
 
             const cardTitle = document.createElement('div');
             cardTitle.className = 'product-card-title';
-
             const titleText = document.createElement('span');
             titleText.textContent = product.product_name;
             titleText.className = 'product-card-title-text';
             cardTitle.appendChild(titleText);
-
             const cardStatus = document.createElement('span');
             cardStatus.className = 'seller-badge ' + (product.status === 'ACTIVE' ? 'seller-badge-success' : 'seller-badge-danger');
             cardStatus.textContent = product.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif';
@@ -413,7 +395,6 @@
             cardActions.appendChild(editMobile);
             cardActions.appendChild(deleteMobile);
             card.appendChild(cardActions);
-
             elements.mobileContainer.appendChild(card);
         });
     }
@@ -422,15 +403,12 @@
         if (!elements.pagination || !elements.paginationInfo) {
             return;
         }
-
         if (state.totalItems === 0) {
             elements.pagination.classList.add('seller-hidden');
             return;
         }
-
         elements.pagination.classList.remove('seller-hidden');
         elements.paginationInfo.textContent = 'Menampilkan halaman ' + state.page + ' dari ' + state.totalPages + ' (' + state.totalItems + ' produk)';
-
         if (elements.prevPageButton) {
             elements.prevPageButton.disabled = state.page <= 1;
         }
@@ -467,7 +445,6 @@
 
         elements.modalConfirm.disabled = true;
         elements.modalConfirm.textContent = 'Menghapus...';
-
         AjaxUtils.delete(API_BASE_URL + '/seller/products/' + state.deleteTarget.product_id, {
             credentials: true
         }).then(function(response) {

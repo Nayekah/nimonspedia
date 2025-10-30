@@ -6,7 +6,7 @@
     <title>Order Toko - Nimonspedia</title>
     <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
     <link rel="stylesheet" href="/css/seller-common.css">
-</head>
+    <link rel="stylesheet" href="/css/seller-orders.css"> </head>
 <body>
     <header>
         <nav class="seller-navbar">
@@ -27,37 +27,106 @@
     <main class="seller-container">
         <section class="seller-card">
             <h1 class="seller-section-title">Order Management</h1>
-            <p>Halaman ini akan tersedia pada implementasi fitur berikutnya.</p>
+            <div id="orderAlert" class="seller-alert seller-hidden"></div>
+            
+            <div class="order-toolbar">
+                <div class="order-tabs" id="statusTabs">
+                    <button class="order-tab-btn active" data-status="all">Semua</button>
+                    <button class="order-tab-btn" data-status="waiting_approval">Menunggu</button>
+                    <button class="order-tab-btn" data-status="approved">Disetujui</button>
+                    <button class="order-tab-btn" data-status="on_delivery">Dikirim</button>
+                    <button class="order-tab-btn" data-status="received">Diterima</button>
+                    <button class="order-tab-btn" data-status="rejected">Ditolak</button>
+                </div>
+                <div class="order-search">
+                    <input type="text" id="searchInput" class="seller-input" placeholder="Cari Order ID atau Nama Buyer...">
+                </div>
+            </div>
+
+            <div id="orderLoading" class="seller-loading">
+                <div class="seller-loading-spinner"></div>
+                <span>Memuat pesanan...</span>
+            </div>
+
+            <div id="orderContent" class="seller-hidden">
+                <div class="order-table-container">
+                    <table class="order-table">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Tanggal</th>
+                                <th>Pembeli</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orderTableBody"></tbody>
+                    </table>
+                </div>
+                <div id="orderEmptyState" class="order-empty-state seller-hidden">
+                    <p>Tidak ada pesanan untuk status ini.</p>
+                </div>
+                <div class="order-pagination" id="orderPagination">
+                    </div>
+            </div>
         </section>
     </main>
+
+    <div id="modalBackdrop" class="modal-backdrop seller-hidden">
+        
+        <div id="detailModal" class="modal seller-hidden">
+            <div class="modal-header">
+                <h3 class="modal-title" id="detailModalTitle">Detail Order #</h3>
+                <button class="modal-close" data-modal-id="detailModal">&times;</button>
+            </div>
+            <div class="modal-body" id="detailModalBody">
+                </div>
+        </div>
+
+        <div id="rejectModal" class="modal seller-hidden">
+            <div class="modal-header">
+                <h3 class="modal-title" id="rejectModalTitle">Tolak Pesanan #</h3>
+                <button class="modal-close" data-modal-id="rejectModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Uang akan dikembalikan ke pembeli dan stok produk akan dikembalikan. Anda harus menyertakan alasan penolakan.</p>
+                <div class="form-group">
+                    <label for="rejectReason">Alasan Penolakan</label>
+                    <textarea id="rejectReason" class="seller-textarea" rows="4"></textarea>
+                    <small class="form-error-msg" id="error_rejectReason"></small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="seller-outline-btn modal-close" data-modal-id="rejectModal">Batal</button>
+                <button type="button" class="seller-danger-btn" id="confirmRejectButton">Tolak Pesanan</button>
+            </div>
+        </div>
+
+        <div id="shipModal" class="modal seller-hidden">
+            <div class="modal-header">
+                <h3 class="modal-title" id="shipModalTitle">Atur Pengiriman #</h3>
+                <button class="modal-close" data-modal-id="shipModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Masukkan estimasi waktu barang sampai ke pembeli.</p>
+                <div class="form-group">
+                    <label for="deliveryTime">Estimasi Tiba (Tanggal dan Waktu)</label>
+                    <input type="datetime-local" id="deliveryTime" class="seller-input">
+                    <small class="form-error-msg" id="error_deliveryTime"></small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="seller-outline-btn modal-close" data-modal-id="shipModal">Batal</button>
+                <button type="button" class="seller-primary-btn" id="confirmShipButton">Kirim Pesanan</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="toastNotification" class="toast seller-hidden"></div>
+
     <script src="/js/config.js"></script>
     <script src="/js/ajax-utils.js"></script>
     <script src="/js/auth.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const logoutButton = document.getElementById('logoutButton');
-            if (logoutButton) {
-                logoutButton.addEventListener('click', function() {
-                    logout();
-                });
-            }
-            checkAuth().then(function(user) {
-                if (!user) {
-                    window.location.href = '/login';
-                    return;
-                }
-                if (user.role !== 'SELLER') {
-                    window.location.href = '/';
-                    return;
-                }
-                const welcome = document.getElementById('sellerWelcome');
-                if (welcome) {
-                    welcome.textContent = 'Hai, ' + user.name;
-                }
-            }).catch(function() {
-                window.location.href = '/login';
-            });
-        });
-    </script>
-</body>
+    <script src="/js/seller-orders.js"></script> </body>
 </html>

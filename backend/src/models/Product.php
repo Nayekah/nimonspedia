@@ -345,5 +345,16 @@ class Product {
         $stmtInsert = $this->db->prepare("INSERT INTO category_items (category_id, product_id) VALUES (?, ?)");
         return $stmtInsert->execute([$newCategoryId, $productId]);
     }
+
+    public function returnStock($productId, $quantity) {
+    /**
+     * Mengembalikan stok ke produk (misalnya saat order di-reject).
+     */  
+        $sql = "UPDATE products 
+                SET stock = stock + ?, updated_at = CURRENT_TIMESTAMP 
+                WHERE product_id = ?";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([$quantity, $productId]);
+    }
 }
 ?>
