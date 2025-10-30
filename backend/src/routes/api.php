@@ -34,5 +34,6 @@ $router->post('/api/seller/store', [SellerDashboardController::class, 'update'],
 $router->get('/api/seller/products', [SellerProductController::class, 'index'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->get('/api/seller/categories', [SellerProductController::class, 'categories'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->delete('/api/seller/products/{productId}', [SellerProductController::class, 'delete'], [AuthMiddleware::class, SellerMiddleware::class]);
-$router->post('/api/seller/products', [SellerProductController::class, 'create'], []);
+$router->post('/api/seller/products', [SellerProductController::class, 'create'], [AuthMiddleware::class, SellerMiddleware::class]);
+
 ?>
