@@ -182,7 +182,7 @@
 .btn-primary {
     width: 100%;
     padding: 14px 24px;
-    background: linear-gradient(135deg, #42b549 0%, #359c3d 100%);
+    background: #42b549;
     color: white;
     border: none;
     border-radius: 10px;
@@ -199,7 +199,7 @@
 }
 
 .btn-primary:hover:not(:disabled) {
-    background: linear-gradient(135deg, #359c3d 0%, #2d8533 100%);
+    background: #359c3d;
     box-shadow: 0 6px 20px rgba(66, 181, 73, 0.4);
     transform: translateY(-2px);
 }
@@ -209,7 +209,7 @@
 }
 
 .btn-primary:disabled {
-    background: linear-gradient(135deg, #d0d0d0 0%, #b0b0b0 100%);
+    background: #d0d0d0;
     cursor: not-allowed;
     box-shadow: none;
     opacity: 0.6;

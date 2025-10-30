@@ -1,0 +1,570 @@
+(function() {
+    'use strict';
+
+    const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+    const state = {
+        page: 1,
+        perPage: 10,
+        totalPages: 1,
+        totalItems: 0,
+        search: '',
+        categoryId: '',
+        sortBy: 'product_name',
+        sortOrder: 'ASC',
+        deleteTarget: null,
+        categories: []
+    };
+
+    const elements = {};
+
+    document.addEventListener('DOMContentLoaded', init);
+
+    function init() {
+        cacheElements();
+        bindEvents();
+        initializeUser();
+    }
+
+    function cacheElements() {
+        elements.loading = document.getElementById('productLoading');
+        elements.content = document.getElementById('productContent');
+        elements.navBalance = document.getElementById('storeBalance');
+        elements.logout = document.getElementById('logoutButton');
+        elements.searchInput = document.getElementById('searchInput');
+        elements.categoryFilter = document.getElementById('categoryFilter');
+        elements.sortFilter = document.getElementById('sortFilter');
+        elements.tableBody = document.getElementById('productTableBody');
+        elements.mobileContainer = document.getElementById('productTableMobile');
+        elements.emptyState = document.getElementById('productEmptyState');
+        elements.errorState = document.getElementById('productErrorState');
+        elements.retryButton = document.getElementById('retryButton');
+        elements.addButton = document.getElementById('addProductButton');
+        elements.emptyAddButton = document.getElementById('emptyAddButton');
+        elements.pagination = document.getElementById('productPagination');
+        elements.paginationInfo = document.getElementById('paginationInfo');
+        elements.prevPageButton = document.getElementById('prevPageButton');
+        elements.nextPageButton = document.getElementById('nextPageButton');
+        elements.alert = document.getElementById('productAlert');
+        elements.modal = document.getElementById('deleteModal');
+        elements.modalText = document.getElementById('deleteModalText');
+        elements.modalCancel = document.getElementById('cancelDeleteButton');
+        elements.modalConfirm = document.getElementById('confirmDeleteButton');
+    }
+
+    function bindEvents() {
+        if (elements.logout) {
+            elements.logout.addEventListener('click', function() {
+                logout();
+            });
+        }
+
+        if (elements.searchInput) {
+            elements.searchInput.addEventListener('input', debounce(function(event) {
+                state.search = event.target.value;
+                state.page = 1;
+                fetchProducts();
+            }, 400));
+        }
+
+        if (elements.categoryFilter) {
+            elements.categoryFilter.addEventListener('change', function(event) {
+                state.categoryId = event.target.value;
+                state.page = 1;
+                fetchProducts();
+            });
+        }
+
+        if (elements.sortFilter) {
+            elements.sortFilter.addEventListener('change', function(event) {
+                const parts = event.target.value.split('|');
+                state.sortBy = parts[0];
+                state.sortOrder = parts[1];
+                state.page = 1;
+                fetchProducts();
+            });
+        }
+
+        if (elements.prevPageButton) {
+            elements.prevPageButton.addEventListener('click', function() {
+                if (state.page > 1) {
+                    state.page -= 1;
+                    fetchProducts();
+                }
+            });
+        }
+
+        if (elements.nextPageButton) {
+            elements.nextPageButton.addEventListener('click', function() {
+                if (state.page < state.totalPages) {
+                    state.page += 1;
+                    fetchProducts();
+                }
+            });
+        }
+
+        if (elements.retryButton) {
+            elements.retryButton.addEventListener('click', function() {
+                fetchProducts();
+            });
+        }
+
+        if (elements.addButton) {
+            elements.addButton.addEventListener('click', function() {
+                window.location.href = '/seller-add-product';
+            });
+        }
+
+        if (elements.emptyAddButton) {
+            elements.emptyAddButton.addEventListener('click', function() {
+                window.location.href = '/seller-add-product';
+            });
+        }
+
+        if (elements.modalCancel) {
+            elements.modalCancel.addEventListener('click', closeModal);
+        }
+
+        if (elements.modalConfirm) {
+            elements.modalConfirm.addEventListener('click', confirmDelete);
+        }
+    }
+
+    function initializeUser() {
+        setLoading(true);
+        checkAuth().then(function(user) {
+            if (!user) {
+                window.location.href = '/login';
+                return;
+            }
+            if (user.role !== 'SELLER') {
+                window.location.href = '/';
+                return;
+            }
+            fetchStoreBalance();
+            fetchCategories();
+            fetchProducts();
+        }).catch(function() {
+            window.location.href = '/login';
+        });
+    }
+
+    function fetchStoreBalance() {
+        AjaxUtils.get(API_BASE_URL + '/seller/dashboard', {
+            credentials: true
+        }).then(function(response) {
+            if (response.data && response.data.success && response.data.data.store) {
+                const balance = response.data.data.store.balance || 0;
+                if (elements.navBalance) {
+                    elements.navBalance.textContent = 'Balance: ' + formatCurrency(balance);
+                }
+            }
+        }).catch(function() {
+            if (elements.navBalance) {
+                elements.navBalance.textContent = 'Balance: Rp 0';
+            }
+        });
+    }
+
+    function fetchCategories() {
+        AjaxUtils.get(API_BASE_URL + '/seller/categories', {
+            credentials: true
+        }).then(function(response) {
+            if (response.data && response.data.success) {
+                state.categories = response.data.data.categories || [];
+                renderCategories();
+            }
+        }).catch(function() {
+            state.categories = [];
+            renderCategories();
+        });
+    }
+
+    function renderCategories() {
+        if (!elements.categoryFilter) {
+            return;
+        }
+        elements.categoryFilter.innerHTML = '<option value="">Semua Kategori</option>';
+        state.categories.forEach(function(category) {
+            const option = document.createElement('option');
+            option.value = category.category_id;
+            option.textContent = category.name;
+            elements.categoryFilter.appendChild(option);
+        });
+    }
+
+    function fetchProducts() {
+        setLoading(true);
+        clearAlert();
+
+        const params = new URLSearchParams();
+        params.append('page', state.page);
+        params.append('per_page', state.perPage);
+        params.append('sort_by', state.sortBy);
+        params.append('sort_order', state.sortOrder);
+        if (state.search) {
+            params.append('search', state.search);
+        }
+        if (state.categoryId) {
+            params.append('category_id', state.categoryId);
+        }
+
+        AjaxUtils.get(API_BASE_URL + '/seller/products?' + params.toString(), {
+            credentials: true
+        }).then(function(response) {
+            if (response.data && response.data.success) {
+                const payload = response.data.data;
+                state.totalItems = payload.pagination.total;
+                state.totalPages = payload.pagination.pages || 1;
+                state.page = payload.pagination.page || 1;
+                renderProducts(payload.products);
+                renderPagination();
+                showContentState('data');
+            } else {
+                showContentState('error');
+            }
+            setLoading(false);
+        }).catch(function(error) {
+            showAlert(getErrorMessage(error), false);
+            showContentState('error');
+            setLoading(false);
+        });
+    }
+
+    function renderProducts(products) {
+        if (!elements.tableBody || !elements.mobileContainer) {
+            return;
+        }
+
+        elements.tableBody.innerHTML = '';
+        elements.mobileContainer.innerHTML = '';
+
+        if (!products || !products.length) {
+            showContentState('empty');
+            return;
+        }
+
+        products.forEach(function(product) {
+            const row = document.createElement('tr');
+
+            const productCell = document.createElement('td');
+            const productWrapper = document.createElement('div');
+            productWrapper.className = 'product-name-cell';
+
+            const productHeader = document.createElement('div');
+            productHeader.className = 'product-header';
+
+            if (product.main_image_path) {
+                const img = document.createElement('img');
+                img.src = backendBaseUrl + product.main_image_path;
+                img.alt = product.product_name;
+                img.className = 'product-thumb';
+                productHeader.appendChild(img);
+            } else {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'product-thumb-placeholder';
+                placeholder.textContent = product.product_name.charAt(0).toUpperCase();
+                productHeader.appendChild(placeholder);
+            }
+
+            const nameText = document.createElement('span');
+            nameText.textContent = product.product_name;
+            nameText.className = 'product-name-text';
+            productHeader.appendChild(nameText);
+
+            productWrapper.appendChild(productHeader);
+            productCell.appendChild(productWrapper);
+            row.appendChild(productCell);
+
+            const categoryCell = document.createElement('td');
+            const categoryWrapper = document.createElement('div');
+            categoryWrapper.className = 'product-category-tags';
+            if (product.categories && product.categories.length) {
+                product.categories.forEach(function(categoryName) {
+                    const badge = document.createElement('span');
+                    badge.className = 'product-category-tag';
+                    badge.textContent = categoryName;
+                    categoryWrapper.appendChild(badge);
+                });
+            } else {
+                const emptyBadge = document.createElement('span');
+                emptyBadge.textContent = '-';
+                categoryWrapper.appendChild(emptyBadge);
+            }
+            categoryCell.appendChild(categoryWrapper);
+            row.appendChild(categoryCell);
+
+            const priceCell = document.createElement('td');
+            priceCell.textContent = formatCurrency(product.price);
+            row.appendChild(priceCell);
+
+            const stockCell = document.createElement('td');
+            stockCell.textContent = product.stock;
+            if (product.stock < 10) {
+                stockCell.innerHTML = '<span class="seller-badge seller-badge-warning">' + product.stock + '</span>';
+            }
+            row.appendChild(stockCell);
+
+            const statusCell = document.createElement('td');
+            const statusBadge = document.createElement('span');
+            statusBadge.className = 'seller-badge ' + (product.status === 'ACTIVE' ? 'seller-badge-success' : 'seller-badge-danger');
+            statusBadge.textContent = product.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif';
+            statusCell.appendChild(statusBadge);
+            row.appendChild(statusCell);
+
+            const actionCell = document.createElement('td');
+            const actionWrapper = document.createElement('div');
+            actionWrapper.className = 'product-actions';
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'product-action-btn product-action-edit';
+            editBtn.textContent = 'Edit';
+            editBtn.addEventListener('click', function() {
+                window.location.href = '/seller-edit-product?id=' + product.product_id;
+            });
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'product-action-btn product-action-delete';
+            deleteBtn.textContent = 'Hapus';
+            deleteBtn.addEventListener('click', function() {
+                openDeleteModal(product);
+            });
+
+            actionWrapper.appendChild(editBtn);
+            actionWrapper.appendChild(deleteBtn);
+            actionCell.appendChild(actionWrapper);
+            row.appendChild(actionCell);
+
+            elements.tableBody.appendChild(row);
+
+            const card = document.createElement('div');
+            card.className = 'product-card';
+
+            const cardHeader = document.createElement('div');
+            cardHeader.className = 'product-card-header';
+
+            if (product.main_image_path) {
+                const imgMobile = document.createElement('img');
+                imgMobile.src = backendBaseUrl + product.main_image_path;
+                imgMobile.alt = product.product_name;
+                imgMobile.className = 'product-thumb';
+                cardHeader.appendChild(imgMobile);
+            } else {
+                const placeholderMobile = document.createElement('div');
+                placeholderMobile.className = 'product-thumb-placeholder';
+                placeholderMobile.textContent = product.product_name.charAt(0).toUpperCase();
+                cardHeader.appendChild(placeholderMobile);
+            }
+
+            const cardTitle = document.createElement('div');
+            cardTitle.className = 'product-card-title';
+
+            const titleText = document.createElement('span');
+            titleText.textContent = product.product_name;
+            titleText.className = 'product-card-title-text';
+            cardTitle.appendChild(titleText);
+
+            const cardStatus = document.createElement('span');
+            cardStatus.className = 'seller-badge ' + (product.status === 'ACTIVE' ? 'seller-badge-success' : 'seller-badge-danger');
+            cardStatus.textContent = product.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif';
+            cardTitle.appendChild(cardStatus);
+
+            cardHeader.appendChild(cardTitle);
+            card.appendChild(cardHeader);
+
+            const cardBody = document.createElement('div');
+            cardBody.className = 'product-card-body';
+
+            const priceText = document.createElement('span');
+            priceText.textContent = 'Harga: ' + formatCurrency(product.price);
+            cardBody.appendChild(priceText);
+
+            const stockText = document.createElement('span');
+            stockText.textContent = 'Stok: ' + product.stock;
+            cardBody.appendChild(stockText);
+
+            const categoriesText = document.createElement('span');
+            categoriesText.className = 'product-card-categories';
+            categoriesText.textContent = 'Kategori: ' + (product.categories && product.categories.length ? product.categories.join(', ') : '-');
+            cardBody.appendChild(categoriesText);
+
+            card.appendChild(cardBody);
+
+            const cardActions = document.createElement('div');
+            cardActions.className = 'product-card-actions';
+
+            const editMobile = document.createElement('button');
+            editMobile.type = 'button';
+            editMobile.className = 'product-action-btn product-action-edit';
+            editMobile.textContent = 'Edit';
+            editMobile.addEventListener('click', function() {
+                window.location.href = '/seller-edit-product?id=' + product.product_id;
+            });
+
+            const deleteMobile = document.createElement('button');
+            deleteMobile.type = 'button';
+            deleteMobile.className = 'product-action-btn product-action-delete';
+            deleteMobile.textContent = 'Hapus';
+            deleteMobile.addEventListener('click', function() {
+                openDeleteModal(product);
+            });
+
+            cardActions.appendChild(editMobile);
+            cardActions.appendChild(deleteMobile);
+            card.appendChild(cardActions);
+
+            elements.mobileContainer.appendChild(card);
+        });
+    }
+
+    function renderPagination() {
+        if (!elements.pagination || !elements.paginationInfo) {
+            return;
+        }
+
+        if (state.totalItems === 0) {
+            elements.pagination.classList.add('seller-hidden');
+            return;
+        }
+
+        elements.pagination.classList.remove('seller-hidden');
+        elements.paginationInfo.textContent = 'Menampilkan halaman ' + state.page + ' dari ' + state.totalPages + ' (' + state.totalItems + ' produk)';
+
+        if (elements.prevPageButton) {
+            elements.prevPageButton.disabled = state.page <= 1;
+        }
+        if (elements.nextPageButton) {
+            elements.nextPageButton.disabled = state.page >= state.totalPages;
+        }
+    }
+
+    function openDeleteModal(product) {
+        state.deleteTarget = product;
+        if (elements.modalText) {
+            elements.modalText.textContent = 'Anda yakin ingin menghapus "' + product.product_name + '"?';
+        }
+        if (elements.modal) {
+            elements.modal.classList.remove('seller-hidden');
+        }
+    }
+
+    function closeModal() {
+        state.deleteTarget = null;
+        if (elements.modal) {
+            elements.modal.classList.add('seller-hidden');
+        }
+        if (elements.modalConfirm) {
+            elements.modalConfirm.disabled = false;
+            elements.modalConfirm.textContent = 'Hapus';
+        }
+    }
+
+    function confirmDelete() {
+        if (!state.deleteTarget || !elements.modalConfirm) {
+            return;
+        }
+
+        elements.modalConfirm.disabled = true;
+        elements.modalConfirm.textContent = 'Menghapus...';
+
+        AjaxUtils.delete(API_BASE_URL + '/seller/products/' + state.deleteTarget.product_id, {
+            credentials: true
+        }).then(function(response) {
+            if (response.data && response.data.success) {
+                showAlert('Produk berhasil dihapus', true);
+                closeModal();
+                fetchProducts();
+            } else {
+                showAlert('Gagal menghapus produk', false);
+                elements.modalConfirm.disabled = false;
+                elements.modalConfirm.textContent = 'Hapus';
+            }
+        }).catch(function(error) {
+            showAlert(getErrorMessage(error), false);
+            elements.modalConfirm.disabled = false;
+            elements.modalConfirm.textContent = 'Hapus';
+        });
+    }
+
+    function showContentState(stateName) {
+        if (elements.emptyState) {
+            elements.emptyState.classList.toggle('seller-hidden', stateName !== 'empty');
+        }
+        if (elements.errorState) {
+            elements.errorState.classList.toggle('seller-hidden', stateName !== 'error');
+        }
+        if (elements.tableBody) {
+            elements.tableBody.parentElement.classList.toggle('seller-hidden', stateName !== 'data');
+        }
+        if (elements.mobileContainer) {
+            elements.mobileContainer.classList.toggle('seller-hidden', stateName !== 'data');
+        }
+        if (elements.pagination) {
+            elements.pagination.classList.toggle('seller-hidden', stateName !== 'data');
+        }
+    }
+
+    function setLoading(isLoading) {
+        if (elements.loading) {
+            elements.loading.classList.toggle('seller-hidden', !isLoading && state.totalItems >= 0);
+        }
+        if (elements.content) {
+            elements.content.classList.toggle('seller-hidden', isLoading && state.totalItems === 0);
+        }
+    }
+
+    function showAlert(message, isSuccess) {
+        if (!elements.alert) {
+            return;
+        }
+        elements.alert.textContent = message;
+        elements.alert.classList.remove('seller-hidden');
+        elements.alert.classList.toggle('seller-alert-success', !!isSuccess);
+        elements.alert.classList.toggle('seller-alert-error', !isSuccess);
+    }
+
+    function clearAlert() {
+        if (!elements.alert) {
+            return;
+        }
+        elements.alert.classList.add('seller-hidden');
+        elements.alert.textContent = '';
+        elements.alert.classList.remove('seller-alert-success', 'seller-alert-error');
+    }
+
+    function getErrorMessage(error) {
+        if (!error) {
+            return 'Terjadi kesalahan tak terduga';
+        }
+        if (typeof error === 'string') {
+            return error;
+        }
+        if (error.data && error.data.message) {
+            return error.data.message;
+        }
+        if (error.message) {
+            return error.message;
+        }
+        return 'Terjadi kesalahan tak terduga';
+    }
+
+    function formatCurrency(value) {
+        try {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value || 0);
+        } catch (e) {
+            return 'Rp' + (value || 0);
+        }
+    }
+
+    function debounce(fn, delay) {
+        let timeout;
+        return function() {
+            const args = arguments;
+            clearTimeout(timeout);
+            timeout = setTimeout(function() {
+                fn.apply(null, args);
+            }, delay);
+        };
+    }
+})();

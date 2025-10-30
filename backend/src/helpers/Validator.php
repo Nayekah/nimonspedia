@@ -80,13 +80,25 @@ class Validator {
         return null;
     }
 
-    public static function validateFile($file, $allowedTypes = [], $maxSize = 2097152) {
+    public static function validateFile($file, $allowedTypes = [], $maxSize = 2097152, $allowedExtensions = []) {
         if ($file['error'] !== UPLOAD_ERR_OK) {
             return ['valid' => false, 'message' => 'File upload failed'];
         }
 
         if ($file['size'] > $maxSize) {
             return ['valid' => false, 'message' => 'File size exceeds 2MB'];
+        }
+
+        if (!empty($allowedExtensions)) {
+            $normalizedExtensions = array_map('strtolower', $allowedExtensions);
+            $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+
+            if (!in_array($extension, $normalizedExtensions, true)) {
+                return [
+                    'valid' => false,
+                    'message' => 'Invalid file extension. Allowed extensions: ' . implode(', ', $normalizedExtensions)
+                ];
+            }
         }
 
         $finfo = finfo_open(FILEINFO_MIME_TYPE);

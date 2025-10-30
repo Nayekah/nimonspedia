@@ -8,11 +8,21 @@ class HTMLSanitizer {
         if (self::$purifier === null) {
             $config = HTMLPurifier_Config::createDefault();
 
-            $cachePath = __DIR__ . '/../../cache/htmlpurifier';
-            if (!file_exists($cachePath)) {
-                mkdir($cachePath, 0755, true);
+            // Try to use /tmp directory first (always writable)
+            $cachePath = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'htmlpurifier-cache';
+
+            // Create cache directory if it doesn't exist
+            if (!is_dir($cachePath)) {
+                @mkdir($cachePath, 0775, true);
             }
-            $config->set('Cache.SerializerPath', $cachePath);
+
+            // Fallback: disable cache if we can't write
+            if (!is_dir($cachePath) || !is_writable($cachePath)) {
+                error_log('HTMLPurifier cache directory not writable, disabling cache');
+                $config->set('Cache.DefinitionImpl', null);
+            } else {
+                $config->set('Cache.SerializerPath', $cachePath);
+            }
 
             $config->set('HTML.Allowed', 'p,br,strong,em,u,s,blockquote,pre,code,ol,ul,li,h1,h2,h3,a[href|title],span[class]');
 
@@ -43,8 +53,27 @@ class HTMLSanitizer {
             return '';
         }
 
-        $purifier = self::getPurifier();
-        $cleanHtml = $purifier->purify($html);
+        try {
+            $purifier = self::getPurifier();
+        } catch (Throwable $e) {
+            error_log('HTMLSanitizer init failed: ' . $e->getMessage());
+            return strip_tags($html);
+        }
+
+        ob_start();
+
+        $cleanHtml = '';
+        try {
+            $cleanHtml = $purifier->purify($html);
+        } catch (Throwable $e) {
+            error_log('HTMLSanitizer sanitize failed: ' . $e->getMessage());
+            $cleanHtml = strip_tags($html);
+        } finally {
+            $purifierOutput = ob_get_clean();
+            if (!empty($purifierOutput)) {
+                error_log('HTMLSanitizer output suppressed: ' . trim($purifierOutput));
+            }
+        }
 
         return trim($cleanHtml);
     }

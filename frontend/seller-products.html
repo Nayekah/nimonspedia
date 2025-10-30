@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Produk - Nimonspedia</title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    <link rel="stylesheet" href="/css/seller-products.css">
+</head>
+<body>
+    <header>
+        <nav class="seller-navbar">
+            <div class="seller-nav-left">
+                <a href="/seller-dashboard" class="seller-brand">Nimonspedia</a>
+                <div class="seller-nav-links">
+                    <a href="/seller-dashboard">Dashboard</a>
+                    <a href="/seller-products" class="active">Produk</a>
+                    <a href="/seller-orders">Orders</a>
+                </div>
+            </div>
+            <div class="seller-nav-right">
+                <span id="storeBalance" class="store-balance-display">Balance: Rp 0</span>
+                <button type="button" class="seller-logout-btn" id="logoutButton">Logout</button>
+            </div>
+        </nav>
+    </header>
+    <main class="seller-container">
+        <div id="productLoading" class="seller-loading">
+            <div class="seller-loading-spinner"></div>
+            <span>Memuat produk...</span>
+        </div>
+        <div id="productContent" class="seller-hidden">
+            <section class="seller-card products-header">
+                <div id="productAlert" class="seller-alert seller-hidden"></div>
+                <div class="product-toolbar">
+                    <div class="product-search">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 5 1.5-1.5-5-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="#03ac0e"/>
+                        </svg>
+                        <input type="text" id="searchInput" placeholder="Cari produk...">
+                    </div>
+                    <button type="button" class="seller-primary-btn" id="addProductButton">Tambah Produk Baru</button>
+                </div>
+                <div class="product-filters">
+                    <select id="categoryFilter" class="seller-select">
+                        <option value="">Semua Kategori</option>
+                    </select>
+                    <select id="sortFilter" class="seller-select">
+                        <option value="product_name|ASC">Nama A-Z</option>
+                        <option value="product_name|DESC">Nama Z-A</option>
+                        <option value="price|ASC">Harga Terendah</option>
+                        <option value="price|DESC">Harga Tertinggi</option>
+                        <option value="stock|ASC">Stok Terendah</option>
+                        <option value="stock|DESC">Stok Tertinggi</option>
+                    </select>
+                </div>
+            </section>
+            <section class="seller-card product-table-container">
+                <table class="product-table">
+                    <thead>
+                        <tr>
+                            <th>Produk</th>
+                            <th>Kategori</th>
+                            <th>Harga</th>
+                            <th>Stok</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productTableBody"></tbody>
+                </table>
+                <div id="productTableMobile" class="product-table-mobile"></div>
+                <div id="productEmptyState" class="product-empty-state seller-hidden">
+                    <span>Belum ada produk untuk ditampilkan</span>
+                    <button type="button" class="seller-primary-btn" id="emptyAddButton">Tambah Produk Pertama</button>
+                </div>
+                <div id="productErrorState" class="product-empty-state seller-hidden">
+                    <span>Terjadi kesalahan saat memuat produk</span>
+                    <button type="button" class="seller-outline-btn" id="retryButton">Coba Lagi</button>
+                </div>
+            </section>
+            <div class="product-pagination" id="productPagination">
+                <div id="paginationInfo"></div>
+                <div>
+                    <button type="button" id="prevPageButton">Sebelumnya</button>
+                    <button type="button" id="nextPageButton">Berikutnya</button>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div id="deleteModal" class="product-modal-backdrop seller-hidden">
+        <div class="product-modal">
+            <h3 class="product-modal-title">Hapus Produk</h3>
+            <p class="product-modal-text" id="deleteModalText"></p>
+            <div class="product-modal-actions">
+                <button type="button" class="seller-outline-btn" id="cancelDeleteButton">Batal</button>
+                <button type="button" class="seller-primary-btn" id="confirmDeleteButton">Hapus</button>
+            </div>
+        </div>
+    </div>
+    <script src="/js/config.js"></script>
+    <script src="/js/ajax-utils.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/seller-products.js"></script>
+</body>
+</html>

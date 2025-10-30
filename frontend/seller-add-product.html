@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tambah Produk - Nimonspedia</title>
+    <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    <link rel="stylesheet" href="/css/seller-common.css">
+</head>
+<body>
+    <header>
+        <nav class="seller-navbar">
+            <div class="seller-nav-left">
+                <a href="/seller-dashboard" class="seller-brand">Nimonspedia</a>
+                <div class="seller-nav-links">
+                    <a href="/seller-dashboard">Dashboard</a>
+                    <a href="/seller-products">Produk</a>
+                    <a href="/seller-orders">Orders</a>
+                </div>
+            </div>
+            <div class="seller-nav-right">
+                <span id="storeBalance" class="store-balance-display">Balance: Rp 0</span>
+                <button type="button" class="seller-logout-btn" id="logoutButton">Logout</button>
+            </div>
+        </nav>
+    </header>
+    <main class="seller-container">
+        <section class="seller-card">
+            <h1 class="seller-section-title">Tambah Produk</h1>
+            <p>Halaman ini sedang dalam pengembangan untuk milestone selanjutnya.</p>
+        </section>
+    </main>
+    <script src="/js/config.js"></script>
+    <script src="/js/ajax-utils.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const logoutButton = document.getElementById('logoutButton');
+            if (logoutButton) {
+                logoutButton.addEventListener('click', function() {
+                    logout();
+                });
+            }
+            checkAuth().then(function(user) {
+                if (!user) {
+                    window.location.href = '/login';
+                    return;
+                }
+                if (user.role !== 'SELLER') {
+                    window.location.href = '/';
+                    return;
+                }
+                const welcome = document.getElementById('sellerWelcome');
+                if (welcome) {
+                    welcome.textContent = 'Hai, ' + user.name;
+                }
+            }).catch(function() {
+                window.location.href = '/login';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -8,18 +8,32 @@ services:
     networks:
       - app-network
 
-  backend:
+  backend-app:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    ports:
-      - "${BACKEND_PORT:-3110}:80"
+      target: php
     volumes:
       - uploads:/var/www/html/uploads
       - ./.env:/var/www/html/.env:ro
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - app-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: nginx
+    ports:
+      - "${BACKEND_PORT:-3110}:80"
+    depends_on:
+      backend-app:
+        condition: service_started
+    volumes:
+      - uploads:/var/www/html/uploads
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost/"]
       interval: 10s

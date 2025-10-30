@@ -32,8 +32,12 @@
                 const navLinks = document.getElementById('navLinks');
 
                 if (user) {
-                    navLinks.innerHTML = '<span class="welcome-text">Welcome, ' + user.name + '</span>' +
-                        '<button onclick="logout()">Logout</button>';
+                    let linksHtml = '<span class="welcome-text">Welcome, ' + user.name + '</span>';
+                    if (user.role === 'SELLER') {
+                        linksHtml += '<a href="/seller-dashboard">Dashboard Seller</a>';
+                    }
+                    linksHtml += '<button onclick="logout()">Logout</button>';
+                    navLinks.innerHTML = linksHtml;
                 }
             });
         }

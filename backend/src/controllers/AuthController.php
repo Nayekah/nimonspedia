@@ -8,10 +8,10 @@ class AuthController extends Controller {
 
     public function login() {
         $data = json_decode(file_get_contents('php://input'), true);
-        
+
         $errors = Validator::validate($data, [
-            'email' => ['required', 'email'],
-            'password' => ['required']
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'max:255']
         ]);
 
         if (!empty($errors)) {
@@ -19,7 +19,8 @@ class AuthController extends Controller {
             return;
         }
 
-        $user = $this->userModel->findByEmail($data['email']);
+        $email = InputSanitizer::sanitizeEmail($data['email'] ?? '');
+        $user = $this->userModel->findByEmail($email);
 
         if (!$user || !password_verify($data['password'], $user['password'])) {
             Response::error('Invalid credentials', 401);
@@ -35,7 +36,7 @@ class AuthController extends Controller {
             'user' => [
                 'user_id' => $user['user_id'],
                 'name' => $user['name'],
-                'email' => $user['email'],
+                'email' => InputSanitizer::sanitizeEmail($user['email']),
                 'role' => $user['role']
             ]
         ]);
@@ -53,10 +54,10 @@ class AuthController extends Controller {
         }
 
         $rules = [
-            'email' => ['required', 'email'],
-            'password' => ['required', 'password'],
-            'confirm_password' => ['required', 'same:password'],
-            'name' => ['required'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'password', 'max:255'],
+            'confirm_password' => ['required', 'same:password', 'max:255'],
+            'name' => ['required', 'max:255'],
             'address' => ['required'],
             'role' => ['required', 'in:BUYER,SELLER']
         ];
@@ -73,8 +74,12 @@ class AuthController extends Controller {
             return;
         }
 
-        if ($this->userModel->findByEmail($data['email'])) {
-            Response::error('Email already exists', 422);
+        $sanitizedEmail = InputSanitizer::sanitizeEmail($data['email'] ?? '');
+        $sanitizedEmail = strtolower(trim($sanitizedEmail));
+
+        // Check if email already exists
+        if ($this->userModel->findByEmail($sanitizedEmail)) {
+            Response::error('Email sudah terdaftar. Silakan gunakan email lain.', 422, ['errors' => ['email' => 'Email sudah terdaftar']]);
             return;
         }
 
@@ -86,8 +91,20 @@ class AuthController extends Controller {
         }
 
         $logoPath = null;
-        if ($data['role'] === 'SELLER' && $file && $file['error'] === UPLOAD_ERR_OK) {
-            $validation = Validator::validateFile($file, ['image'], 2097152);
+        if ($data['role'] === 'SELLER') {
+            if (!$file || $file['error'] === UPLOAD_ERR_NO_FILE) {
+                Response::error('Logo toko wajib diunggah untuk pendaftaran seller', 422, ['errors' => ['store_logo' => 'Logo toko wajib diunggah']]);
+                return;
+            }
+
+            $config = Config::getInstance();
+            $validation = Validator::validateFile(
+                $file,
+                ['image'],
+                $config->get('max_upload_size'),
+                ['jpg', 'jpeg', 'png', 'webp']
+            );
+
             if (!$validation['valid']) {
                 Response::error('Invalid file', 422, ['errors' => ['store_logo' => $validation['message']]]);
                 return;
@@ -101,16 +118,23 @@ class AuthController extends Controller {
         }
 
         try {
+            error_log("Starting user creation for email: $sanitizedEmail, role: {$data['role']}");
+
             $userId = $this->userModel->create([
-                'email' => InputSanitizer::sanitizeEmail($data['email']),
+                'email' => $sanitizedEmail,
                 'password' => password_hash($data['password'], PASSWORD_BCRYPT),
                 'role' => $data['role'],
                 'name' => InputSanitizer::sanitizeText($data['name']),
                 'address' => InputSanitizer::sanitizeText($data['address'])
             ]);
 
+            error_log("User created successfully with ID: $userId");
+
             if ($data['role'] === 'SELLER') {
+                error_log("Processing seller store creation with logo: $logoPath");
+
                 $sanitizedDescription = HTMLSanitizer::sanitize($data['store_description']);
+                error_log("Store description sanitized, length: " . strlen($sanitizedDescription));
 
                 $this->userModel->createStore([
                     'user_id' => $userId,
@@ -118,32 +142,74 @@ class AuthController extends Controller {
                     'store_description' => $sanitizedDescription,
                     'store_logo_path' => $logoPath
                 ]);
+
+                error_log("Store created successfully for user ID: $userId");
             }
 
             $_SESSION['user_id'] = $userId;
             $_SESSION['role'] = $data['role'];
             $_SESSION['name'] = InputSanitizer::sanitizeText($data['name']);
-            $_SESSION['email'] = InputSanitizer::sanitizeEmail($data['email']);
+            $_SESSION['email'] = $sanitizedEmail;
+
+            error_log("Registration completed successfully for user ID: $userId");
 
             Response::success('Registration successful', [
                 'user' => [
                     'user_id' => $userId,
                     'name' => $data['name'],
-                    'email' => $data['email'],
+                    'email' => $sanitizedEmail,
                     'role' => $data['role']
                 ]
             ]);
         } catch (Exception $e) {
-            if ($logoPath && file_exists(__DIR__ . '/../../' . $logoPath)) {
-                unlink(__DIR__ . '/../../' . $logoPath);
+            error_log("Registration failed: " . $e->getMessage());
+            error_log("Stack trace: " . $e->getTraceAsString());
+
+            // Clean up uploaded file if exists
+            if ($logoPath) {
+                $storedPath = dirname(__DIR__) . $logoPath;
+                if (file_exists($storedPath)) {
+                    error_log("Cleaning up uploaded file: $storedPath");
+                    unlink($storedPath);
+                }
             }
-            Response::error('Registration failed: ' . $e->getMessage(), 500);
+
+            // Check if it's a duplicate email error
+            if (strpos($e->getMessage(), 'Email already exists') !== false) {
+                Response::error('Email sudah terdaftar. Silakan gunakan email lain.', 422, ['errors' => ['email' => 'Email sudah terdaftar']]);
+            } else {
+                Response::error('Registration failed: ' . $e->getMessage(), 500);
+            }
         }
     }
 
     public function logout() {
         session_destroy();
         Response::success('Logout successful');
+    }
+
+    public function checkEmail() {
+        $email = $_GET['email'] ?? '';
+        $email = trim($email);
+
+        if ($email === '') {
+            Response::error('Email parameter is required', 400);
+            return;
+        }
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Response::error('Invalid email format', 422);
+            return;
+        }
+
+        $sanitizedEmail = InputSanitizer::sanitizeEmail($email);
+        $sanitizedEmail = strtolower(trim($sanitizedEmail));
+
+        $exists = $this->userModel->findByEmail($sanitizedEmail) ? true : false;
+
+        Response::success('Email availability checked', [
+            'available' => !$exists
+        ]);
     }
 
     private function uploadFile($file, $folder) {
@@ -154,7 +220,7 @@ class AuthController extends Controller {
             mkdir($uploadPath, 0755, true);
         }
 
-        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+        $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
         $filename = uniqid() . '_' . time() . '.' . $extension;
         $destination = $uploadPath . $filename;
 
