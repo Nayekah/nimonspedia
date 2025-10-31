@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
   const elements = {
     // States
     loadingState: document.getElementById('loadingState'),
@@ -136,10 +138,12 @@
   // Render order items
   function renderOrderItems() {
     const storesHTML = cartData.stores.map(store => {
-      const itemsHTML = store.items.map(item => `
+      const itemsHTML = store.items.map(item => {
+        const imageSrc = item.main_image_path ? backendBaseUrl + item.main_image_path : '/public/images/placeholder.jpg';
+        return `
         <div class="order-item">
           <div class="item-image">
-            <img src="${item.main_image_path || '/public/images/placeholder.jpg'}" 
+            <img src="${imageSrc}" 
                  alt="${item.product_name}"
                  onerror="this.src='/public/images/placeholder.jpg'">
           </div>
@@ -152,7 +156,8 @@
             ${formatPrice(item.subtotal)}
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       return `
         <div class="store-group">
@@ -233,7 +238,7 @@
     showToast('Alamat pengiriman berhasil diperbarui');
   }
 
-  // Open top-up modal (uses navbar modal)
+  // Open top-up modal
   function openTopupModal() {
     if (window.navbar && window.navbar.showTopupModal) {
       window.navbar.showTopupModal();
@@ -303,17 +308,17 @@
     }
   }
 
-  // Setup event listeners
+
   function setupEventListeners() {
     // Address
     elements.editAddressBtn.addEventListener('click', handleEditAddress);
     elements.cancelAddressBtn.addEventListener('click', handleCancelAddressEdit);
     elements.saveAddressBtn.addEventListener('click', handleSaveAddress);
 
-    // Top-up (uses navbar modal)
+    // Top-up 
     elements.topupBtn.addEventListener('click', openTopupModal);
 
-    // Listen for balance updates from navbar
+
     window.addEventListener('balanceUpdated', (e) => {
       currentUser.balance = e.detail.balance;
       updateBalanceInfo();
@@ -379,7 +384,6 @@
       updateBalanceInfo();
       showCheckoutContent();
 
-      // Setup event listeners
       setupEventListeners();
 
     } catch (error) {
@@ -388,7 +392,7 @@
     }
   }
 
-  // Start the application
+
   init();
 
 })();

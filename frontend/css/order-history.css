@@ -1,11 +1,32 @@
-/* Order History Page Styles */
-
 .order-history-page {
     padding: 2rem 0;
     min-height: calc(100vh - 80px);
 }
 
-/* Filter Controls */
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.875rem;
+    color: #6d7588;
+    flex-wrap: wrap;
+}
+
+.breadcrumb a {
+    color: #03AC0E;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.breadcrumb a:hover {
+    color: #028a0b;
+}
+
+.breadcrumb .separator {
+    color: #bfc9d9;
+}
+
 .filter-controls {
     display: flex;
     gap: 1.5rem;

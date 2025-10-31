@@ -348,7 +348,7 @@ class Product {
 
     public function returnStock($productId, $quantity) {
     /**
-     * Mengembalikan stok ke produk (misalnya saat order di-reject).
+     * Mengembalikan stok ke produk.
      */  
         $sql = "UPDATE products 
                 SET stock = stock + ?, updated_at = CURRENT_TIMESTAMP 

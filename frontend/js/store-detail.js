@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
   const elements = {
     // Store elements
     storeLogo: document.getElementById('storeLogo'),
@@ -126,11 +128,26 @@
     if (!currentStore) return;
 
     elements.storeName.textContent = currentStore.store_name;
-    elements.storeDescription.textContent = currentStore.store_description || 'Tidak ada deskripsi';
+    
+    // Handle store description with Quill formatting support
+    if (currentStore.store_description) {
+      // Basic HTML sanitization
+      const cleanDescription = currentStore.store_description
+        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+        .replace(/on\w+="[^"]*"/g, '')
+        .replace(/on\w+='[^']*'/g, '')
+        .replace(/javascript:/gi, '');
+      
+      // Wrap in ql-editor class to apply Quill styles
+      elements.storeDescription.innerHTML = `<div class="ql-editor">${cleanDescription}</div>`;
+    } else {
+      elements.storeDescription.innerHTML = '<div class="ql-editor"><p>Tidak ada deskripsi</p></div>';
+    }
+    
     elements.breadcrumbStore.textContent = currentStore.store_name;
     
     if (currentStore.store_logo_path) {
-      elements.storeLogo.src = currentStore.store_logo_path;
+      elements.storeLogo.src = backendBaseUrl + currentStore.store_logo_path;
       elements.storeLogo.alt = `Logo ${currentStore.store_name}`;
     } else {
       elements.storeLogo.src = '/public/images/default-store.png';
@@ -216,11 +233,13 @@
 
     elements.emptyState.classList.add('hidden');
 
-    const html = currentProducts.items.map(product => `
+    const html = currentProducts.items.map(product => {
+      const imageSrc = product.main_image_path ? backendBaseUrl + product.main_image_path : '/public/images/default-product.png';
+      return `
       <div class="product-card">
         <a href="/product-detail?id=${product.product_id}" class="product-link">
           <div class="product-image">
-            <img src="${product.main_image_path || '/public/images/default-product.png'}" 
+            <img src="${imageSrc}" 
                  alt="${product.product_name}"
                  loading="lazy">
             ${product.stock === 0 ? '<div class="out-of-stock-badge">Habis</div>' : ''}
@@ -235,7 +254,8 @@
           </div>
         </a>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     elements.productsContainer.innerHTML = html;
   }

@@ -348,7 +348,6 @@
         });
     }
 
-    // Export functions to window
     window.navbar = {
         init: initNavbar,
         updateCartBadge: updateCartBadge,
@@ -360,7 +359,7 @@
         logout: logout
     };
 
-    // Auto-initialize if DOM is ready
+   
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function() {
             initNavbar();

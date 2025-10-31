@@ -5,38 +5,29 @@
     background: #f7f8fa;
 }
 
-/* ────────────────────────────────────────
-   Breadcrumb
-   ──────────────────────────────────────── */
 .breadcrumb {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-bottom: 2rem;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    background: white;
-    padding: 0.75rem 1rem;
-    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    font-size: 0.875rem;
+    color: #6d7588;
+    flex-wrap: wrap;
 }
 
 .breadcrumb a {
-    color: var(--primary-color);
+    color: #03AC0E;
     text-decoration: none;
     transition: color 0.2s;
 }
 
 .breadcrumb a:hover {
-    text-decoration: underline;
+    color: #028a0b;
 }
 
 .breadcrumb .separator {
-    color: var(--border-color);
+    color: #bfc9d9;
 }
-
-/* ────────────────────────────────────────
-   Store Header
-   ──────────────────────────────────────── */
 .store-header {
     margin-bottom: 2rem;
 }
@@ -649,4 +640,49 @@
     .product-price {
         font-size: 1rem;
     }
+}
+
+/* ────────────────────────────────────────
+   Quill Content Display Styles
+   ──────────────────────────────────────── */
+.store-description .ql-editor {
+    padding: 0;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.95);
+}
+
+.store-description .ql-editor p {
+    margin-bottom: 0.5rem;
+}
+
+.store-description .ql-editor strong {
+    font-weight: 600;
+}
+
+.store-description .ql-editor em {
+    font-style: italic;
+}
+
+.store-description .ql-editor u {
+    text-decoration: underline;
+}
+
+.store-description .ql-editor ol,
+.store-description .ql-editor ul {
+    padding-left: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.store-description .ql-editor li {
+    margin-bottom: 0.25rem;
+}
+
+.store-description .ql-editor a {
+    color: rgba(255, 255, 255, 0.9);
+    text-decoration: underline;
+}
+
+.store-description .ql-editor a:hover {
+    color: white;
 }

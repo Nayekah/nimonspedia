@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
   const elements = {
     // States
     loadingState: document.getElementById('loadingState'),
@@ -105,15 +107,18 @@
     
     return `
       <div class="order-products">
-        ${products.map(product => `
+        ${products.map(product => {
+          const imageSrc = product.main_image_path ? backendBaseUrl + product.main_image_path : '/public/images/placeholder.jpg';
+          return `
           <div class="product-thumbnail">
-            <img src="${product.main_image_path || '/public/images/placeholder.jpg'}" alt="${product.product_name}">
+            <img src="${imageSrc}" alt="${product.product_name}">
             <div class="product-info">
               <span class="product-name">${product.product_name}</span>
               <span class="product-qty">x${product.quantity}</span>
             </div>
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
     `;
   }
@@ -327,9 +332,11 @@
         <div class="detail-section">
           <h3>Produk yang Dibeli</h3>
           <div class="order-items">
-            ${order.items.map(item => `
+            ${order.items.map(item => {
+              const imageSrc = item.main_image_path ? backendBaseUrl + item.main_image_path : '/public/images/placeholder.jpg';
+              return `
               <div class="order-item">
-                <img src="${item.main_image_path || '/public/images/placeholder.jpg'}" alt="${item.product_name}">
+                <img src="${imageSrc}" alt="${item.product_name}">
                 <div class="item-info">
                   <h4>${item.product_name}</h4>
                   <p>${item.description || ''}</p>
@@ -339,7 +346,8 @@
                   </div>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
           <div class="order-total-detail">
             <strong>Total Pembayaran:</strong>
@@ -458,7 +466,6 @@
     }
   }
 
-  // Start the application
   init();
 
 })();

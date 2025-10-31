@@ -2,9 +2,9 @@
 (function () {
   'use strict';
 
-  // ────────────────────────────────────────────────────────────────
-  //  Constants & Elements
-  // ────────────────────────────────────────────────────────────────
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
+
   const PER_PAGE = 12;
 
   const elements = {
@@ -24,9 +24,7 @@
   let isGuest = true;
   let itemsPerPage = 12;
 
-  // ────────────────────────────────────────────────────────────────
-  //  Sample Fallback Data
-  // ────────────────────────────────────────────────────────────────
+
   const sampleProducts = (() => {
     const categories = ['Elektronik', 'Fashion', 'Rumah Tangga', 'Mainan'];
     return Array.from({ length: 36 }, (_, i) => ({
@@ -40,9 +38,7 @@
     }));
   })();
 
-  // ────────────────────────────────────────────────────────────────
-  // Utility Functions
-  // ────────────────────────────────────────────────────────────────
+
   const parseParams = () => {
     const params = new URLSearchParams(window.location.search);
     return {
@@ -88,9 +84,7 @@
       currency: 'IDR',
     }).format(v);
 
-  // ────────────────────────────────────────────────────────────────
-  //  Rendering Helpers
-  // ────────────────────────────────────────────────────────────────
+
   function renderSkeletons(count) {
     elements.container.innerHTML = '';
     for (let i = 0; i < count; i++) {
@@ -154,9 +148,10 @@
     items.forEach((item) => {
       const card = document.createElement('div');
       card.className = `product-card ${item.stock === 0 ? 'out-of-stock' : ''}`;
+      const imageSrc = item.image ? (item.image.startsWith('/uploads/') ? backendBaseUrl + item.image : item.image) : '/public/images/placeholder.jpg';
       card.innerHTML = `
         <a href="/product-detail.html?id=${item.id}" class="product-link" aria-label="Lihat ${escapeHtml(item.name)}">
-          <img data-src="${item.image}" alt="${escapeHtml(item.name)}" loading="lazy">
+          <img data-src="${imageSrc}" alt="${escapeHtml(item.name)}" loading="lazy">
         </a>
         <div class="meta">
           <div class="title">${escapeHtml(item.name)}</div>
@@ -347,9 +342,7 @@
     }
   }
 
-  // ────────────────────────────────────────────────────────────────
-  // Add to Cart Handler
-  // ────────────────────────────────────────────────────────────────
+
   async function handleAddToCart(productId, productName, button) {
     if (!productId || isGuest) return;
     
@@ -450,9 +443,7 @@
   `;
   document.head.appendChild(style);
 
-  // ────────────────────────────────────────────────────────────────
-  // Initialization
-  // ────────────────────────────────────────────────────────────────
+ 
   checkAuth().then((user) => {
     // Check if user is a buyer or guest
     if (user && user.role !== 'BUYER') {

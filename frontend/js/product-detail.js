@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
   const elements = {
     // Product elements
     mainImage: document.getElementById('mainImage'),
@@ -151,30 +153,48 @@
     const categories = product.categories || product.category || 'Tidak ada kategori';
     elements.productCategories.textContent = categories;
     
-    // Update description (with XSS prevention)
+    // Update description
     if (product.description) {
-      // Basic HTML sanitization - in production use a proper sanitizer library
+      // sanitization
       const cleanDescription = product.description
         .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
         .replace(/on\w+="[^"]*"/g, '')
         .replace(/on\w+='[^']*'/g, '')
         .replace(/javascript:/gi, '');
       
-      elements.productDescription.innerHTML = cleanDescription;
+      
+      elements.productDescription.innerHTML = `<div class="ql-editor">${cleanDescription}</div>`;
     } else {
-      elements.productDescription.innerHTML = '<p>Tidak ada deskripsi produk.</p>';
+      elements.productDescription.innerHTML = '<div class="ql-editor"><p>Tidak ada deskripsi produk.</p></div>';
     }
     
     // Update image
     if (product.image || product.main_image_path) {
-      elements.mainImage.src = product.image || product.main_image_path;
+      const imagePath = product.image || product.main_image_path;
+      elements.mainImage.src = imagePath.startsWith('/uploads/') ? backendBaseUrl + imagePath : imagePath;
       elements.mainImage.alt = product.name || product.product_name;
     }
     
     // Update store info
     if (product.store) {
       elements.storeName.textContent = product.store.name || product.store.store_name;
-      elements.storeDescription.textContent = product.store.description || 'Tidak ada deskripsi toko.';
+      
+   
+      const storeDesc = product.store.description || product.store.store_description;
+      if (storeDesc) {
+        // sanitization
+        const cleanStoreDesc = storeDesc
+          .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+          .replace(/on\w+="[^"]*"/g, '')
+          .replace(/on\w+='[^']*'/g, '')
+          .replace(/javascript:/gi, '');
+        
+       
+        elements.storeDescription.innerHTML = `<div class="ql-editor">${cleanStoreDesc}</div>`;
+      } else {
+        elements.storeDescription.innerHTML = '<div class="ql-editor"><p>Tidak ada deskripsi toko.</p></div>';
+      }
+      
       elements.storeLink.href = `/store-detail?id=${product.store.id || product.store.store_id}`;
     }
     
@@ -220,7 +240,7 @@
       });
       
       if (response.data && response.data.success) {
-        // Update cart count by fetching current count
+        // Update cart count
         const countResponse = await AjaxUtils.get(`${API_BASE_URL}/cart/count`, {
           credentials: true
         });
