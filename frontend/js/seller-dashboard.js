@@ -304,9 +304,8 @@
         if (elements.storeDescription) {
             const descriptionHtml = state.store.store_description || '';
             if (descriptionHtml) {
+                elements.storeDescription.innerHTML = descriptionHtml;
                 const plainDescription = extractPlainText(descriptionHtml);
-                const truncatedDescription = truncateText(plainDescription, 180);
-                elements.storeDescription.textContent = truncatedDescription;
                 elements.storeDescription.title = plainDescription;
                 elements.storeDescription.classList.remove('store-description-empty');
             } else {

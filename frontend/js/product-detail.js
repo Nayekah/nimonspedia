@@ -155,16 +155,9 @@
     const categories = product.categories || product.category || 'Tidak ada kategori';
     elements.productCategories.textContent = categories;
     
-    // Update description (with XSS prevention)
+    // Update description (already sanitized by backend HTMLPurifier)
     if (product.description) {
-      // Basic HTML sanitization - in production use a proper sanitizer library
-      const cleanDescription = product.description
-        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-        .replace(/on\w+="[^"]*"/g, '')
-        .replace(/on\w+='[^']*'/g, '')
-        .replace(/javascript:/gi, '');
-      
-      elements.productDescription.innerHTML = cleanDescription;
+      elements.productDescription.innerHTML = product.description;
     } else {
       elements.productDescription.innerHTML = '<p>Tidak ada deskripsi produk.</p>';
     }
@@ -179,7 +172,13 @@
     // Update store info
     if (product.store) {
       elements.storeName.textContent = product.store.name || product.store.store_name;
-      elements.storeDescription.textContent = product.store.description || 'Tidak ada deskripsi toko.';
+
+      if (product.store.description) {
+        elements.storeDescription.innerHTML = product.store.description;
+      } else {
+        elements.storeDescription.textContent = 'Tidak ada deskripsi toko.';
+      }
+
       elements.storeLink.href = `/store-detail?id=${product.store.id || product.store.store_id}`;
     }
     

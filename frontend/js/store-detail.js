@@ -130,7 +130,13 @@
     if (!currentStore) return;
 
     elements.storeName.textContent = currentStore.store_name;
-    elements.storeDescription.textContent = currentStore.store_description || 'Tidak ada deskripsi';
+
+    if (currentStore.store_description) {
+      elements.storeDescription.innerHTML = currentStore.store_description;
+    } else {
+      elements.storeDescription.textContent = 'Tidak ada deskripsi';
+    }
+
     elements.breadcrumbStore.textContent = currentStore.store_name;
     
     if (currentStore.store_logo_path) {
