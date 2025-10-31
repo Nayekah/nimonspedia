@@ -1,5 +1,4 @@
 # Composer
-/src/vendor/
 /src/composer.lock
 
 # Cache
