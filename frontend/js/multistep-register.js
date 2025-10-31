@@ -415,6 +415,9 @@ function setupStoreValidation() {
         if (storeName.length < 3) {
             showFieldError(storeNameInput, errorDiv, successDiv, 'Nama toko minimal 3 karakter');
             validationState.store_name = false;
+        } else if (storeName.length > 200) {
+            showFieldError(storeNameInput, errorDiv, successDiv, 'Nama toko maksimal 200 karakter');
+            validationState.store_name = false;
         } else {
             showFieldSuccess(storeNameInput, errorDiv, successDiv, '');
             validationState.store_name = true;
@@ -456,6 +459,12 @@ function setupQuillEditor() {
             validationState.store_description = false;
             if (errorDiv) {
                 errorDiv.textContent = 'Deskripsi minimal 20 karakter';
+                errorDiv.classList.add('show');
+            }
+        } else if (text.length > 1000) {
+            validationState.store_description = false;
+            if (errorDiv) {
+                errorDiv.textContent = 'Deskripsi maksimal 1000 karakter';
                 errorDiv.classList.add('show');
             }
         } else {
@@ -789,6 +798,17 @@ function setupFormSubmit() {
             }
 
             if (formData.role === 'SELLER') {
+                if (formData.store_name && formData.store_name.length > 200) {
+                    const nameError = document.getElementById('store-name-error');
+                    if (nameError) {
+                        nameError.textContent = 'Nama toko maksimal 200 karakter';
+                        nameError.classList.add('show');
+                    }
+                    validationState.store_name = false;
+                    updateButtonState();
+                    return;
+                }
+
                 if (!formData.store_logo) {
                     const errorDiv = document.getElementById('store-logo-error');
                     if (errorDiv) {
@@ -800,13 +820,25 @@ function setupFormSubmit() {
                     return;
                 }
 
-                // Validate that description is not empty
-                if (!formData.store_description || quillEditor.getText().trim().length === 0) {
+                const descriptionText = quillEditor ? quillEditor.getText().trim() : '';
+
+                if (!formData.store_description || descriptionText.length === 0) {
                     const errorDiv = document.getElementById('store-description-error');
                     if (errorDiv) {
                         errorDiv.textContent = 'Deskripsi toko tidak boleh kosong';
                         errorDiv.classList.add('show');
                     }
+                    return;
+                }
+
+                if (descriptionText.length > 1000) {
+                    const errorDiv = document.getElementById('store-description-error');
+                    if (errorDiv) {
+                        errorDiv.textContent = 'Deskripsi maksimal 1000 karakter';
+                        errorDiv.classList.add('show');
+                    }
+                    validationState.store_description = false;
+                    updateButtonState();
                     return;
                 }
             }
@@ -852,7 +884,8 @@ function setupFormSubmit() {
                     const destination = userRole === 'SELLER' ? '/seller-dashboard' : '/';
                     window.location.href = destination;
                 } else {
-                    showGlobalError(response.data.message || 'Registrasi gagal. Silakan coba lagi.');
+                    const errorMessage = (response.data && response.data.message) || 'Registrasi gagal. Silakan coba lagi.';
+                    showGlobalError(errorMessage);
                     setLoading(submitBtn, false);
                 }
             } catch (error) {
@@ -876,6 +909,15 @@ function setupFormSubmit() {
                 }
 
                 console.error('Registration error:', error);
+                
+                // Check if  parsing error or network error
+                if (error.message && error.message.includes('parse')) {
+                    showGlobalError('Terjadi kesalahan pada server. Silakan coba lagi atau hubungi administrator.');
+                } else if (error.data && error.data.message) {
+                    showGlobalError(error.data.message);
+                } else {
+                    showGlobalError('Terjadi kesalahan jaringan. Periksa koneksi Anda.');
+                }
                 setLoading(submitBtn, false);
             }
         });

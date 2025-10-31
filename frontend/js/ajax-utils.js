@@ -116,6 +116,22 @@ const AjaxUtils = (function() {
                     } catch (e) {
                         errorData = { message: xhr.statusText };
                     }
+
+                    // Handle session expiration (401 Unauthorized)
+                    if (xhr.status === 401 && errorData.data && errorData.data.reason === 'session_expired') {
+                        // Clear local session data
+                        if (typeof Auth !== 'undefined' && Auth.clearSession) {
+                            Auth.clearSession();
+                        }
+
+                        // Show alert to user
+                        alert('Sesi Anda telah berakhir. Silakan login kembali.');
+
+                        // Redirect to login page
+                        window.location.href = '/login.html';
+                        return;
+                    }
+
                     reject({
                         data: errorData,
                         status: xhr.status,
@@ -183,6 +199,7 @@ const AjaxUtils = (function() {
 
     return {
         ajax: ajax,
+        request: ajax,
         get: get,
         post: post,
         put: put,

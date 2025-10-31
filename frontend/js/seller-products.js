@@ -1,6 +1,5 @@
 (function() {
     'use strict';
-
     const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
     const state = {
         page: 1,
@@ -12,11 +11,11 @@
         sortBy: 'product_name',
         sortOrder: 'ASC',
         deleteTarget: null,
-        categories: []
+        categories: [],
+        isFetching: false
     };
 
     const elements = {};
-
     document.addEventListener('DOMContentLoaded', init);
 
     function init() {
@@ -49,6 +48,8 @@
         elements.modalText = document.getElementById('deleteModalText');
         elements.modalCancel = document.getElementById('cancelDeleteButton');
         elements.modalConfirm = document.getElementById('confirmDeleteButton');
+        elements.tableContainer = document.querySelector('.product-table-container');
+        elements.toolbar = document.querySelector('.product-toolbar');
     }
 
     function bindEvents() {
@@ -137,7 +138,8 @@
                 return;
             }
             if (user.role !== 'SELLER') {
-                window.location.href = '/';
+                // Redirect buyers to products page
+                window.location.href = '/products';
                 return;
             }
             fetchStoreBalance();
@@ -192,7 +194,16 @@
         });
     }
 
+    function hasActiveFilters() {
+        return (state.search && state.search.trim() !== '') || !!state.categoryId;
+    }
+
     function fetchProducts() {
+        if (state.isFetching) {
+            return;
+        }
+
+        lockInteractions(true);
         setLoading(true);
         clearAlert();
 
@@ -213,19 +224,45 @@
         }).then(function(response) {
             if (response.data && response.data.success) {
                 const payload = response.data.data;
-                state.totalItems = payload.pagination.total;
-                state.totalPages = payload.pagination.pages || 1;
-                state.page = payload.pagination.page || 1;
+                const pagination = payload.pagination || {};
+
+                state.totalItems = typeof pagination.total === 'number' ? pagination.total : 0;
+                state.totalPages = typeof pagination.pages === 'number' ? pagination.pages : 0;
+                state.perPage = typeof pagination.per_page === 'number' ? pagination.per_page : state.perPage;
+
+                const requestedPage = state.page;
+                let normalizedPage = requestedPage;
+
+                if (state.totalPages > 0 && requestedPage > state.totalPages) {
+                    normalizedPage = state.totalPages;
+                } else if (state.totalPages === 0 && requestedPage !== 1) {
+                    normalizedPage = 1;
+                }
+
+                if (normalizedPage !== requestedPage) {
+                    lockInteractions(false);
+                    setLoading(false);
+                    state.page = normalizedPage;
+                    fetchProducts();
+                    return;
+                }
+
+                const pageToApply = state.totalPages === 0 ? 1 : requestedPage;
+                state.page = pageToApply;
                 renderProducts(payload.products);
-                renderPagination();
                 showContentState('data');
+                lockInteractions(false);
+                renderPagination();
+                setLoading(false);
             } else {
                 showContentState('error');
+                lockInteractions(false);
+                setLoading(false);
             }
-            setLoading(false);
         }).catch(function(error) {
             showAlert(getErrorMessage(error), false);
             showContentState('error');
+            lockInteractions(false);
             setLoading(false);
         });
     }
@@ -238,21 +275,36 @@
         elements.tableBody.innerHTML = '';
         elements.mobileContainer.innerHTML = '';
 
+        const hasFilters = hasActiveFilters();
         if (!products || !products.length) {
-            showContentState('empty');
+            if (hasFilters) {
+                showContentState('data');
+
+                const emptyRow = document.createElement('tr');
+                emptyRow.className = 'product-empty-row';
+                const emptyCell = document.createElement('td');
+                emptyCell.colSpan = 6;
+                emptyCell.textContent = 'Tidak ada produk yang cocok dengan filter yang diterapkan.';
+                emptyRow.appendChild(emptyCell);
+                elements.tableBody.appendChild(emptyRow);
+
+                const emptyCard = document.createElement('div');
+                emptyCard.className = 'product-empty-card';
+                emptyCard.textContent = 'Tidak ada produk yang cocok dengan filter yang diterapkan.';
+                elements.mobileContainer.appendChild(emptyCard);
+            } else {
+                showContentState('empty');
+            }
             return;
         }
 
         products.forEach(function(product) {
             const row = document.createElement('tr');
-
             const productCell = document.createElement('td');
             const productWrapper = document.createElement('div');
             productWrapper.className = 'product-name-cell';
-
             const productHeader = document.createElement('div');
             productHeader.className = 'product-header';
-
             if (product.main_image_path) {
                 const img = document.createElement('img');
                 img.src = backendBaseUrl + product.main_image_path;
@@ -270,11 +322,9 @@
             nameText.textContent = product.product_name;
             nameText.className = 'product-name-text';
             productHeader.appendChild(nameText);
-
             productWrapper.appendChild(productHeader);
             productCell.appendChild(productWrapper);
             row.appendChild(productCell);
-
             const categoryCell = document.createElement('td');
             const categoryWrapper = document.createElement('div');
             categoryWrapper.className = 'product-category-tags';
@@ -292,11 +342,9 @@
             }
             categoryCell.appendChild(categoryWrapper);
             row.appendChild(categoryCell);
-
             const priceCell = document.createElement('td');
             priceCell.textContent = formatCurrency(product.price);
             row.appendChild(priceCell);
-
             const stockCell = document.createElement('td');
             stockCell.textContent = product.stock;
             if (product.stock < 10) {
@@ -306,15 +354,24 @@
 
             const statusCell = document.createElement('td');
             const statusBadge = document.createElement('span');
-            statusBadge.className = 'seller-badge ' + (product.status === 'ACTIVE' ? 'seller-badge-success' : 'seller-badge-danger');
-            statusBadge.textContent = product.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif';
+            let statusClass = 'seller-badge-success';
+            let statusText = 'Aman';
+
+            if (product.stock === 0) {
+                statusClass = 'seller-badge-danger';
+                statusText = 'Habis';
+            } else if (product.stock < 10) {
+                statusClass = 'seller-badge-warning';
+                statusText = 'Menipis';
+            }
+
+            statusBadge.className = 'seller-badge ' + statusClass;
+            statusBadge.textContent = statusText;
             statusCell.appendChild(statusBadge);
             row.appendChild(statusCell);
-
             const actionCell = document.createElement('td');
             const actionWrapper = document.createElement('div');
             actionWrapper.className = 'product-actions';
-
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
             editBtn.className = 'product-action-btn product-action-edit';
@@ -335,15 +392,11 @@
             actionWrapper.appendChild(deleteBtn);
             actionCell.appendChild(actionWrapper);
             row.appendChild(actionCell);
-
             elements.tableBody.appendChild(row);
-
             const card = document.createElement('div');
             card.className = 'product-card';
-
             const cardHeader = document.createElement('div');
             cardHeader.className = 'product-card-header';
-
             if (product.main_image_path) {
                 const imgMobile = document.createElement('img');
                 imgMobile.src = backendBaseUrl + product.main_image_path;
@@ -359,15 +412,25 @@
 
             const cardTitle = document.createElement('div');
             cardTitle.className = 'product-card-title';
-
             const titleText = document.createElement('span');
             titleText.textContent = product.product_name;
             titleText.className = 'product-card-title-text';
             cardTitle.appendChild(titleText);
 
             const cardStatus = document.createElement('span');
-            cardStatus.className = 'seller-badge ' + (product.status === 'ACTIVE' ? 'seller-badge-success' : 'seller-badge-danger');
-            cardStatus.textContent = product.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif';
+            let cardStatusClass = 'seller-badge-success';
+            let cardStatusText = 'Aman';
+
+            if (product.stock === 0) {
+                cardStatusClass = 'seller-badge-danger';
+                cardStatusText = 'Habis';
+            } else if (product.stock < 10) {
+                cardStatusClass = 'seller-badge-warning';
+                cardStatusText = 'Menipis';
+            }
+
+            cardStatus.className = 'seller-badge ' + cardStatusClass;
+            cardStatus.textContent = cardStatusText;
             cardTitle.appendChild(cardStatus);
 
             cardHeader.appendChild(cardTitle);
@@ -413,7 +476,6 @@
             cardActions.appendChild(editMobile);
             cardActions.appendChild(deleteMobile);
             card.appendChild(cardActions);
-
             elements.mobileContainer.appendChild(card);
         });
     }
@@ -423,19 +485,25 @@
             return;
         }
 
-        if (state.totalItems === 0) {
+        const hasFilters = hasActiveFilters();
+        const totalItems = state.totalItems;
+        const totalPages = state.totalPages > 0 ? state.totalPages : (totalItems > 0 ? 1 : 0);
+        const currentPage = totalPages === 0 ? 1 : Math.min(state.page, totalPages);
+
+        if (totalItems === 0 && !hasFilters) {
             elements.pagination.classList.add('seller-hidden');
             return;
         }
 
         elements.pagination.classList.remove('seller-hidden');
-        elements.paginationInfo.textContent = 'Menampilkan halaman ' + state.page + ' dari ' + state.totalPages + ' (' + state.totalItems + ' produk)';
+        const pageLabel = totalPages === 0 ? 1 : totalPages;
+        elements.paginationInfo.textContent = 'Menampilkan halaman ' + currentPage + ' dari ' + pageLabel + ' (' + totalItems + ' produk)';
 
         if (elements.prevPageButton) {
-            elements.prevPageButton.disabled = state.page <= 1;
+            elements.prevPageButton.disabled = currentPage <= 1 || totalItems === 0;
         }
         if (elements.nextPageButton) {
-            elements.nextPageButton.disabled = state.page >= state.totalPages;
+            elements.nextPageButton.disabled = totalItems === 0 || (totalPages !== 0 && currentPage >= totalPages);
         }
     }
 
@@ -467,7 +535,6 @@
 
         elements.modalConfirm.disabled = true;
         elements.modalConfirm.textContent = 'Menghapus...';
-
         AjaxUtils.delete(API_BASE_URL + '/seller/products/' + state.deleteTarget.product_id, {
             credentials: true
         }).then(function(response) {
@@ -502,6 +569,39 @@
         }
         if (elements.pagination) {
             elements.pagination.classList.toggle('seller-hidden', stateName !== 'data');
+        }
+    }
+
+    function lockInteractions(shouldLock) {
+        state.isFetching = shouldLock;
+
+        const method = shouldLock ? 'add' : 'remove';
+        [elements.tableContainer, elements.mobileContainer, elements.pagination, elements.toolbar].forEach(function(el) {
+            if (el) {
+                el.classList[method]('is-loading-interactions');
+            }
+        });
+
+        [
+            elements.addButton,
+            elements.emptyAddButton,
+            elements.retryButton,
+            elements.categoryFilter,
+            elements.sortFilter,
+            elements.searchInput
+        ].forEach(function(control) {
+            if (control) {
+                control.disabled = shouldLock;
+            }
+        });
+
+        if (shouldLock) {
+            if (elements.prevPageButton) {
+                elements.prevPageButton.disabled = true;
+            }
+            if (elements.nextPageButton) {
+                elements.nextPageButton.disabled = true;
+            }
         }
     }
 

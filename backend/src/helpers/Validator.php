@@ -69,6 +69,31 @@ class Validator {
                 }
                 break;
 
+            case 'numeric':
+                $numericValue = is_string($value) ? trim($value) : $value;
+                if ($numericValue === '' || filter_var($numericValue, FILTER_VALIDATE_INT) === false) {
+                    return "$field must be numeric";
+                }
+                break;
+
+            case 'min':
+                $minValue = is_string($value) ? trim($value) : $value;
+                if (is_numeric($minValue)) {
+                    if ((float)$minValue < (float)$ruleValue) {
+                        return "$field must be at least $ruleValue";
+                    }
+                } elseif (is_string($value) && strlen($value) < (int)$ruleValue) {
+                    return "$field must be at least $ruleValue characters";
+                }
+                break;
+
+            case 'max_value':
+                $maxValue = is_string($value) ? trim($value) : $value;
+                if ($maxValue !== '' && is_numeric($maxValue) && (float)$maxValue > (float)$ruleValue) {
+                    return "$field must not exceed $ruleValue";
+                }
+                break;
+
             case 'in':
                 $allowed = explode(',', $ruleValue);
                 if (!in_array($value, $allowed)) {

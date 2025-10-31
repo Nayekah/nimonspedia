@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-R">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tambah Produk - Nimonspedia</title>
     <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/seller-common.css">
-</head>
+    <link rel="stylesheet" href="/css/seller-add-product.css"> </head>
 <body>
     <header>
         <nav class="seller-navbar">
@@ -14,8 +15,7 @@
                 <a href="/seller-dashboard" class="seller-brand">Nimonspedia</a>
                 <div class="seller-nav-links">
                     <a href="/seller-dashboard">Dashboard</a>
-                    <a href="/seller-products">Produk</a>
-                    <a href="/seller-orders">Orders</a>
+                    <a href="/seller-products" class="active">Produk</a> <a href="/seller-orders">Orders</a>
                 </div>
             </div>
             <div class="seller-nav-right">
@@ -25,39 +25,80 @@
         </nav>
     </header>
     <main class="seller-container">
-        <section class="seller-card">
-            <h1 class="seller-section-title">Tambah Produk</h1>
-            <p>Halaman ini sedang dalam pengembangan untuk milestone selanjutnya.</p>
-        </section>
+        <div id="formAlert" class="seller-alert seller-hidden"></div>
+        <form id="addProductForm" novalidate>
+            <section class="seller-card">
+                <h1 class="seller-section-title">Informasi Dasar</h1>
+                <div class="form-group">
+                    <label for="product_name">Nama Produk</label>
+                    <input type="text" id="product_name" name="product_name" class="seller-input" required maxlength="200">
+                    <small class="form-error-msg" id="error_product_name"></small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="category_id">Kategori</label>
+                    <select id="category_id" name="category_id" class="seller-select" required>
+                        <option value="">Memuat kategori...</option>
+                    </select>
+                    <small class="form-error-msg" id="error_category_id"></small>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="price">Harga</label>
+                        <input type="number" id="price" name="price" class="seller-input" required min="1000" max="2147483647" step="1">
+                        <small class="form-error-msg" id="error_price"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="stock">Stok</label>
+                        <input type="number" id="stock" name="stock" class="seller-input" required min="0" max="2147483647" step="1">
+                        <small class="form-error-msg" id="error_stock"></small>
+                    </div>
+                </div>
+            </section>
+
+            <section class="seller-card">
+                <h2 class="seller-section-title">Foto Produk</h2>
+                <div class="form-group">
+                    <label for="product_image">Upload Foto (Max 2MB)</label>
+                    <div id="imagePreviewContainer" class="image-preview-container seller-hidden">
+                        <img id="imagePreview" src="#" alt="Preview Foto Produk" />
+                        <button type="button" id="changeImageButton" class="seller-outline-btn">Ganti Foto</button>
+                    </div>
+                    <div id="imageUploadBox" class="image-upload-box">
+                        <span>Klik untuk memilih file (JPG, PNG, WEBP)</span>
+                        <input type="file" id="product_image" name="product_image" accept=".jpg,.jpeg,.png,.webp" required>
+                    </div>
+                    <small class="form-error-msg" id="error_product_image"></small>
+                </div>
+            </section>
+
+            <section class="seller-card">
+                <h2 class="seller-section-title">Deskripsi Produk</h2>
+                <div class="form-group">
+                    <div id="descriptionEditor" class="quill-editor"></div>
+                    <input type="hidden" id="description" name="description"> 
+                    <small class="form-error-msg" id="error_description"></small>
+                </div>
+            </section>
+            
+            <div class="form-actions">
+                <button type="button" id="cancelButton" class="seller-outline-btn">Batal</button>
+                <button type="submit" id="saveButton" class="seller-primary-btn">
+                    <span class="btn-text">Simpan Produk</span>
+                    <span class="btn-loading seller-hidden">
+                        <div class="seller-loading-spinner-small"></div>
+                    </span>
+                </button>
+            </div>
+        </form>
     </main>
+
+    <div id="toastNotification" class="toast seller-hidden"></div>
+
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
     <script src="/js/config.js"></script>
     <script src="/js/ajax-utils.js"></script>
     <script src="/js/auth.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const logoutButton = document.getElementById('logoutButton');
-            if (logoutButton) {
-                logoutButton.addEventListener('click', function() {
-                    logout();
-                });
-            }
-            checkAuth().then(function(user) {
-                if (!user) {
-                    window.location.href = '/login';
-                    return;
-                }
-                if (user.role !== 'SELLER') {
-                    window.location.href = '/';
-                    return;
-                }
-                const welcome = document.getElementById('sellerWelcome');
-                if (welcome) {
-                    welcome.textContent = 'Hai, ' + user.name;
-                }
-            }).catch(function() {
-                window.location.href = '/login';
-            });
-        });
-    </script>
-</body>
+    <script src="/js/seller-add-product.js"></script> </body>
 </html>

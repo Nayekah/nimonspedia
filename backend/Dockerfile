@@ -11,7 +11,7 @@ RUN apk add --no-cache postgresql-dev libzip-dev icu-dev && \
 COPY --from=vendor /app /var/www/html
 COPY php/php.ini /usr/local/etc/php/conf.d/99-custom.ini
 WORKDIR /var/www/html
-RUN mkdir -p /var/www/html/uploads /var/www/html/cache/htmlpurifier && \
+RUN mkdir -p /var/www/html/uploads/products /var/www/html/uploads/stores /var/www/html/cache/htmlpurifier && \
     chown -R www-data:www-data /var/www/html && \
     chmod -R 775 /var/www/html/uploads /var/www/html/cache
 EXPOSE 9000

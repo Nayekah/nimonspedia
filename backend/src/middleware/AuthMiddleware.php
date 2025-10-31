@@ -1,8 +1,11 @@
 <?php
 class AuthMiddleware extends Middleware {
     public function handle() {
-        if (!isset($_SESSION['user_id'])) {
-            Response::error('Unauthorized', 401);
+        // Check if session exists and is still valid
+        if (!SessionManager::isValid()) {
+            Response::error('Session expired. Please login again.', 401, [
+                'reason' => 'session_expired'
+            ]);
             return false;
         }
         return true;

@@ -1,6 +1,11 @@
 <?php
 class Response {
     public static function json($data, $statusCode = 200) {
+       
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+        
         http_response_code($statusCode);
         header('Content-Type: application/json');
         echo json_encode($data);
@@ -21,6 +26,21 @@ class Response {
             'message' => $message,
             'data' => $data
         ], $statusCode);
+    }
+
+    public static function download($filename, $content, $contentType = 'application/octet-stream', $statusCode = 200) {
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+
+        http_response_code($statusCode);
+        header('Content-Type: ' . $contentType);
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Pragma: public');
+        header('Content-Length: ' . strlen($content));
+        echo $content;
+        exit;
     }
 }
 ?>
