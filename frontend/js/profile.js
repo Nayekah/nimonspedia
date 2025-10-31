@@ -207,7 +207,7 @@
         confirmBtnText.classList.add('hidden');
         confirmBtnLoading.classList.remove('hidden');
 
-        // Submit the form normally (non-AJAX)
+        // Submit the form normally
         const form = document.getElementById('profileForm');
         // Ensure values are set
         form.querySelector('#name').value = formData.name;

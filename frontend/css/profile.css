@@ -452,6 +452,40 @@
     display: none !important;
 }
 
+/* Toast Notification (Profile) */
+.toast-profile {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10000;
+    background: #ffffff;
+    color: #1f2937;
+    border-left: 4px solid #10b981; 
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    border-radius: 0.5rem;
+    padding: 0.875rem 1rem;
+    min-width: 260px;
+    max-width: 420px;
+    line-height: 1.4;
+}
+
+.toast-profile.success {
+    border-left-color: #10b981; 
+    background: #03AC0E; 
+    color: #FFFFFF; 
+}
+
+.toast-profile.error {
+    border-left-color: #ef4444; 
+    background: #EF4444; 
+    color: #FFFFFF; 
+}
+
+.toast-profile + .toast-profile {
+    /* Stack multiple toasts downward */
+    margin-top: 0.75rem;
+}
+
 /* Toast Slide Out Animation */
 .toast-profile.slide-out-to-top {
     animation: slideOutToTop 0.3s ease;
