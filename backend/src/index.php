@@ -56,9 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
+// Initialize session with timeout management
+SessionManager::init();
 
 $router = new Router();
 require_once __DIR__ . '/routes/api.php';

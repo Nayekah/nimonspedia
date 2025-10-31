@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
   const elements = {
     // Product elements
     mainImage: document.getElementById('mainImage'),
@@ -51,17 +53,19 @@
   // Show toast notification
   function showToast(message, type = 'success') {
     elements.toastMessage.textContent = message;
-    
+
     // Update toast background based on type
     const toastContent = elements.toast.querySelector('.toast-content');
     if (type === 'error') {
-      toastContent.style.background = '#e74c3c'; // Red for errors
+      toastContent.classList.add('error-toast');
+      toastContent.classList.remove('success-toast');
     } else {
-      toastContent.style.background = '#03AC0E'; 
+      toastContent.classList.add('success-toast');
+      toastContent.classList.remove('error-toast');
     }
-    
+
     elements.toast.classList.remove('hidden');
-    
+
     setTimeout(() => {
       elements.toast.classList.add('hidden');
     }, 3000);
@@ -167,7 +171,8 @@
     
     // Update image
     if (product.image || product.main_image_path) {
-      elements.mainImage.src = product.image || product.main_image_path;
+      const imageUrl = product.image || product.main_image_path;
+      elements.mainImage.src = imageUrl.startsWith('http') ? imageUrl : backendBaseUrl + imageUrl;
       elements.mainImage.alt = product.name || product.product_name;
     }
     

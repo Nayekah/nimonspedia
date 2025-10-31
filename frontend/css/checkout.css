@@ -349,6 +349,11 @@ textarea.form-input {
     font-weight: 600;
 }
 
+.btn-primary .btn-text,
+.btn-large .btn-text {
+    text-decoration: none;
+}
+
 /* Modal */
 .modal {
     position: fixed;
@@ -565,4 +570,13 @@ textarea.form-input {
     .address-actions button {
         width: 100%;
     }
+}
+
+/* Balance Color States */
+.remaining-balance.insufficient {
+    color: var(--color-error, #e74c3c) !important;
+}
+
+.remaining-balance.sufficient {
+    color: var(--color-primary, #03AC0E) !important;
 }

@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
   const elements = {
     // States
     loadingState: document.getElementById('loadingState'),
@@ -127,11 +129,12 @@
 
   // Create cart item HTML
   function createCartItemHTML(item, storeId) {
+    const imageUrl = item.main_image_path ? backendBaseUrl + item.main_image_path : '/public/images/placeholder.jpg';
     return `
       <div class="cart-item" data-cart-item-id="${item.cart_item_id}" data-product-id="${item.product_id}">
         <div class="item-image">
-          <img src="${item.main_image_path || '/public/images/placeholder.jpg'}" 
-               alt="${item.product_name}" 
+          <img src="${imageUrl}"
+               alt="${item.product_name}"
                onerror="this.src='/public/images/placeholder.jpg'">
         </div>
         
@@ -457,8 +460,8 @@
       
       // Check if user is a buyer
       if (currentUser && currentUser.role !== 'BUYER') {
-        // Redirect sellers to seller dashboard
-        window.location.href = '/seller-dashboard.html';
+        // Redirect sellers to their dashboard
+        window.location.href = '/seller-dashboard';
         return;
       }
       

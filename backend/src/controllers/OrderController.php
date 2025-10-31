@@ -1,6 +1,11 @@
 <?php
 
 class OrderController extends Controller {
+    private $orderModel;
+
+    public function __construct() {
+        $this->orderModel = new Order();
+    }
     
     /**
      * Process checkout and create orders
@@ -14,8 +19,10 @@ class OrderController extends Controller {
                 ], 401);
                 return;
             }
-            
+
             $userId = $_SESSION['user_id'];
+            $this->orderModel->completeDueDeliveries(null, $userId);
+
             $data = json_decode(file_get_contents('php://input'), true);
             
             // Validate input
@@ -220,8 +227,10 @@ class OrderController extends Controller {
                 ], 401);
                 return;
             }
-            
+
             $userId = $_SESSION['user_id'];
+
+            $this->orderModel->completeDueDeliveries(null, $userId);
             
             // Get filter and sort parameters
             $status = isset($_GET['status']) ? $_GET['status'] : 'all';
@@ -327,8 +336,9 @@ class OrderController extends Controller {
                 ], 401);
                 return;
             }
-            
+
             $userId = $_SESSION['user_id'];
+            $this->orderModel->completeDueDeliveries(null, $userId);
             
             // Get order
             $query = "

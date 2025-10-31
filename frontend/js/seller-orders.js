@@ -11,7 +11,8 @@
         totalPages: 1,
         isLoading: false,
         activeModal: null,
-        activeOrderId: null
+        activeOrderId: null,
+        toastTimer: null
     };
 
     document.addEventListener('DOMContentLoaded', init);
@@ -34,16 +35,19 @@
         elements.pagination = document.getElementById('orderPagination');
         elements.alert = document.getElementById('orderAlert');
         elements.toast = document.getElementById('toastNotification');
-        
+        elements.toastMessage = document.getElementById('toastMessage');
+
         // Modals
         elements.modalBackdrop = document.getElementById('modalBackdrop');
         elements.modals = {
             detail: document.getElementById('detailModal'),
+            approve: document.getElementById('approveModal'),
             reject: document.getElementById('rejectModal'),
             ship: document.getElementById('shipModal')
         };
         elements.rejectReasonInput = document.getElementById('rejectReason');
         elements.deliveryTimeInput = document.getElementById('deliveryTime');
+        elements.confirmApproveButton = document.getElementById('confirmApproveButton');
         elements.confirmRejectButton = document.getElementById('confirmRejectButton');
         elements.confirmShipButton = document.getElementById('confirmShipButton');
     }
@@ -75,16 +79,24 @@
         // Klik di dalam tabel (delegasi event)
         elements.tableBody.addEventListener('click', handleTableClick);
         
-        // Modal buttons
-        elements.modalBackdrop.addEventListener('click', e => {
-            if (e.target.classList.contains('modal-close')) {
+        // Modal close buttons
+        document.querySelectorAll('.modal-close').forEach(btn => {
+            btn.addEventListener('click', e => {
                 const modalId = e.target.dataset.modalId;
                 if (modalId) {
                     closeModal(elements.modals[modalId.replace('Modal', '')]);
                 }
+            });
+        });
+
+        // Close modal when clicking backdrop (outside modal)
+        elements.modalBackdrop.addEventListener('click', e => {
+            if (e.target === elements.modalBackdrop) {
+                closeModal(state.activeModal);
             }
         });
-        
+
+        elements.confirmApproveButton.addEventListener('click', handleConfirmApprove);
         elements.confirmRejectButton.addEventListener('click', handleConfirmReject);
         elements.confirmShipButton.addEventListener('click', handleConfirmShip);
     }
@@ -92,12 +104,17 @@
     function initializeUser() {
         setLoading(true);
         checkAuth().then(user => {
-            if (!user || user.role !== 'SELLER') {
+            if (!user) {
                 window.location.href = '/login';
-            } else {
-                fetchStoreBalance();
-                fetchOrders();
+                return;
             }
+            if (user.role !== 'SELLER') {
+                // Redirect buyers to products page
+                window.location.href = '/products';
+                return;
+            }
+            fetchStoreBalance();
+            fetchOrders();
         }).catch(() => {
             window.location.href = '/login';
         });
@@ -226,9 +243,8 @@
         state.activeOrderId = id;
 
         if (action === 'approve') {
-            if (confirm(`Yakin ingin menyetujui pesanan #${id}?`)) {
-                callApi(API_BASE_URL + `/seller/orders/${id}/approve`, 'POST', null, 'Pesanan berhasil disetujui');
-            }
+            document.getElementById('approveModalTitle').textContent = `Setujui Pesanan #${id}`;
+            openModal(elements.modals.approve);
         } else if (action === 'reject') {
             document.getElementById('rejectModalTitle').textContent = `Tolak Pesanan #${id}`;
             elements.rejectReasonInput.value = '';
@@ -243,6 +259,24 @@
             fetchOrderDetail(id);
         }
     }
+
+    function handleConfirmApprove() {
+        if (!state.activeOrderId) {
+            showAlert('Order tidak ditemukan. Silakan pilih ulang.', 'error');
+            return;
+        }
+        console.log('Approving order:', state.activeOrderId);
+        callApi(
+            API_BASE_URL + `/seller/orders/${state.activeOrderId}/approve`,
+            'POST',
+            {},
+            'Pesanan berhasil disetujui',
+            elements.modals.approve
+        ).catch(err => {
+            console.error('Approve error:', err);
+            handleApiError(err);
+        });
+    }
     
     function handleConfirmReject() {
         const reason = elements.rejectReasonInput.value.trim();
@@ -251,13 +285,27 @@
             return;
         }
         clearFieldError('rejectReason');
+        if (!state.activeOrderId) {
+            showAlert('Order tidak ditemukan. Silakan pilih ulang.', 'error');
+            return;
+        }
+        console.log('Rejecting order:', state.activeOrderId, 'Reason:', reason);
         callApi(
-            API_BASE_URL + `/seller/orders/${state.activeOrderId}/reject`, 
-            'POST', 
-            { reason: reason }, 
+            API_BASE_URL + `/seller/orders/${state.activeOrderId}/reject`,
+            'POST',
+            { reason: reason },
             'Pesanan berhasil ditolak',
             elements.modals.reject
-        );
+        ).catch(err => {
+            console.error('Reject error:', err);
+            if (err && err.status === 422) {
+                const message = err.data?.message || 'Alasan penolakan wajib diisi.';
+                showFieldError('rejectReason', message);
+                showAlert(message, 'error');
+                return;
+            }
+            handleApiError(err);
+        });
     }
     
     function handleConfirmShip() {
@@ -267,13 +315,25 @@
             return;
         }
         clearFieldError('deliveryTime');
+        if (!state.activeOrderId) {
+            showAlert('Order tidak ditemukan. Silakan pilih ulang.', 'error');
+            return;
+        }
         callApi(
             API_BASE_URL + `/seller/orders/${state.activeOrderId}/ship`, 
             'POST', 
             { delivery_time: time }, 
             'Pesanan diatur untuk dikirim',
             elements.modals.ship
-        );
+        ).catch(err => {
+            if (err && err.status === 422) {
+                const message = err.data?.message || 'Waktu pengiriman tidak valid.';
+                showFieldError('deliveryTime', message);
+                showAlert(message, 'error');
+                return;
+            }
+            handleApiError(err);
+        });
     }
     
     function fetchOrderDetail(orderId) {
@@ -318,24 +378,35 @@
 
     // --- Helper Generik ---
 
-    function callApi(url, method, body, successMsg, modalToClose = null) {
-        AjaxUtils.request({ url, method, body, credentials: true })
+    function callApi(url, method, data, successMsg, modalToClose = null) {
+        return AjaxUtils.request({ url, method, data, credentials: true })
             .then(res => {
-                if (res.data.success) {
+                if (res.data && res.data.success) {
                     showToast(successMsg, 'success');
                     if (modalToClose) closeModal(modalToClose);
                     fetchOrders(); // Refresh list
-                } else {
-                    showAlert(res.data.message, 'error');
+                    return res.data;
                 }
+                // If response is successful but data.success is false
+                const error = {
+                    data: res.data || { message: 'Permintaan gagal diproses.' },
+                    status: res.status,
+                    statusText: res.statusText
+                };
+                return Promise.reject(error);
             })
             .catch(err => {
-                if (err.data && err.data.message) {
-                    showAlert(err.data.message, 'error');
-                } else {
-                    showAlert(getErrorMessage(err), 'error');
-                }
+                // Handle error - re-throw to be caught by specific handlers
+                return Promise.reject(err);
             });
+    }
+
+    function handleApiError(err) {
+        if (err && err.data && err.data.message) {
+            showAlert(err.data.message, 'error');
+        } else {
+            showAlert(getErrorMessage(err), 'error');
+        }
     }
     
     function openModal(modal) {
@@ -371,12 +442,22 @@
     }
 
     function showToast(message, type = 'success') {
-        elements.toast.textContent = message;
-        elements.toast.className = `toast ${type}`;
-        elements.toast.classList.remove('seller-hidden');
-        setTimeout(() => {
-            elements.toast.classList.add('seller-hidden');
-        }, 3000);
+        if (state.toastTimer) {
+            clearTimeout(state.toastTimer);
+            state.toastTimer = null;
+        }
+
+        const toastType = type === 'error' ? 'error' : 'success';
+        elements.toastMessage.textContent = message;
+        elements.toast.className = `toast ${toastType}`;
+
+        // Restart animation by forcing reflow
+        void elements.toast.offsetHeight;
+
+        state.toastTimer = setTimeout(() => {
+            elements.toast.classList.add('hidden');
+            state.toastTimer = null;
+        }, 3500);
     }
     
     function showFieldError(field, message) {

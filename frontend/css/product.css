@@ -524,6 +524,48 @@
     display: none !important;
 }
 
+/* Button Success State */
+.btn-add.success-state {
+    background: var(--success-color, #10B981) !important;
+}
+
+.btn-add.success-state-reset {
+    background: '';
+}
+
+/* Toast Notification */
+.toast-notification {
+    position: fixed;
+    top: 2rem;
+    right: 2rem;
+    background: #03AC0E;
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    z-index: 2000;
+    animation: slideInFromTop 0.3s ease;
+}
+
+.toast-notification.error {
+    background: #e74c3c;
+}
+
+.toast-notification.slide-out {
+    animation: slideOut 0.3s ease;
+}
+
+@keyframes slideInFromTop {
+    from {
+        transform: translateY(-100px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
 /* ========================================
    Header Styles
    ======================================== */

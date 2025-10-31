@@ -346,14 +346,18 @@ class Product {
         return $stmtInsert->execute([$newCategoryId, $productId]);
     }
 
-    public function returnStock($productId, $quantity) {
+    public function returnStock($productId, $quantity, $externalDb = null) {
     /**
      * Mengembalikan stok ke produk (misalnya saat order di-reject).
-     */  
-        $sql = "UPDATE products 
-                SET stock = stock + ?, updated_at = CURRENT_TIMESTAMP 
+     * @param int $productId - ID produk
+     * @param int $quantity - Jumlah stok yang dikembalikan
+     * @param PDO|null $externalDb - Database connection eksternal untuk transaction support
+     */
+        $db = $externalDb ?? $this->db;
+        $sql = "UPDATE products
+                SET stock = stock + ?, updated_at = CURRENT_TIMESTAMP
                 WHERE product_id = ?";
-        $stmt = $this->db->prepare($sql);
+        $stmt = $db->prepare($sql);
         return $stmt->execute([$quantity, $productId]);
     }
 }

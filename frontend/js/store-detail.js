@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
   const elements = {
     // Store elements
     storeLogo: document.getElementById('storeLogo'),
@@ -66,16 +68,18 @@
   // Show toast notification
   function showToast(message, type = 'success') {
     elements.toastMessage.textContent = message;
-    
+
     const toastContent = elements.toast.querySelector('.toast-content');
     if (type === 'error') {
-      toastContent.style.background = '#e74c3c'; // Red for errors
+      toastContent.classList.add('error-toast');
+      toastContent.classList.remove('success-toast');
     } else {
-      toastContent.style.background = '#03AC0E'; 
+      toastContent.classList.add('success-toast');
+      toastContent.classList.remove('error-toast');
     }
-    
+
     elements.toast.classList.remove('hidden');
-    
+
     setTimeout(() => {
       elements.toast.classList.add('hidden');
     }, 3000);
@@ -216,11 +220,13 @@
 
     elements.emptyState.classList.add('hidden');
 
-    const html = currentProducts.items.map(product => `
+    const html = currentProducts.items.map(product => {
+      const imageUrl = product.main_image_path ? backendBaseUrl + product.main_image_path : '/public/images/default-product.png';
+      return `
       <div class="product-card">
         <a href="/product-detail?id=${product.product_id}" class="product-link">
           <div class="product-image">
-            <img src="${product.main_image_path || '/public/images/default-product.png'}" 
+            <img src="${imageUrl}"
                  alt="${product.product_name}"
                  loading="lazy">
             ${product.stock === 0 ? '<div class="out-of-stock-badge">Habis</div>' : ''}
@@ -235,7 +241,8 @@
           </div>
         </a>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     elements.productsContainer.innerHTML = html;
   }
@@ -347,9 +354,9 @@
 
     AjaxUtils.get(url, { credentials: true })
       .then(response => {
-        if (response.data && response.data.data) {
+        if (response.data && response.data.data && response.data.data.user) {
           isGuest = false;
-          currentUser = response.data.data;
+          currentUser = response.data.data.user;
           loadCartCount();
         } else {
           isGuest = true;

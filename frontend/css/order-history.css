@@ -713,3 +713,12 @@
         height: 200px;
     }
 }
+
+/* Display utility classes */
+.display-none {
+    display: none !important;
+}
+
+.display-inline-block {
+    display: inline-block !important;
+}

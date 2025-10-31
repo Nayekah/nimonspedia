@@ -53,12 +53,12 @@
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label for="price">Harga</label>
-                        <input type="number" id="price" name="price" class="seller-input" required min="1000">
+                        <input type="number" id="price" name="price" class="seller-input" required min="1000" max="2147483647" step="1">
                         <small class="form-error-msg" id="error_price"></small>
                     </div>
                     <div class="form-group">
                         <label for="stock">Stok</label>
-                        <input type="number" id="stock" name="stock" class="seller-input" required min="0">
+                        <input type="number" id="stock" name="stock" class="seller-input" required min="0" max="2147483647" step="1">
                         <small class="form-error-msg" id="error_stock"></small>
                     </div>
                 </div>
@@ -101,6 +101,23 @@
             </div>
         </form>
     </main>
+
+    <!-- Modal Konfirmasi Simpan Perubahan -->
+    <div id="confirmModalBackdrop" class="modal-backdrop seller-hidden">
+        <div id="confirmModal" class="modal seller-hidden">
+            <div class="modal-header">
+                <h3 class="modal-title">Setujui Perubahan Produk</h3>
+                <button class="modal-close" id="closeConfirmModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Apakah Anda yakin ingin menyimpan perubahan produk ini?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="seller-outline-btn" id="cancelConfirmButton">Batal</button>
+                <button type="button" class="seller-primary-btn" id="confirmSaveButton">Setujui Perubahan</button>
+            </div>
+        </div>
+    </div>
 
     <div id="toastNotification" class="toast seller-hidden"></div>
 

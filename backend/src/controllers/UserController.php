@@ -7,13 +7,14 @@ class UserController extends Controller {
     }
 
     public function me() {
+        // Allow guest access - return null user if not logged in
         if (!isset($_SESSION['user_id'])) {
-            Response::error('Unauthorized', 401);
+            Response::success('Guest user', ['user' => null]);
             return;
         }
 
         $user = $this->userModel->findById($_SESSION['user_id']);
-        
+
         if (!$user) {
             Response::error('User not found', 404);
             return;

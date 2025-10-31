@@ -27,6 +27,9 @@ class AuthController extends Controller {
             return;
         }
 
+        // Regenerate session ID for security
+        SessionManager::regenerate();
+
         $_SESSION['user_id'] = $user['user_id'];
         $_SESSION['role'] = $user['role'];
         $_SESSION['name'] = InputSanitizer::sanitizeText($user['name']);
@@ -63,11 +66,42 @@ class AuthController extends Controller {
         ];
 
         if ($data['role'] === 'SELLER') {
-            $rules['store_name'] = ['required', 'max:100'];
+            $rules['store_name'] = ['required', 'max:200'];
             $rules['store_description'] = ['required'];
         }
 
         $errors = Validator::validate($data, $rules);
+
+        if ($data['role'] === 'SELLER') {
+            if (!isset($errors['store_description'])) {
+                $rawDescription = $data['store_description'] ?? '';
+                if (is_array($rawDescription)) {
+                    $errors['store_description'] = 'Deskripsi toko tidak valid.';
+                } else {
+                    $plainDescription = trim(strip_tags($rawDescription));
+                    $descriptionLength = function_exists('mb_strlen')
+                        ? mb_strlen($plainDescription)
+                        : strlen($plainDescription);
+
+                    if ($plainDescription === '') {
+                        $errors['store_description'] = 'Deskripsi toko wajib diisi.';
+                    } elseif ($descriptionLength > 1000) {
+                        $errors['store_description'] = 'Deskripsi toko tidak boleh lebih dari 1000 karakter.';
+                    }
+                }
+            }
+
+            if (!isset($errors['store_name']) && isset($data['store_name'])) {
+                $storeName = trim((string)$data['store_name']);
+                $storeNameLength = function_exists('mb_strlen')
+                    ? mb_strlen($storeName)
+                    : strlen($storeName);
+
+                if ($storeNameLength > 200) {
+                    $errors['store_name'] = 'Nama toko tidak boleh lebih dari 200 karakter.';
+                }
+            }
+        }
 
         if (!empty($errors)) {
             Response::error('Validation failed', 422, ['errors' => $errors]);
@@ -146,6 +180,9 @@ class AuthController extends Controller {
                 error_log("Store created successfully for user ID: $userId");
             }
 
+            // Regenerate session ID for security
+            SessionManager::regenerate();
+
             $_SESSION['user_id'] = $userId;
             $_SESSION['role'] = $data['role'];
             $_SESSION['name'] = InputSanitizer::sanitizeText($data['name']);
@@ -184,8 +221,21 @@ class AuthController extends Controller {
     }
 
     public function logout() {
-        session_destroy();
+        SessionManager::destroy();
         Response::success('Logout successful');
+    }
+
+    public function checkSession() {
+        // If middleware passed, session is valid
+        Response::success('Session is valid', [
+            'user' => [
+                'user_id' => $_SESSION['user_id'],
+                'name' => $_SESSION['name'],
+                'email' => $_SESSION['email'],
+                'role' => $_SESSION['role']
+            ],
+            'time_remaining' => SessionManager::getTimeRemaining()
+        ]);
     }
 
     public function checkEmail() {

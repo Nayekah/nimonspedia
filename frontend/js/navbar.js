@@ -39,9 +39,9 @@
         if (cartBadge) {
             cartBadge.textContent = count;
             if (count > 0) {
-                cartBadge.style.display = 'flex';
+                cartBadge.classList.add('show');
             } else {
-                cartBadge.style.display = 'none';
+                cartBadge.classList.remove('show');
             }
         }
     }
@@ -132,25 +132,13 @@
     // Show toast notification for top-up success
     function showTopupToast(message, type = 'success') {
         const toast = document.createElement('div');
-        toast.className = `toast-notification ${type}`;
-        toast.style.cssText = `
-            position: fixed;
-            top: 2rem;
-            right: 2rem;
-            background: ${type === 'error' ? '#EF4444' : '#03AC0E'};
-            color: white;
-            padding: 1rem 1.5rem;
-            border-radius: 8px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-            z-index: 2000;
-            animation: slideInFromTop 0.3s ease;
-        `;
+        toast.className = `toast-notification-nav ${type}`;
         toast.textContent = message;
-        
+
         document.body.appendChild(toast);
-        
+
         setTimeout(function() {
-            toast.style.animation = 'slideOutToTop 0.3s ease';
+            toast.classList.add('slide-out-to-top');
             setTimeout(function() {
                 if (document.body.contains(toast)) {
                     document.body.removeChild(toast);
@@ -270,15 +258,15 @@
                 <div class="container">
                     <div class="header-content">
                         <div class="brand-logo">
-                            <a href="/" aria-label="Nimonspedia Dashboard">
+                            <a href="/seller-dashboard" aria-label="Nimonspedia Dashboard">
                                 <h1>Nimonspedia</h1>
                             </a>
                         </div>
-                        
+
                         <nav class="nav-menu">
-                            <a href="/" class="nav-link">Dashboard</a>
-                            <a href="/products" class="nav-link">Produk</a>
-                            <a href="/orders" class="nav-link">Orders</a>
+                            <a href="/seller-dashboard" class="nav-link">Dashboard</a>
+                            <a href="/seller-products" class="nav-link">Produk</a>
+                            <a href="/seller-orders" class="nav-link">Orders</a>
                         </nav>
                         
                         <div class="header-actions">

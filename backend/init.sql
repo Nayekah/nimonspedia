@@ -15,7 +15,7 @@ CREATE TABLE users (
 CREATE TABLE stores (
     store_id SERIAL PRIMARY KEY,
     user_id INTEGER UNIQUE NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    store_name VARCHAR(100) UNIQUE NOT NULL,
+    store_name VARCHAR(200) UNIQUE NOT NULL,
     store_description TEXT,
     store_logo_path VARCHAR(255),
     balance INTEGER DEFAULT 0,

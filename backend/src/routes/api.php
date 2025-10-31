@@ -2,8 +2,9 @@
 $router->post('/api/auth/login', [AuthController::class, 'login'], [GuestMiddleware::class]);
 $router->post('/api/auth/register', [AuthController::class, 'register'], [GuestMiddleware::class]);
 $router->get('/api/auth/check-email', [AuthController::class, 'checkEmail']);
+$router->get('/api/auth/check', [AuthController::class, 'checkSession'], [AuthMiddleware::class]);
 $router->post('/api/auth/logout', [AuthController::class, 'logout'], [AuthMiddleware::class]);
-$router->get('/api/user/me', [UserController::class, 'me'], [AuthMiddleware::class]);
+$router->get('/api/user/me', [UserController::class, 'me']);
 $router->post('/api/user/topup', [UserController::class, 'topup'], [AuthMiddleware::class]);
 $router->put('/api/user/profile', [UserController::class, 'updateProfile'], [AuthMiddleware::class]);
 $router->post('/api/user/change-password', [UserController::class, 'changePassword'], [AuthMiddleware::class]);
@@ -29,6 +30,7 @@ $router->get('/api/orders/{id}', [OrderController::class, 'show'], [AuthMiddlewa
 $router->post('/api/orders/{id}/confirm-receipt', [OrderController::class, 'confirmReceipt'], [AuthMiddleware::class]);
 
 $router->get('/api/seller/dashboard', [SellerDashboardController::class, 'show'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->get('/api/seller/dashboard/export', [SellerDashboardController::class, 'export'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->put('/api/seller/store', [SellerDashboardController::class, 'update'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->post('/api/seller/store', [SellerDashboardController::class, 'update'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->get('/api/seller/products', [SellerProductController::class, 'index'], [AuthMiddleware::class, SellerMiddleware::class]);

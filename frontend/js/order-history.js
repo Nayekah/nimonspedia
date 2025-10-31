@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
   const elements = {
     // States
     loadingState: document.getElementById('loadingState'),
@@ -102,18 +104,21 @@
   // Create product thumbnail HTML
   function createProductThumbnails(products) {
     if (!products || products.length === 0) return '';
-    
+
     return `
       <div class="order-products">
-        ${products.map(product => `
+        ${products.map(product => {
+          const imageUrl = product.main_image_path ? backendBaseUrl + product.main_image_path : '/public/images/placeholder.jpg';
+          return `
           <div class="product-thumbnail">
-            <img src="${product.main_image_path || '/public/images/placeholder.jpg'}" alt="${product.product_name}">
+            <img src="${imageUrl}" alt="${product.product_name}">
             <div class="product-info">
               <span class="product-name">${product.product_name}</span>
               <span class="product-qty">x${product.quantity}</span>
             </div>
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
     `;
   }
@@ -204,14 +209,20 @@
         elements.emptyState.querySelector('p').textContent = 'Tidak ada pesanan yang sesuai dengan filter yang dipilih';
         // Hide the "Mulai Belanja" button when filtering
         const shopButton = elements.emptyState.querySelector('.btn-primary');
-        if (shopButton) shopButton.style.display = 'none';
+        if (shopButton) {
+          shopButton.classList.add('display-none');
+          shopButton.classList.remove('display-inline-block');
+        }
       } else {
         // No orders at all
         elements.emptyState.querySelector('h2').textContent = 'Belum Ada Pesanan';
         elements.emptyState.querySelector('p').textContent = 'Anda belum melakukan pemesanan apapun';
         // Show the "Mulai Belanja" button when no orders at all
         const shopButton = elements.emptyState.querySelector('.btn-primary');
-        if (shopButton) shopButton.style.display = 'inline-block';
+        if (shopButton) {
+          shopButton.classList.add('display-inline-block');
+          shopButton.classList.remove('display-none');
+        }
       }
       
       showEmptyState(hasOrdersInGeneral);
@@ -327,9 +338,11 @@
         <div class="detail-section">
           <h3>Produk yang Dibeli</h3>
           <div class="order-items">
-            ${order.items.map(item => `
+            ${order.items.map(item => {
+              const imageUrl = item.main_image_path ? backendBaseUrl + item.main_image_path : '/public/images/placeholder.jpg';
+              return `
               <div class="order-item">
-                <img src="${item.main_image_path || '/public/images/placeholder.jpg'}" alt="${item.product_name}">
+                <img src="${imageUrl}" alt="${item.product_name}">
                 <div class="item-info">
                   <h4>${item.product_name}</h4>
                   <p>${item.description || ''}</p>
@@ -339,7 +352,8 @@
                   </div>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
           <div class="order-total-detail">
             <strong>Total Pembayaran:</strong>
@@ -428,14 +442,14 @@
       currentUser = await checkAuth();
 
       if (!currentUser) {
-        window.location.href = '/login.html';
+        window.location.href = '/login';
         return;
       }
 
       // Check if user is a buyer
       if (currentUser.role !== 'BUYER') {
-        // Redirect sellers to seller dashboard
-        window.location.href = '/seller-dashboard.html';
+        // Redirect sellers to their dashboard
+        window.location.href = '/seller-dashboard';
         return;
       }
 

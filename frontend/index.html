@@ -23,25 +23,22 @@
     <script src="/js/auth.js"></script>
     <script src="/js/navbar.js"></script>
     <script>
-        function initPage() {
-            checkAuth().then(function(user) {
-                // Redirect sellers to seller dashboard
-                if (user && user.role === 'SELLER') {
-                    window.location.href = '/seller-dashboard.html';
-                    return;
+        // Redirect based on user role
+        checkAuth().then(function(user) {
+            if (user) {
+                if (user.role === 'SELLER') {
+                    window.location.href = '/seller-dashboard';
+                } else {
+                    window.location.href = '/products';
                 }
-
-                const navLinks = document.getElementById('navLinks');
-
-                if (user) {
-                    let linksHtml = '<span class="welcome-text">Welcome, ' + user.name + '</span>';
-                    linksHtml += '<button onclick="logout()">Logout</button>';
-                    navLinks.innerHTML = linksHtml;
-                }
-            });
-        }
-
-        initPage();
+            } else {
+                // Guest - redirect to products
+                window.location.href = '/products';
+            }
+        }).catch(function() {
+            // Error - redirect to products as guest
+            window.location.href = '/products';
+        });
     </script>
 </body>
 </html>

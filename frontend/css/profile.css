@@ -451,3 +451,19 @@
 .hidden {
     display: none !important;
 }
+
+/* Toast Slide Out Animation */
+.toast-profile.slide-out-to-top {
+    animation: slideOutToTop 0.3s ease;
+}
+
+@keyframes slideOutToTop {
+    from {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateY(-100px);
+        opacity: 0;
+    }
+}

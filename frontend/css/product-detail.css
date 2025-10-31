@@ -360,6 +360,10 @@
     margin-bottom: 0;
 }
 
+.skeleton-short {
+    width: 70%;
+}
+
 @keyframes loading {
     0% {
         background-position: 200% 0;
@@ -397,4 +401,13 @@
 /* Utility Classes */
 .hidden {
     display: none !important;
+}
+
+/* Toast background colors */
+.toast-content.error-toast {
+    background: #e74c3c !important;
+}
+
+.toast-content.success-toast {
+    background: #03AC0E !important;
 }

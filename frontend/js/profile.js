@@ -25,7 +25,8 @@
 
             // Check if buyer
             if (user.role !== 'BUYER') {
-                window.location.href = '/products';
+                // Redirect sellers to their dashboard
+                window.location.href = '/seller-dashboard';
                 return;
             }
 
@@ -394,13 +395,13 @@
     // Show toast notification
     function showToast(message, type) {
         const toast = document.createElement('div');
-        toast.className = 'toast-notification ' + (type || 'success');
+        toast.className = 'toast-profile ' + (type || 'success');
         toast.textContent = message;
-        
+
         document.body.appendChild(toast);
-        
+
         setTimeout(function() {
-            toast.style.animation = 'slideOutToTop 0.3s ease';
+            toast.classList.add('slide-out-to-top');
             setTimeout(function() {
                 if (document.body.contains(toast)) {
                     document.body.removeChild(toast);

@@ -1,5 +1,6 @@
 <?php
 class SellerProductController extends Controller {
+    private const MAX_INT_32 = 2147483647;
     private $storeModel;
     private $productModel;
     private $categoryModel;
@@ -8,6 +9,25 @@ class SellerProductController extends Controller {
         $this->storeModel = new SellerStore();
         $this->productModel = new Product();
         $this->categoryModel = new Category();
+    }
+
+    private function validateDescription($rawDescription) {
+        if (is_array($rawDescription)) {
+            return 'Deskripsi tidak valid.';
+        }
+
+        $plainDescription = trim(strip_tags($rawDescription ?? ''));
+        $length = function_exists('mb_strlen') ? mb_strlen($plainDescription) : strlen($plainDescription);
+
+        if ($plainDescription === '') {
+            return 'Deskripsi wajib diisi.';
+        }
+
+        if ($length > 1000) {
+            return 'Deskripsi tidak boleh lebih dari 1000 karakter.';
+        }
+
+        return null;
     }
 
     private function resolveStore() {
@@ -95,13 +115,17 @@ class SellerProductController extends Controller {
         $file = $_FILES['product_image'] ?? null;
         $rules = [
             'product_name' => ['required', 'max:200'],
-            'description' => ['required', 'max:1000'],
+            'description' => ['required'],
             'category_id' => ['required', 'numeric'],
-            'price' => ['required', 'numeric', 'min:1000'],
-            'stock' => ['required', 'numeric', 'min:0'],
+            'price' => ['required', 'numeric', 'min:1000', 'max_value:' . self::MAX_INT_32],
+            'stock' => ['required', 'numeric', 'min:0', 'max_value:' . self::MAX_INT_32],
         ];
 
         $errors = Validator::validate($data, $rules);
+        $descriptionError = $this->validateDescription($data['description'] ?? '');
+        if ($descriptionError !== null) {
+            $errors['description'] = $descriptionError;
+        }
         if (!isset($errors['category_id'])) {
             if (!$this->categoryModel->exists((int)$data['category_id'])) {
                 $errors['category_id'] = 'Kategori yang dipilih tidak valid.';
@@ -133,52 +157,49 @@ class SellerProductController extends Controller {
             $imagePath = null;
             $destination = null;
 
-            try {
-                $db->beginTransaction();
-                $config = Config::getInstance();
-                $baseDirConfig = $config->get('upload_path');
-                $baseDir = $baseDirConfig ? $baseDirConfig : dirname(__DIR__, 2) . '/public/uploads/';
-                $folder = 'products';
-                $uploadPath = $baseDir . $folder . '/';
-                if (!file_exists($uploadPath)) {
-                    if (!mkdir($uploadPath, 0755, true)) {
-                        throw new Exception('Gagal membuat direktori upload.');
-                    }
+            $config = Config::getInstance();
+            $baseDirConfig = $config->get('upload_path');
+            $baseDir = $baseDirConfig ? $baseDirConfig : dirname(__DIR__, 2) . '/public/uploads/';
+            $folder = 'products';
+            $uploadPath = $baseDir . $folder . '/';
+            if (!file_exists($uploadPath)) {
+                if (!mkdir($uploadPath, 0755, true)) {
+                    throw new Exception('Gagal membuat direktori upload.');
                 }
-                $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-                $filename = uniqid('prod_') . '_' . time() . '.' . $extension;
-                $destination = $uploadPath . $filename; 
-
-                if (move_uploaded_file($file['tmp_name'], $destination)) {
-                    $imagePath = '/uploads/' . $folder . '/' . $filename;
-                } else {
-                    throw new Exception('Gagal memindahkan file yang diupload. Cek izin folder.');
-                }
-
-                $productData = [
-                    'store_id' => $storeId,
-                    'product_name' => InputSanitizer::sanitizeText($data['product_name']),
-                    'description' => HTMLSanitizer::sanitize($data['description']),
-                    'price' => (int)$data['price'],
-                    'stock' => (int)$data['stock'],
-                    'main_image_path' => $imagePath
-                ];
-
-                $productId = $this->productModel->insertProduct($productData);
-                if (!$productId) {
-                    throw new Exception('Gagal menyimpan produk ke database.');
-                }
-                $this->productModel->addProductCategory($productId, (int)$data['category_id']);
-                $db->commit();
-                Response::success('Produk berhasil ditambahkan', ['product_id' => $productId], 201);
-
-            } catch (Exception $e) {
-                $db->rollBack();
-                if ($destination && file_exists($destination)) {
-                    unlink($destination);
-                }
-                Response::error($e->getMessage(), 500);
             }
+            $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+            $filename = uniqid('prod_') . '_' . time() . '.' . $extension;
+            $destination = $uploadPath . $filename;
+
+            if (move_uploaded_file($file['tmp_name'], $destination)) {
+                $imagePath = '/uploads/' . $folder . '/' . $filename;
+            } else {
+                throw new Exception('Gagal memindahkan file yang diupload. Cek izin folder.');
+            }
+
+            $productData = [
+                'store_id' => $storeId,
+                'product_name' => InputSanitizer::sanitizeText($data['product_name']),
+                'description' => HTMLSanitizer::sanitize($data['description']),
+                'price' => (int)$data['price'],
+                'stock' => (int)$data['stock'],
+                'main_image_path' => $imagePath
+            ];
+
+            $productId = $this->productModel->insertProduct($productData);
+            if (!$productId) {
+                throw new Exception('Gagal menyimpan produk ke database.');
+            }
+            $this->productModel->addProductCategory($productId, (int)$data['category_id']);
+            $db->commit();
+            Response::success('Produk berhasil ditambahkan', ['product_id' => $productId], 201);
+
+        } catch (Exception $e) {
+            $db->rollBack();
+            if ($destination && file_exists($destination)) {
+                unlink($destination);
+            }
+            Response::error($e->getMessage(), 500);
         }
     }
 
@@ -245,12 +266,16 @@ class SellerProductController extends Controller {
         // Validasi Input
         $rules = [
             'product_name' => ['required', 'max:200'],
-            'description' => ['required', 'max:1000'],
+            'description' => ['required'],
             'category_id' => ['required', 'numeric'],
-            'price' => ['required', 'numeric', 'min:1000'],
-            'stock' => ['required', 'numeric', 'min:0'],
+            'price' => ['required', 'numeric', 'min:1000', 'max_value:' . self::MAX_INT_32],
+            'stock' => ['required', 'numeric', 'min:0', 'max_value:' . self::MAX_INT_32],
         ];
         $errors = Validator::validate($data, $rules);
+        $descriptionError = $this->validateDescription($data['description'] ?? '');
+        if ($descriptionError !== null) {
+            $errors['description'] = $descriptionError;
+        }
 
         // Validasi Kategori
         if (!isset($errors['category_id']) && !$this->categoryModel->exists((int)$data['category_id'])) {

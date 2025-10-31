@@ -1,6 +1,14 @@
 (function() {
     'use strict';
 
+    const MAX_NAME_LENGTH = 200;
+    const MAX_DESCRIPTION_LENGTH = 1000;
+    const MAX_INT_VALUE = 2147483647;
+    const numberFormatter = typeof Intl !== 'undefined' && typeof Intl.NumberFormat === 'function'
+        ? new Intl.NumberFormat('id-ID')
+        : null;
+    const MAX_INT_DISPLAY = numberFormatter ? numberFormatter.format(MAX_INT_VALUE) : MAX_INT_VALUE.toString();
+
     let quill;
     const elements = {};
     const state = {
@@ -73,11 +81,16 @@
 
     function initializeUser() {
         checkAuth().then(user => {
-            if (!user || user.role !== 'SELLER') {
+            if (!user) {
                 window.location.href = '/login';
-            } else {
-                fetchStoreBalance();
+                return;
             }
+            if (user.role !== 'SELLER') {
+                // Redirect buyers to products page
+                window.location.href = '/products';
+                return;
+            }
+            fetchStoreBalance();
         }).catch(() => {
             window.location.href = '/login';
         });
@@ -137,10 +150,18 @@
     function validateForm() {
         clearAllErrors();
         let isValid = true;
+        const nameValue = elements.inputs.product_name.value.trim();
+        const priceRaw = elements.inputs.price.value.trim();
+        const stockRaw = elements.inputs.stock.value.trim();
+        let sanitizedPriceValue = null;
+        let sanitizedStockValue = null;
         
         // Validasi Nama
-        if (!elements.inputs.product_name.value.trim()) {
+        if (!nameValue) {
             showFieldError('product_name', 'Nama produk wajib diisi.');
+            isValid = false;
+        } else if (nameValue.length > MAX_NAME_LENGTH) {
+            showFieldError('product_name', 'Nama produk tidak boleh lebih dari ' + MAX_NAME_LENGTH + ' karakter.');
             isValid = false;
         }
 
@@ -151,21 +172,43 @@
         }
 
         // Validasi Harga
-        if (!elements.inputs.price.value) {
+        if (priceRaw === '') {
             showFieldError('price', 'Harga wajib diisi.');
             isValid = false;
-        } else if (parseInt(elements.inputs.price.value) < 1000) {
-            showFieldError('price', 'Harga minimal Rp 1.000.');
+        } else if (!/^\d+$/.test(priceRaw)) {
+            showFieldError('price', 'Harga harus berupa angka bulat.');
             isValid = false;
+        } else {
+            const priceValue = parseInt(priceRaw, 10);
+            if (priceValue < 1000) {
+                showFieldError('price', 'Harga minimal Rp 1.000.');
+                isValid = false;
+            } else if (priceValue > MAX_INT_VALUE) {
+                showFieldError('price', 'Harga maksimal ' + MAX_INT_DISPLAY + '.');
+                isValid = false;
+            } else {
+                sanitizedPriceValue = priceValue.toString();
+            }
         }
 
         // Validasi Stok
-        if (elements.inputs.stock.value === '') { // Cek string kosong
+        if (stockRaw === '') {
             showFieldError('stock', 'Stok wajib diisi.');
             isValid = false;
-        } else if (parseInt(elements.inputs.stock.value) < 0) {
-            showFieldError('stock', 'Stok minimal 0.');
+        } else if (!/^\d+$/.test(stockRaw)) {
+            showFieldError('stock', 'Stok harus berupa angka bulat.');
             isValid = false;
+        } else {
+            const stockValue = parseInt(stockRaw, 10);
+            if (stockValue < 0) {
+                showFieldError('stock', 'Stok minimal 0.');
+                isValid = false;
+            } else if (stockValue > MAX_INT_VALUE) {
+                showFieldError('stock', 'Stok maksimal ' + MAX_INT_DISPLAY + '.');
+                isValid = false;
+            } else {
+                sanitizedStockValue = stockValue.toString();
+            }
         }
 
         // Validasi Foto
@@ -175,13 +218,24 @@
         }
 
         // Validasi Deskripsi
-        const descLength = quill.getText().trim().length;
+        const descriptionText = quill.getText().trim();
+        const descLength = descriptionText.length;
         if (descLength === 0) {
             showFieldError('description', 'Deskripsi wajib diisi.');
             isValid = false;
-        } else if (descLength > 1000) {
-            showFieldError('description', 'Deskripsi tidak boleh lebih dari 1000 karakter.');
+        } else if (descLength > MAX_DESCRIPTION_LENGTH) {
+            showFieldError('description', 'Deskripsi tidak boleh lebih dari ' + MAX_DESCRIPTION_LENGTH + ' karakter.');
             isValid = false;
+        }
+
+        if (isValid) {
+            elements.inputs.product_name.value = nameValue;
+            if (sanitizedPriceValue !== null) {
+                elements.inputs.price.value = sanitizedPriceValue;
+            }
+            if (sanitizedStockValue !== null) {
+                elements.inputs.stock.value = sanitizedStockValue;
+            }
         }
 
         return isValid;
@@ -222,6 +276,7 @@
     function setLoading(isLoading) {
         state.isLoading = isLoading;
         elements.saveButton.disabled = isLoading;
+        elements.cancelButton.disabled = isLoading;
         elements.saveButton.querySelector('.btn-text').classList.toggle('seller-hidden', isLoading);
         elements.saveButton.querySelector('.btn-loading').classList.toggle('seller-hidden', !isLoading);
     }

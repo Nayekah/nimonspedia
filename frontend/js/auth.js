@@ -90,7 +90,7 @@ function handleLogin() {
                 if (userRole === 'SELLER') {
                     window.location.href = '/seller-dashboard';
                 } else {
-                    window.location.href = '/';
+                    window.location.href = '/products';
                 }
             } else {
                 showError(result.message || 'Login gagal. Periksa email dan kata sandi Anda.');
@@ -277,7 +277,7 @@ function handleRegister() {
 
             if (result.success) {
                 const role = result.data.user.role;
-                const destination = role === 'SELLER' ? '/seller-dashboard' : '/';
+                const destination = role === 'SELLER' ? '/seller-dashboard' : '/products';
                 window.location.href = destination;
             } else {
                 let errorMessage = result.message || 'Registration failed';

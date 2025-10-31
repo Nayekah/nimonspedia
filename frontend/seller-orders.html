@@ -103,6 +103,20 @@
             </div>
         </div>
 
+        <div id="approveModal" class="modal seller-hidden">
+            <div class="modal-header">
+                <h3 class="modal-title" id="approveModalTitle">Setujui Pesanan #</h3>
+                <button class="modal-close" data-modal-id="approveModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Apakah Anda yakin ingin menyetujui pesanan ini? Pesanan akan diproses dan siap untuk dikirim.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="seller-outline-btn modal-close" data-modal-id="approveModal">Batal</button>
+                <button type="button" class="seller-primary-btn" id="confirmApproveButton">Setujui Pesanan</button>
+            </div>
+        </div>
+
         <div id="shipModal" class="modal seller-hidden">
             <div class="modal-header">
                 <h3 class="modal-title" id="shipModalTitle">Atur Pengiriman #</h3>
@@ -123,7 +137,19 @@
         </div>
     </div>
     
-    <div id="toastNotification" class="toast seller-hidden"></div>
+    <div id="toastNotification" class="toast hidden">
+        <div class="toast-content">
+            <div class="toast-icon">
+                <svg class="toast-success" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M9 12L11 14L15 10M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2"/>
+                </svg>
+                <svg class="toast-error" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 8V12M12 16H12.01M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2"/>
+                </svg>
+            </div>
+            <span id="toastMessage">Berhasil</span>
+        </div>
+    </div>
 
     <script src="/js/config.js"></script>
     <script src="/js/ajax-utils.js"></script>

@@ -4,7 +4,8 @@
     const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
     const state = {
         store: null,
-        quillEditor: null
+        quillEditor: null,
+        isExporting: false
     };
 
     const elements = {};
@@ -34,6 +35,11 @@
                     },
                     placeholder: 'Masukkan deskripsi toko...'
                 });
+
+                // Add character counter for description
+                state.quillEditor.on('text-change', function() {
+                    updateDescriptionCharCount();
+                });
             }
         }
     }
@@ -54,6 +60,7 @@
         elements.storeAlert = document.getElementById('storeAlert');
         elements.storeNameInput = document.getElementById('storeNameInput');
         elements.storeDescriptionInput = document.getElementById('storeDescriptionInput');
+        elements.descriptionCharCount = document.getElementById('storeDescriptionCharCount');
         elements.storeLogoInput = document.getElementById('storeLogoInput');
         elements.storeLogoPreview = document.getElementById('storeLogoPreview');
         elements.cancelEdit = document.getElementById('cancelEditStore');
@@ -66,6 +73,9 @@
         elements.manageProducts = document.getElementById('manageProductsButton');
         elements.viewOrders = document.getElementById('viewOrdersButton');
         elements.addProduct = document.getElementById('addProductButton');
+        elements.exportButton = document.getElementById('exportPerformanceButton');
+        elements.exportFormat = document.getElementById('exportFormatSelect');
+        elements.toast = document.getElementById('toastNotification');
     }
 
     function bindEvents() {
@@ -113,6 +123,127 @@
                 window.location.href = '/seller-add-product';
             });
         }
+
+        if (elements.exportButton) {
+            elements.exportButton.addEventListener('click', handleExportPerformance);
+        }
+    }
+
+    function handleExportPerformance() {
+        if (state.isExporting) {
+            return;
+        }
+
+        if (!state.store) {
+            showToast('Data toko belum siap untuk diekspor', 'error');
+            return;
+        }
+
+        const selectedFormat = elements.exportFormat && elements.exportFormat.value && ['csv', 'excel'].indexOf(elements.exportFormat.value) !== -1
+            ? elements.exportFormat.value
+            : 'csv';
+
+        setExportLoading(true);
+
+        const xhr = new XMLHttpRequest();
+        const url = API_BASE_URL + '/seller/dashboard/export?format=' + encodeURIComponent(selectedFormat);
+
+        xhr.open('GET', url, true);
+        xhr.responseType = 'blob';
+        xhr.withCredentials = true;
+
+        xhr.onload = function() {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                const blob = xhr.response;
+                const disposition = xhr.getResponseHeader('Content-Disposition');
+                let filename = getFilenameFromDisposition(disposition);
+
+                if (!filename) {
+                    const extension = selectedFormat === 'excel' ? 'xls' : 'csv';
+                    filename = 'store-performance-' + Date.now() + '.' + extension;
+                }
+
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                setTimeout(function() {
+                    window.URL.revokeObjectURL(downloadUrl);
+                }, 2000);
+
+                showToast('Data performa berhasil diekspor!', 'success');
+            } else {
+                const reader = new FileReader();
+                reader.onload = function() {
+                    let message = 'Gagal mengekspor data performa';
+                    try {
+                        const payload = JSON.parse(reader.result);
+                        if (payload && payload.message) {
+                            message = payload.message;
+                        }
+                    } catch (e) {
+                        message = reader.result || message;
+                    }
+                    showToast(message, 'error');
+                };
+                reader.readAsText(xhr.response);
+            }
+            setExportLoading(false);
+        };
+
+        xhr.onerror = function() {
+            showToast('Gagal mengekspor data performa', 'error');
+            setExportLoading(false);
+        };
+
+        xhr.send();
+    }
+
+    function setExportLoading(isLoading) {
+        if (!elements.exportButton) {
+            return;
+        }
+
+        if (isLoading) {
+            state.isExporting = true;
+            elements.exportButton.disabled = true;
+            if (!elements.exportButton.dataset.originalText) {
+                elements.exportButton.dataset.originalText = elements.exportButton.textContent;
+            }
+            elements.exportButton.textContent = 'Menyiapkan...';
+        } else {
+            state.isExporting = false;
+            elements.exportButton.disabled = false;
+            if (elements.exportButton.dataset.originalText) {
+                elements.exportButton.textContent = elements.exportButton.dataset.originalText;
+            }
+        }
+    }
+
+    function getFilenameFromDisposition(disposition) {
+        if (!disposition || typeof disposition !== 'string') {
+            return null;
+        }
+
+        const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+        if (utf8Match && utf8Match[1]) {
+            try {
+                return decodeURIComponent(utf8Match[1]);
+            } catch (error) {
+                return utf8Match[1];
+            }
+        }
+
+        const regularMatch = disposition.match(/filename="?([^\";]+)"?/i);
+        if (regularMatch && regularMatch[1]) {
+            return regularMatch[1];
+        }
+
+        return null;
     }
 
     function initializeUser() {
@@ -123,7 +254,8 @@
                 return;
             }
             if (user.role !== 'SELLER') {
-                window.location.href = '/';
+                // Redirect buyers to products page
+                window.location.href = '/products';
                 return;
             }
             fetchDashboard();
@@ -143,11 +275,11 @@
                 toggleEditMode(false);
                 setLoading(false);
             } else {
-                showError('Gagal memuat dashboard');
+                showToast('Gagal memuat dashboard', 'error');
                 setLoading(false);
             }
         }).catch(function(error) {
-            showError(getErrorMessage(error));
+            showToast(getErrorMessage(error), 'error');
             setLoading(false);
         });
     }
@@ -157,12 +289,31 @@
             return;
         }
 
+        const storeNameText = state.store.store_name || '';
+
         if (elements.storeName) {
-            elements.storeName.textContent = state.store.store_name;
+            const truncatedName = truncateText(storeNameText, 60);
+            elements.storeName.textContent = truncatedName;
+            if (storeNameText) {
+                elements.storeName.title = storeNameText;
+            } else {
+                elements.storeName.removeAttribute('title');
+            }
         }
 
         if (elements.storeDescription) {
-            elements.storeDescription.innerHTML = state.store.store_description || '<span style="color:#9a9a9a">Belum ada deskripsi toko</span>';
+            const descriptionHtml = state.store.store_description || '';
+            if (descriptionHtml) {
+                const plainDescription = extractPlainText(descriptionHtml);
+                const truncatedDescription = truncateText(plainDescription, 180);
+                elements.storeDescription.textContent = truncatedDescription;
+                elements.storeDescription.title = plainDescription;
+                elements.storeDescription.classList.remove('store-description-empty');
+            } else {
+                elements.storeDescription.textContent = 'Belum ada deskripsi toko';
+                elements.storeDescription.classList.add('store-description-empty');
+                elements.storeDescription.removeAttribute('title');
+            }
         }
 
         if (elements.navBalance) {
@@ -184,7 +335,7 @@
         } else {
             elements.storeLogoImage.classList.add('seller-hidden');
             elements.storeLogoInitial.classList.remove('seller-hidden');
-            elements.storeLogoInitial.textContent = (state.store.store_name || 'NT')[0].toUpperCase();
+            elements.storeLogoInitial.textContent = (storeNameText || 'NT')[0].toUpperCase();
         }
 
         if (elements.statTotalProducts) {
@@ -228,7 +379,14 @@
 
             const name = document.createElement('span');
             name.className = 'low-stock-name';
-            name.textContent = item.product_name;
+            const productName = item && item.product_name ? item.product_name : '';
+            const truncatedProductName = truncateText(productName, 48);
+            name.textContent = truncatedProductName;
+            if (productName) {
+                name.title = productName;
+            } else {
+                name.removeAttribute('title');
+            }
 
             const value = document.createElement('span');
             value.className = 'low-stock-value';
@@ -271,6 +429,7 @@
         if (state.quillEditor) {
             const htmlContent = state.store.store_description || '';
             state.quillEditor.root.innerHTML = htmlContent;
+            updateDescriptionCharCount();
         }
 
         if (elements.storeLogoPreview) {
@@ -283,6 +442,25 @@
 
         if (elements.storeLogoInput) {
             elements.storeLogoInput.value = '';
+        }
+    }
+
+    function updateDescriptionCharCount() {
+        if (!state.quillEditor || !elements.descriptionCharCount) {
+            return;
+        }
+
+        const htmlContent = state.quillEditor.root.innerHTML;
+        const plainText = extractPlainText(htmlContent);
+        const currentLength = plainText.length;
+        const maxLength = 1000;
+
+        elements.descriptionCharCount.textContent = currentLength + '/' + maxLength;
+
+        if (currentLength > maxLength) {
+            elements.descriptionCharCount.classList.add('char-count-error');
+        } else {
+            elements.descriptionCharCount.classList.remove('char-count-error');
         }
     }
 
@@ -306,13 +484,48 @@
 
     function submitStoreForm(event) {
         event.preventDefault();
-        if (!elements.storeForm) {
+        if (!elements.storeForm || state.isExporting) {
             return;
         }
 
-        if (state.quillEditor && elements.storeDescriptionInput) {
-            const htmlContent = state.quillEditor.root.innerHTML;
-            elements.storeDescriptionInput.value = htmlContent;
+        const storeNameValue = elements.storeNameInput ? elements.storeNameInput.value.trim() : '';
+        if (elements.storeNameInput) {
+            elements.storeNameInput.value = storeNameValue;
+        }
+
+        let descriptionHtml = '';
+        let plainDescription = '';
+
+        if (state.quillEditor) {
+            descriptionHtml = state.quillEditor.root.innerHTML;
+            plainDescription = extractPlainText(descriptionHtml);
+        } else if (elements.storeDescriptionInput) {
+            descriptionHtml = elements.storeDescriptionInput.value || '';
+            plainDescription = extractPlainText(descriptionHtml);
+        }
+
+        if (elements.storeDescriptionInput) {
+            elements.storeDescriptionInput.value = descriptionHtml;
+        }
+
+        if (storeNameValue.length === 0) {
+            showToast('Nama toko wajib diisi.', 'error');
+            return;
+        }
+
+        if (storeNameValue.length > 200) {
+            showToast('Nama toko maksimal 200 karakter.', 'error');
+            return;
+        }
+
+        if (plainDescription.length === 0) {
+            showToast('Deskripsi toko wajib diisi.', 'error');
+            return;
+        }
+
+        if (plainDescription.length > 1000) {
+            showToast('Deskripsi toko maksimal 1000 karakter.', 'error');
+            return;
         }
 
         setButtonLoading(true);
@@ -334,15 +547,15 @@
                     low_stock_list: []
                 });
                 toggleEditMode(false);
-                showSuccess('Profil toko berhasil diperbarui');
+                showToast('Profil toko berhasil diperbarui!', 'success');
+                fetchDashboard();
             } else {
-                showError('Gagal menyimpan perubahan');
+                showToast('Gagal menyimpan perubahan', 'error');
             }
             setButtonLoading(false);
-            fetchDashboard();
         }).catch(function(error) {
             console.error('Store update error:', error);
-            showError(getErrorMessage(error));
+            showToast(getErrorMessage(error), 'error');
             setButtonLoading(false);
         });
     }
@@ -370,24 +583,6 @@
                 elements.saveStore.textContent = elements.saveStore.dataset.original;
             }
         }
-    }
-
-    function showSuccess(message) {
-        showAlert(message, true);
-    }
-
-    function showError(message) {
-        showAlert(message, false);
-    }
-
-    function showAlert(message, isSuccess) {
-        if (!elements.storeAlert) {
-            return;
-        }
-        elements.storeAlert.textContent = message;
-        elements.storeAlert.classList.remove('seller-hidden');
-        elements.storeAlert.classList.toggle('seller-alert-success', isSuccess);
-        elements.storeAlert.classList.toggle('seller-alert-error', !isSuccess);
     }
 
     function clearAlert() {
@@ -422,6 +617,30 @@
         return 'Terjadi kesalahan tak terduga';
     }
 
+    function truncateText(value, maxLength) {
+        if (!value || typeof value !== 'string') {
+            return '';
+        }
+        if (typeof maxLength !== 'number' || maxLength <= 0) {
+            return value.trim();
+        }
+        const trimmed = value.trim();
+        if (trimmed.length <= maxLength) {
+            return trimmed;
+        }
+        const sliceLength = Math.max(0, maxLength - 3);
+        return trimmed.slice(0, sliceLength).trimEnd() + '...';
+    }
+
+    function extractPlainText(html) {
+        if (!html || typeof html !== 'string') {
+            return '';
+        }
+        const temp = document.createElement('div');
+        temp.innerHTML = html;
+        return (temp.textContent || temp.innerText || '').trim();
+    }
+
     function formatCurrency(value) {
         try {
             return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value || 0);
@@ -444,5 +663,18 @@
         } catch (e) {
             return value;
         }
+    }
+
+    function showToast(message, type) {
+        if (!elements.toast) {
+            return;
+        }
+        elements.toast.textContent = message;
+        elements.toast.className = 'toast ' + (type || 'success');
+        elements.toast.classList.remove('seller-hidden');
+
+        setTimeout(function() {
+            elements.toast.classList.add('seller-hidden');
+        }, 3000);
     }
 })();

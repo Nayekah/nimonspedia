@@ -1,5 +1,12 @@
 (function() {
     'use strict';
+    const MAX_NAME_LENGTH = 200;
+    const MAX_DESCRIPTION_LENGTH = 1000;
+    const MAX_INT_VALUE = 2147483647;
+    const numberFormatter = typeof Intl !== 'undefined' && typeof Intl.NumberFormat === 'function'
+        ? new Intl.NumberFormat('id-ID')
+        : null;
+    const MAX_INT_DISPLAY = numberFormatter ? numberFormatter.format(MAX_INT_VALUE) : MAX_INT_VALUE.toString();
     let quill;
     let productId;
     const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
@@ -42,7 +49,14 @@
         elements.descriptionHiddenInput = document.getElementById('description');
         elements.formAlert = document.getElementById('formAlert');
         elements.toast = document.getElementById('toastNotification');
-        
+
+        // Modal elements
+        elements.confirmModalBackdrop = document.getElementById('confirmModalBackdrop');
+        elements.confirmModal = document.getElementById('confirmModal');
+        elements.closeConfirmModal = document.getElementById('closeConfirmModal');
+        elements.cancelConfirmButton = document.getElementById('cancelConfirmButton');
+        elements.confirmSaveButton = document.getElementById('confirmSaveButton');
+
         elements.inputs = {
             product_name: document.getElementById('product_name'),
             category_id: document.getElementById('category_id'),
@@ -77,16 +91,31 @@
             elements.imageInput.click();
         });
         elements.imageInput.addEventListener('change', handleImagePreview);
+
+        // Modal events
+        elements.confirmSaveButton.addEventListener('click', handleConfirmSave);
+        elements.cancelConfirmButton.addEventListener('click', closeConfirmModal);
+        elements.closeConfirmModal.addEventListener('click', closeConfirmModal);
+        elements.confirmModalBackdrop.addEventListener('click', (e) => {
+            if (e.target === elements.confirmModalBackdrop) {
+                closeConfirmModal();
+            }
+        });
     }
 
     function initializeUser() {
         checkAuth().then(user => {
-            if (!user || user.role !== 'SELLER') {
+            if (!user) {
                 window.location.href = '/login';
-            } else {
-                fetchStoreBalance();
-                loadPageData(); 
+                return;
             }
+            if (user.role !== 'SELLER') {
+                // Redirect buyers to products page
+                window.location.href = '/products';
+                return;
+            }
+            fetchStoreBalance();
+            loadPageData();
         }).catch(() => {
             window.location.href = '/login';
         });
@@ -176,39 +205,80 @@
     function validateForm() {
         clearAllErrors();
         let isValid = true;
-        if (!elements.inputs.product_name.value.trim()) {
+        const nameValue = elements.inputs.product_name.value.trim();
+        const priceRaw = elements.inputs.price.value.trim();
+        const stockRaw = elements.inputs.stock.value.trim();
+        let sanitizedPriceValue = null;
+        let sanitizedStockValue = null;
+
+        if (!nameValue) {
             showFieldError('product_name', 'Nama produk wajib diisi.');
+            isValid = false;
+        } else if (nameValue.length > MAX_NAME_LENGTH) {
+            showFieldError('product_name', 'Nama produk tidak boleh lebih dari ' + MAX_NAME_LENGTH + ' karakter.');
             isValid = false;
         }
         if (!elements.inputs.category_id.value) {
             showFieldError('category_id', 'Kategori wajib dipilih.');
             isValid = false;
         }
-        if (!elements.inputs.price.value) {
+        if (priceRaw === '') {
             showFieldError('price', 'Harga wajib diisi.');
             isValid = false;
-        } else if (parseInt(elements.inputs.price.value) < 1000) {
-            showFieldError('price', 'Harga minimal Rp 1.000.');
+        } else if (!/^\d+$/.test(priceRaw)) {
+            showFieldError('price', 'Harga harus berupa angka bulat.');
             isValid = false;
+        } else {
+            const priceValue = parseInt(priceRaw, 10);
+            if (priceValue < 1000) {
+                showFieldError('price', 'Harga minimal Rp 1.000.');
+                isValid = false;
+            } else if (priceValue > MAX_INT_VALUE) {
+                showFieldError('price', 'Harga maksimal ' + MAX_INT_DISPLAY + '.');
+                isValid = false;
+            } else {
+                sanitizedPriceValue = priceValue.toString();
+            }
         }
-        if (elements.inputs.stock.value === '') { 
+        if (stockRaw === '') { 
             showFieldError('stock', 'Stok wajib diisi.');
             isValid = false;
-        } else if (parseInt(elements.inputs.stock.value) < 0) {
-            showFieldError('stock', 'Stok minimal 0.');
+        } else if (!/^\d+$/.test(stockRaw)) {
+            showFieldError('stock', 'Stok harus berupa angka bulat.');
             isValid = false;
+        } else {
+            const stockValue = parseInt(stockRaw, 10);
+            if (stockValue < 0) {
+                showFieldError('stock', 'Stok minimal 0.');
+                isValid = false;
+            } else if (stockValue > MAX_INT_VALUE) {
+                showFieldError('stock', 'Stok maksimal ' + MAX_INT_DISPLAY + '.');
+                isValid = false;
+            } else {
+                sanitizedStockValue = stockValue.toString();
+            }
         }
-        const descLength = quill.getText().trim().length;
+        const descriptionText = quill.getText().trim();
+        const descLength = descriptionText.length;
         if (descLength === 0) {
             showFieldError('description', 'Deskripsi wajib diisi.');
             isValid = false;
-        } else if (descLength > 1000) {
-            showFieldError('description', 'Deskripsi tidak boleh lebih dari 1000 karakter.');
+        } else if (descLength > MAX_DESCRIPTION_LENGTH) {
+            showFieldError('description', 'Deskripsi tidak boleh lebih dari ' + MAX_DESCRIPTION_LENGTH + ' karakter.');
             isValid = false;
         }
         if (state.hasNewFile && !elements.inputs.product_image.files[0]) {
              showFieldError('product_image', 'File baru tidak valid atau batal dipilih.');
              isValid = false;
+        }
+        if (isValid) {
+            elements.inputs.product_name.value = nameValue;
+            if (sanitizedPriceValue !== null) {
+                elements.inputs.price.value = sanitizedPriceValue;
+            }
+            if (sanitizedStockValue !== null) {
+                elements.inputs.stock.value = sanitizedStockValue;
+            }
         }
         return isValid;
     }
@@ -218,6 +288,31 @@
         if (state.isLoading || !validateForm()) {
             return;
         }
+
+        // Show confirmation modal instead of directly saving
+        openConfirmModal();
+    }
+
+    function openConfirmModal() {
+        elements.confirmModalBackdrop.classList.remove('seller-hidden');
+        elements.confirmModal.classList.remove('seller-hidden');
+    }
+
+    function closeConfirmModal() {
+        elements.confirmModalBackdrop.classList.add('seller-hidden');
+        elements.confirmModal.classList.add('seller-hidden');
+        if (elements.confirmSaveButton) {
+            elements.confirmSaveButton.disabled = false;
+            elements.confirmSaveButton.textContent = 'Setujui Perubahan';
+        }
+    }
+
+    function handleConfirmSave() {
+        closeConfirmModal();
+        saveProduct();
+    }
+
+    function saveProduct() {
         setLoading(true);
         elements.descriptionHiddenInput.value = quill.root.innerHTML;
         const formData = new FormData(elements.form);
@@ -249,6 +344,7 @@
     function setLoading(isLoading) {
         state.isLoading = isLoading;
         elements.saveButton.disabled = isLoading;
+        elements.cancelButton.disabled = isLoading;
         elements.saveButton.querySelector('.btn-text').classList.toggle('seller-hidden', isLoading);
         elements.saveButton.querySelector('.btn-loading').classList.toggle('seller-hidden', !isLoading);
     }

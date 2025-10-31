@@ -6,6 +6,7 @@
   //  Constants & Elements
   // ────────────────────────────────────────────────────────────────
   const PER_PAGE = 12;
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
 
   const elements = {
     container: document.getElementById('productsContainer'),
@@ -154,9 +155,11 @@
     items.forEach((item) => {
       const card = document.createElement('div');
       card.className = `product-card ${item.stock === 0 ? 'out-of-stock' : ''}`;
+      const imageUrl = item.image || item.main_image_path;
+      const fullImageUrl = imageUrl ? (imageUrl.startsWith('http') ? imageUrl : backendBaseUrl + imageUrl) : '/public/images/placeholder.jpg';
       card.innerHTML = `
         <a href="/product-detail.html?id=${item.id}" class="product-link" aria-label="Lihat ${escapeHtml(item.name)}">
-          <img data-src="${item.image}" alt="${escapeHtml(item.name)}" loading="lazy">
+          <img data-src="${fullImageUrl}" alt="${escapeHtml(item.name)}" loading="lazy">
         </a>
         <div class="meta">
           <div class="title">${escapeHtml(item.name)}</div>
@@ -371,18 +374,18 @@
       if (response.data && response.data.success) {
         // Update button temporarily
         button.textContent = '✓ Ditambahkan';
-        button.style.background = 'var(--success-color, #10B981)';
-        
+        button.classList.add('success-state');
+
         // Update cart count
         await loadCartCount({ id: true }); // Pass truthy value to indicate user is logged in
-        
+
         // Show toast notification
         showToast(`${productName} berhasil ditambahkan ke keranjang`);
-        
+
         // Reset button after 2 seconds
         setTimeout(() => {
           button.textContent = originalText;
-          button.style.background = '';
+          button.classList.remove('success-state');
           button.disabled = false;
         }, 2000);
       } else {
@@ -402,24 +405,12 @@
   function showToast(message, type = 'success') {
     const toast = document.createElement('div');
     toast.className = `toast-notification ${type}`;
-    toast.style.cssText = `
-      position: fixed;
-      top: 2rem;
-      right: 2rem;
-      background: ${type === 'success' ? '#03AC0E' : '#e74c3c'};
-      color: white;
-      padding: 1rem 1.5rem;
-      border-radius: 8px;
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-      z-index: 2000;
-      animation: slideInFromTop 0.3s ease;
-    `;
     toast.textContent = message;
-    
+
     document.body.appendChild(toast);
-    
+
     setTimeout(() => {
-      toast.style.animation = 'slideOut 0.3s ease';
+      toast.classList.add('slide-out');
       setTimeout(() => toast.remove(), 300);
     }, 3000);
   }
@@ -454,13 +445,14 @@
   // Initialization
   // ────────────────────────────────────────────────────────────────
   checkAuth().then((user) => {
-    // Check if user is a buyer or guest
-    if (user && user.role !== 'BUYER') {
-      // Redirect sellers to home page
-      window.location.href = '/';
+    // Allow guest (no user) and buyers, but not sellers
+    if (user && user.role === 'SELLER') {
+      // Redirect sellers to their dashboard
+      window.location.href = '/seller-dashboard';
       return;
     }
-    
+
+    // Guest or buyer can access this page
     isGuest = !user;
     
     // Load cart count

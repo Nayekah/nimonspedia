@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
   const elements = {
     // States
     loadingState: document.getElementById('loadingState'),
@@ -136,10 +138,12 @@
   // Render order items
   function renderOrderItems() {
     const storesHTML = cartData.stores.map(store => {
-      const itemsHTML = store.items.map(item => `
+      const itemsHTML = store.items.map(item => {
+        const imageUrl = item.main_image_path ? backendBaseUrl + item.main_image_path : '/public/images/placeholder.jpg';
+        return `
         <div class="order-item">
           <div class="item-image">
-            <img src="${item.main_image_path || '/public/images/placeholder.jpg'}" 
+            <img src="${imageUrl}"
                  alt="${item.product_name}"
                  onerror="this.src='/public/images/placeholder.jpg'">
           </div>
@@ -152,7 +156,8 @@
             ${formatPrice(item.subtotal)}
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       return `
         <div class="store-group">
@@ -190,11 +195,13 @@
     if (remaining < 0) {
       elements.balanceWarning.classList.remove('hidden');
       elements.checkoutBtn.disabled = true;
-      elements.remainingBalance.style.color = 'var(--color-error)';
+      elements.remainingBalance.classList.add('insufficient');
+      elements.remainingBalance.classList.remove('sufficient');
     } else {
       elements.balanceWarning.classList.add('hidden');
       elements.checkoutBtn.disabled = false;
-      elements.remainingBalance.style.color = 'var(--color-primary)';
+      elements.remainingBalance.classList.add('sufficient');
+      elements.remainingBalance.classList.remove('insufficient');
     }
   }
 
@@ -351,14 +358,14 @@
       currentUser = await checkAuth();
       
       if (!currentUser) {
-        window.location.href = '/login.html';
+        window.location.href = '/login';
         return;
       }
 
       // Check if user is a buyer
       if (currentUser.role !== 'BUYER') {
-        // Redirect sellers to seller dashboard
-        window.location.href = '/seller-dashboard.html';
+        // Redirect sellers to their dashboard
+        window.location.href = '/seller-dashboard';
         return;
       }
 

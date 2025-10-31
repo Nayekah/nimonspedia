@@ -650,3 +650,12 @@
         font-size: 1rem;
     }
 }
+
+/* Toast background colors */
+.toast-content.error-toast {
+    background: #e74c3c !important;
+}
+
+.toast-content.success-toast {
+    background: #03AC0E !important;
+}
