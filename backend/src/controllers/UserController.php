@@ -257,5 +257,83 @@ class UserController extends Controller {
             ], 500);
         }
     }
+
+    /**
+     * form submission for updating profile 
+     */
+    public function updateProfileForm() {
+        try {
+            if (!isset($_SESSION['user_id'])) {
+                Response::redirect('/login.html');
+            }
+
+            $userId = $_SESSION['user_id'];
+
+            // Read form data
+            $name = isset($_POST['name']) ? trim($_POST['name']) : '';
+            $address = isset($_POST['address']) ? trim($_POST['address']) : '';
+
+            // Validate input
+            $errors = Validator::validate([
+                'name' => $name,
+                'address' => $address
+            ], [
+                'name' => ['required'],
+                'address' => ['required']
+            ]);
+
+            if (!empty($errors)) {
+                $message = 'Validasi gagal';
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+                Response::redirect($base . '/profile.html?profile=error&message=' . urlencode($message));
+            }
+
+            // Sanitize input
+            $name = InputSanitizer::sanitizeText($name);
+            $address = InputSanitizer::sanitizeText($address);
+
+            // Update user
+            $updated = $this->userModel->update($userId, [
+                'name' => $name,
+                'address' => $address
+            ]);
+
+            if (!$updated) {
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+                Response::redirect($base . '/profile.html?profile=error&message=' . urlencode('Gagal memperbarui profil'));
+            }
+
+            // Update session display name
+            $_SESSION['name'] = $name;
+
+            // Redirect back with success flag to frontend
+            $frontendUrls = Config::getInstance()->get('frontend_urls');
+            if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $frontendUrls = [$fallback];
+            }
+            $base = rtrim($frontendUrls[0], '/');
+            Response::redirect($base . '/profile.html?profile=success');
+
+        } catch (Exception $e) {
+            $frontendUrls = Config::getInstance()->get('frontend_urls');
+            if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $frontendUrls = [$fallback];
+            }
+            $base = rtrim($frontendUrls[0], '/');
+            Response::redirect($base . '/profile.html?profile=error&message=' . urlencode('Terjadi kesalahan'));
+        }
+    }
 }
 ?>

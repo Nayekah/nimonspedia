@@ -213,6 +213,201 @@ class OrderController extends Controller {
             ], 400);
         }
     }
+
+    /**
+     * form submission for checkout 
+     */
+    public function checkoutForm() {
+        try {
+            if (!isset($_SESSION['user_id'])) {
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+                Response::redirect($base . '/login.html');
+            }
+
+            $userId = $_SESSION['user_id'];
+
+            // Read form data
+            $shippingName = isset($_POST['shipping_name']) ? trim($_POST['shipping_name']) : '';
+            $shippingAddressRaw = isset($_POST['shipping_address']) ? trim($_POST['shipping_address']) : '';
+
+            // Validate
+            $errors = [];
+            if ($shippingName === '') {
+                $errors['shipping_name'] = 'Nama penerima harus diisi';
+            }
+            if ($shippingAddressRaw === '') {
+                $errors['shipping_address'] = 'Alamat pengiriman harus diisi';
+            }
+
+            if (!empty($errors)) {
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+                Response::redirect($base . '/checkout.html?error=' . urlencode('Validasi gagal'));
+            }
+
+            $shippingAddress = $shippingName . "\n" . $shippingAddressRaw;
+
+            $db = Database::getConnection();
+            $db->beginTransaction();
+
+            try {
+                // Get cart items grouped by store
+                $query = "
+                    SELECT 
+                        ci.cart_item_id,
+                        ci.quantity,
+                        p.product_id,
+                        p.product_name,
+                        p.price,
+                        p.stock,
+                        p.deleted_at,
+                        s.store_id,
+                        s.store_name,
+                        (ci.quantity * p.price) as subtotal
+                    FROM cart_items ci
+                    JOIN products p ON ci.product_id = p.product_id
+                    JOIN stores s ON p.store_id = s.store_id
+                    WHERE ci.buyer_id = ?
+                    ORDER BY s.store_id
+                ";
+
+                $stmt = $db->prepare($query);
+                $stmt->execute([$userId]);
+                $cartItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                if (empty($cartItems)) {
+                    throw new Exception('Keranjang belanja kosong');
+                }
+
+                // Group items by store
+                $storeOrders = [];
+                $grandTotal = 0;
+
+                foreach ($cartItems as $item) {
+                    if ($item['deleted_at'] !== null) {
+                        throw new Exception("Produk '{$item['product_name']}' sudah tidak tersedia");
+                    }
+                    if ($item['quantity'] > $item['stock']) {
+                        throw new Exception("Stok produk '{$item['product_name']}' tidak mencukupi (tersedia: {$item['stock']})");
+                    }
+
+                    $storeId = $item['store_id'];
+                    if (!isset($storeOrders[$storeId])) {
+                        $storeOrders[$storeId] = [
+                            'store_id' => $storeId,
+                            'store_name' => $item['store_name'],
+                            'items' => [],
+                            'total' => 0
+                        ];
+                    }
+                    $storeOrders[$storeId]['items'][] = $item;
+                    $storeOrders[$storeId]['total'] += $item['subtotal'];
+                    $grandTotal += $item['subtotal'];
+                }
+
+                // Get buyer balance
+                $stmt = $db->prepare("SELECT balance FROM users WHERE user_id = ?");
+                $stmt->execute([$userId]);
+                $buyer = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                if (!$buyer) {
+                    throw new Exception('User tidak ditemukan');
+                }
+
+                if ($buyer['balance'] < $grandTotal) {
+                    throw new Exception('Saldo tidak mencukupi untuk melakukan checkout');
+                }
+
+                // Deduct buyer balance (hold)
+                $stmt = $db->prepare("
+                    UPDATE users 
+                    SET balance = balance - ?, updated_at = CURRENT_TIMESTAMP 
+                    WHERE user_id = ?
+                ");
+                $stmt->execute([$grandTotal, $userId]);
+
+                $createdOrders = [];
+                foreach ($storeOrders as $storeOrder) {
+                    // Create order
+                    $stmt = $db->prepare("
+                        INSERT INTO orders (buyer_id, store_id, total_price, shipping_address, status, created_at)
+                        VALUES (?, ?, ?, ?, 'waiting_approval', CURRENT_TIMESTAMP)
+                        RETURNING order_id
+                    ");
+                    $stmt->execute([
+                        $userId,
+                        $storeOrder['store_id'],
+                        $storeOrder['total'],
+                        $shippingAddress
+                    ]);
+                    $result = $stmt->fetch(PDO::FETCH_ASSOC);
+                    $orderId = $result['order_id'];
+
+                    foreach ($storeOrder['items'] as $item) {
+                        // Insert order item
+                        $stmt = $db->prepare("
+                            INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
+                            VALUES (?, ?, ?, ?, ?)
+                        ");
+                        $stmt->execute([
+                            $orderId,
+                            $item['product_id'],
+                            $item['quantity'],
+                            $item['price'],
+                            $item['subtotal']
+                        ]);
+
+                        // Reduce product stock
+                        $stmt = $db->prepare("
+                            UPDATE products 
+                            SET stock = stock - ?, updated_at = CURRENT_TIMESTAMP 
+                            WHERE product_id = ?
+                        ");
+                        $stmt->execute([$item['quantity'], $item['product_id']]);
+                    }
+
+                    $createdOrders[] = $orderId;
+                }
+
+                // Clear cart
+                $stmt = $db->prepare("DELETE FROM cart_items WHERE buyer_id = ?");
+                $stmt->execute([$userId]);
+
+                $db->commit();
+
+                // Redirect to order history (frontend)
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+                Response::redirect($base . '/order-history.html?checkout=success');
+
+            } catch (Exception $e) {
+                $db->rollBack();
+                throw $e;
+            }
+
+        } catch (Exception $e) {
+            $frontendUrls = Config::getInstance()->get('frontend_urls');
+            if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $frontendUrls = [$fallback];
+            }
+            $base = rtrim($frontendUrls[0], '/');
+            Response::redirect($base . '/checkout.html?error=' . urlencode($e->getMessage()));
+        }
+    }
     
     /**
      * Get all orders for buyer

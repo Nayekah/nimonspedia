@@ -12,6 +12,19 @@ class Response {
         exit;
     }
 
+    /**
+     * Redirect to a URL (non-AJAX)
+     */
+    public static function redirect($url, $statusCode = 302) {
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+
+        http_response_code($statusCode);
+        header('Location: ' . $url);
+        exit;
+    }
+
     public static function success($message, $data = [], $statusCode = 200) {
         self::json([
             'success' => true,

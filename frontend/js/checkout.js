@@ -262,57 +262,19 @@
 
   // Process checkout
   async function processCheckout() {
-    let checkoutSuccess = false;
-    
-    try {
-      // Show loading
-      const btnText = elements.confirmCheckout.querySelector('.btn-text');
-      const btnLoading = elements.confirmCheckout.querySelector('.btn-loading');
-      btnText.classList.add('hidden');
-      btnLoading.classList.remove('hidden');
-      elements.confirmCheckout.disabled = true;
+    // Show loading
+    const btnText = elements.confirmCheckout.querySelector('.btn-text');
+    const btnLoading = elements.confirmCheckout.querySelector('.btn-loading');
+    btnText.classList.add('hidden');
+    btnLoading.classList.remove('hidden');
+    elements.confirmCheckout.disabled = true;
 
-      const response = await AjaxUtils.post(`${API_BASE_URL}/checkout`, {
-        shipping_name: shippingInfo.name,
-        shipping_address: shippingInfo.address
-      }, {
-        credentials: true
-      });
+    // Populate hidden form and submit
+    const form = document.getElementById('checkoutForm');
+    document.getElementById('shipping_name_input').value = shippingInfo.name;
+    document.getElementById('shipping_address_input').value = shippingInfo.address;
 
-      if (response.data && response.data.success) {
-        checkoutSuccess = true;
-        // Show success message
-        showToast('Checkout berhasil! Mengarahkan ke halaman riwayat pesanan...');
-        
-        // Redirect after 2 seconds
-        setTimeout(() => {
-          window.location.href = '/order-history.html?checkout=success';
-        }, 2000);
-      } else {
-        showToast(response.data?.message || 'Checkout gagal', 'error');
-        closeConfirmModal();
-        
-        // Reload data if stock/product issues
-        if (response.data?.message?.includes('stok') || response.data?.message?.includes('dihapus')) {
-          setTimeout(() => {
-            window.location.reload();
-          }, 2000);
-        }
-      }
-    } catch (error) {
-      console.error('Error checkout:', error);
-      showToast(error.message || 'Checkout gagal', 'error');
-      closeConfirmModal();
-    } finally {
-      if (!checkoutSuccess) {
-        const btnText = elements.confirmCheckout.querySelector('.btn-text');
-        const btnLoading = elements.confirmCheckout.querySelector('.btn-loading');
-        btnText.classList.remove('hidden');
-        btnLoading.classList.add('hidden');
-        elements.confirmCheckout.disabled = false;
-      }
-    
-    }
+    form.submit();
   }
 
   // Setup event listeners
@@ -393,6 +355,20 @@
 
       // Setup event listeners
       setupEventListeners();
+
+      // Ensure hidden form posts to backend origin
+      const checkoutForm = document.getElementById('checkoutForm');
+      if (checkoutForm) {
+        checkoutForm.action = backendBaseUrl + '/checkout';
+      }
+
+      // Show error from server (if redirected back)
+      const params = new URLSearchParams(window.location.search);
+      const err = params.get('error');
+      if (err) {
+        showToast(decodeURIComponent(err), 'error');
+        history.replaceState({}, document.title, window.location.pathname);
+      }
 
     } catch (error) {
       console.error('Error initializing checkout:', error);
