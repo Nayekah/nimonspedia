@@ -205,5 +205,4 @@ class UserController extends Controller {
         }
     }
 }
-}
 ?>
