@@ -12,26 +12,24 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-bottom: 2rem;
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    background: white;
-    padding: 0.75rem 1rem;
-    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    font-size: 0.875rem;
+    color: #6d7588;
+    flex-wrap: wrap;
 }
 
 .breadcrumb a {
-    color: var(--primary-color);
+    color: #03AC0E;
     text-decoration: none;
     transition: color 0.2s;
 }
 
 .breadcrumb a:hover {
-    text-decoration: underline;
+    color: #028a0b;
 }
 
 .breadcrumb .separator {
-    color: var(--border-color);
+    color: #bfc9d9;
 }
 
 /* ────────────────────────────────────────

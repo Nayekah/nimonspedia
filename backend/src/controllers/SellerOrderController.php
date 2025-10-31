@@ -26,8 +26,6 @@ class SellerOrderController extends Controller {
         $store = $this->resolveStore();
         if (!$store) return;
 
-        $this->orderModel->completeDueDeliveries($store['store_id']);
-
         $filters = [
             'status' => $_GET['status'] ?? 'all',
             'search' => $_GET['search'] ?? '',
@@ -41,8 +39,6 @@ class SellerOrderController extends Controller {
     public function show($orderId) {
         $store = $this->resolveStore();
         if (!$store) return;
-
-        $this->orderModel->completeDueDeliveries($store['store_id']);
 
         $order = $this->orderModel->getOrderDetails($store['store_id'], (int)$orderId);
         if (!$order) {

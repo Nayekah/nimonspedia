@@ -140,7 +140,7 @@
     elements.breadcrumbStore.textContent = currentStore.store_name;
     
     if (currentStore.store_logo_path) {
-      elements.storeLogo.src = currentStore.store_logo_path;
+      elements.storeLogo.src = backendBaseUrl + currentStore.store_logo_path;
       elements.storeLogo.alt = `Logo ${currentStore.store_name}`;
     } else {
       elements.storeLogo.src = '/public/images/default-store.png';

@@ -100,21 +100,6 @@ CREATE INDEX idx_cart_buyer_id ON cart_items(buyer_id);
 CREATE INDEX idx_cart_product_id ON cart_items(product_id);
 CREATE UNIQUE INDEX idx_cart_buyer_product ON cart_items(buyer_id, product_id);
 
-
-INSERT INTO users (email, password, role, name, address, balance)
-VALUES
-('seller@example.com', 'password123', 'SELLER', 'Test Seller', '123 Test Street', 1000);
-
-INSERT INTO stores (user_id, store_name, store_description, store_logo_path, balance)
-VALUES
-(1, 'Subaru Store', 'A store selling Subaru cars', '/public/images/subaru.jpg', 500);
-
-INSERT INTO products (store_id, product_name, description, price, stock, main_image_path)
-VALUES
-(1, 'Subaru Forester', 'Reliable SUV for family trips', 30000, 10, '/public/images/subaru.jpg'),
-(1, 'Subaru Impreza', 'Compact sedan with sporty handling', 25000, 15, '/public/images/subaru.jpg'),
-(1, 'Subaru Outback', 'Versatile wagon for adventures', 35000, 8, '/public/images/subaru.jpg');
-
 INSERT INTO categories (name) VALUES
 ('Elektronik'),
 ('Fashion Pria'),
@@ -126,11 +111,3 @@ INSERT INTO categories (name) VALUES
 ('Olahraga'),
 ('Bayi dan Anak'),
 ('Makanan dan Minuman');
-
-INSERT INTO category_items (category_id, product_id) VALUES
-(7, 1), 
-(8, 1), 
-(7, 2), 
-(8, 2), 
-(7, 3), 
-(8, 3); 

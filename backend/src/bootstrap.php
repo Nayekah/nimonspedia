@@ -6,6 +6,8 @@ use Dotenv\Dotenv;
 $dotenv = Dotenv::createImmutable(__DIR__);
 $dotenv->load();
 
+date_default_timezone_set('Asia/Jakarta');
+
 spl_autoload_register(function ($class) {
     $paths = [
         __DIR__ . '/config/',

@@ -5,6 +5,31 @@
     min-height: calc(100vh - 80px);
 }
 
+/* Breadcrumb */
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.875rem;
+    color: #6d7588;
+    flex-wrap: wrap;
+}
+
+.breadcrumb a {
+    color: #03AC0E;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.breadcrumb a:hover {
+    color: #028a0b;
+}
+
+.breadcrumb .separator {
+    color: #bfc9d9;
+}
+
 /* Filter Controls */
 .filter-controls {
     display: flex;
@@ -324,17 +349,21 @@
 
 .btn-confirm {
     padding: 0.75rem 1.5rem;
-    background: var(--color-primary);
+    background: #10b981;
     color: white;
     border: none;
     border-radius: 6px;
-    font-weight: 600;
+    font-weight: 700;
+    font-size: 15px;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
 }
 
 .btn-confirm:hover {
-    background: var(--color-primary-dark);
+    background: #059669;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    transform: translateY(-1px);
 }
 
 /* Modal */
@@ -717,6 +746,75 @@
 /* Display utility classes */
 .display-none {
     display: none !important;
+}
+
+/* Confirmation Modal Styles */
+.modal-confirm {
+    max-width: 480px;
+}
+
+.confirm-message {
+    text-align: center;
+    padding: 20px 10px;
+}
+
+.confirm-icon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.confirm-icon svg {
+    color: #10b981;
+    width: 64px;
+    height: 64px;
+}
+
+.confirm-message p {
+    font-size: 16px;
+    color: #374151;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.confirm-actions {
+    display: flex;
+    gap: 12px;
+    padding: 0 20px 20px;
+    justify-content: center;
+}
+
+.confirm-actions button {
+    flex: 1;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-cancel {
+    background-color: #f3f4f6;
+    color: #374151;
+}
+
+.btn-cancel:hover {
+    background-color: #e5e7eb;
+}
+
+.btn-confirm-action {
+    background-color: #10b981;
+    color: white;
+}
+
+.btn-confirm-action:hover {
+    background-color: #059669;
+}
+
+.btn-confirm-action:active {
+    transform: scale(0.98);
 }
 
 .display-inline-block {

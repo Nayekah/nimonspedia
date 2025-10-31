@@ -20,6 +20,11 @@
     orderModal: document.getElementById('orderModal'),
     orderDetails: document.getElementById('orderDetails'),
     
+    // Confirmation Modal
+    confirmModal: document.getElementById('confirmModal'),
+    confirmOk: document.getElementById('confirmOk'),
+    confirmCancel: document.getElementById('confirmCancel'),
+    
     // Toast
     toast: document.getElementById('toast'),
     toastMessage: document.getElementById('toastMessage')
@@ -376,9 +381,52 @@
     elements.orderDetails.innerHTML = detailHTML;
   }
 
+  // Show confirmation modal
+  function showConfirmModal(orderId) {
+    return new Promise((resolve) => {
+      // Show modal
+      elements.confirmModal.classList.remove('hidden');
+
+      // Setup handlers
+      const handleConfirm = () => {
+        cleanup();
+        resolve(true);
+      };
+
+      const handleCancel = () => {
+        cleanup();
+        resolve(false);
+      };
+
+      const cleanup = () => {
+        elements.confirmOk.removeEventListener('click', handleConfirm);
+        elements.confirmCancel.removeEventListener('click', handleCancel);
+        elements.confirmModal.classList.add('hidden');
+      };
+
+      // Add event listeners
+      elements.confirmOk.addEventListener('click', handleConfirm);
+      elements.confirmCancel.addEventListener('click', handleCancel);
+      
+      // Close on overlay click
+      const overlay = elements.confirmModal.querySelector('.modal-overlay');
+      const closeBtn = elements.confirmModal.querySelector('.modal-close');
+      
+      const handleOverlayClick = () => {
+        cleanup();
+        resolve(false);
+      };
+      
+      overlay.addEventListener('click', handleOverlayClick, { once: true });
+      closeBtn.addEventListener('click', handleOverlayClick, { once: true });
+    });
+  }
+
   // Confirm order receipt
   window.confirmOrderReceipt = async function(orderId) {
-    if (!confirm('Apakah Anda yakin barang sudah diterima?')) {
+    const confirmed = await showConfirmModal(orderId);
+    
+    if (!confirmed) {
       return;
     }
 

@@ -262,6 +262,8 @@
 
   // Process checkout
   async function processCheckout() {
+    let checkoutSuccess = false;
+    
     try {
       // Show loading
       const btnText = elements.confirmCheckout.querySelector('.btn-text');
@@ -278,6 +280,7 @@
       });
 
       if (response.data && response.data.success) {
+        checkoutSuccess = true;
         // Show success message
         showToast('Checkout berhasil! Mengarahkan ke halaman riwayat pesanan...');
         
@@ -301,12 +304,14 @@
       showToast(error.message || 'Checkout gagal', 'error');
       closeConfirmModal();
     } finally {
-      // Reset button
-      const btnText = elements.confirmCheckout.querySelector('.btn-text');
-      const btnLoading = elements.confirmCheckout.querySelector('.btn-loading');
-      btnText.classList.remove('hidden');
-      btnLoading.classList.add('hidden');
-      elements.confirmCheckout.disabled = false;
+      if (!checkoutSuccess) {
+        const btnText = elements.confirmCheckout.querySelector('.btn-text');
+        const btnLoading = elements.confirmCheckout.querySelector('.btn-loading');
+        btnText.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+        elements.confirmCheckout.disabled = false;
+      }
+    
     }
   }
 

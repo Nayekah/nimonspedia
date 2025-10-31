@@ -262,6 +262,9 @@
     margin-top: 0.25rem;
     text-decoration: none;
     transition: color 0.2s ease;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .product-card .store:hover {

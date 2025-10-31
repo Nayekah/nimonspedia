@@ -238,9 +238,19 @@
     font-weight: 600;
     cursor: pointer;
     text-decoration: none;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     transition: all 0.3s;
     text-align: center;
+    line-height: 1;
+}
+
+.header-actions .btn-primary,
+.header-actions .btn-secondary {
+    padding: 0.5rem 1.25rem;
+    font-size: 0.9rem;
+    min-width: auto;
 }
 
 .btn-primary {
