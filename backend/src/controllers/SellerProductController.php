@@ -155,8 +155,8 @@ class SellerProductController extends Controller {
         try {
             $db->beginTransaction();
             $imagePath = null;
-            $destination = null;
 
+            // Process image upload dengan resize dan compress
             $config = Config::getInstance();
             $baseDirConfig = $config->get('upload_path');
             $baseDir = $baseDirConfig ? $baseDirConfig : dirname(__DIR__, 2) . '/public/uploads/';
@@ -167,15 +167,41 @@ class SellerProductController extends Controller {
                     throw new Exception('Gagal membuat direktori upload.');
                 }
             }
-            $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-            $filename = uniqid('prod_') . '_' . time() . '.' . $extension;
-            $destination = $uploadPath . $filename;
 
-            if (move_uploaded_file($file['tmp_name'], $destination)) {
-                $imagePath = '/uploads/' . $folder . '/' . $filename;
-            } else {
-                throw new Exception('Gagal memindahkan file yang diupload. Cek izin folder.');
+            // Validasi bahwa file benar-benar image
+            if (!ImageProcessor::isValidImage($file)) {
+                throw new Exception('File yang diupload bukan image yang valid.');
             }
+
+            // Generate nama file yang unik dan aman
+            $uniqueFilename = ImageProcessor::generateUniqueFilename($file['name'], 'prod');
+            $tempDestination = $uploadPath . 'temp_' . $uniqueFilename;
+            $finalDestination = $uploadPath . $uniqueFilename;
+
+            // Upload file ke temporary location
+            if (!move_uploaded_file($file['tmp_name'], $tempDestination)) {
+                throw new Exception('Gagal memindahkan file yang diupload.');
+            }
+
+            // Resize dan compress image (max 1200px untuk product images)
+            $processed = ImageProcessor::resizeAndCompress(
+                $tempDestination,
+                $finalDestination,
+                1200,  // Max width untuk product image
+                1200,  // Max height untuk product image
+                85     // Quality
+            );
+
+            // Hapus temporary file
+            if (file_exists($tempDestination)) {
+                @unlink($tempDestination);
+            }
+
+            if (!$processed) {
+                throw new Exception('Gagal memproses image. Pastikan file adalah gambar yang valid.');
+            }
+
+            $imagePath = '/uploads/' . $folder . '/' . $uniqueFilename;
 
             $productData = [
                 'store_id' => $storeId,
@@ -196,10 +222,21 @@ class SellerProductController extends Controller {
 
         } catch (Exception $e) {
             $db->rollBack();
-            if ($destination && file_exists($destination)) {
-                unlink($destination);
+            // Cleanup uploaded files on error
+            if (isset($finalDestination) && file_exists($finalDestination)) {
+                @unlink($finalDestination);
             }
-            Response::error($e->getMessage(), 500);
+            if (isset($tempDestination) && file_exists($tempDestination)) {
+                @unlink($tempDestination);
+            }
+
+            // Return user-friendly error message
+            $errorMsg = $e->getMessage();
+            if (strpos($errorMsg, 'upload') !== false || strpos($errorMsg, 'image') !== false) {
+                Response::error($errorMsg, 422);
+            } else {
+                Response::error('Terjadi kesalahan saat menyimpan produk. Silakan coba lagi.', 500);
+            }
         }
     }
 
@@ -306,6 +343,11 @@ class SellerProductController extends Controller {
             $db->beginTransaction();
 
             if ($file && $file['error'] === UPLOAD_ERR_OK) {
+                // Validasi bahwa file benar-benar image
+                if (!ImageProcessor::isValidImage($file)) {
+                    throw new Exception('File yang diupload bukan image yang valid.');
+                }
+
                 $config = Config::getInstance();
                 $baseDirConfig = $config->get('upload_path');
                 $baseDir = $baseDirConfig ? $baseDirConfig : dirname(__DIR__, 2) . '/public/uploads/';
@@ -314,14 +356,36 @@ class SellerProductController extends Controller {
                 if (!file_exists($uploadPath)) {
                     mkdir($uploadPath, 0755, true);
                 }
-                $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-                $filename = uniqid('prod_') . '_' . time() . '.' . $extension;
-                $newFileDestination = $uploadPath . $filename;
-                if (move_uploaded_file($file['tmp_name'], $newFileDestination)) {
-                    $newImagePath = '/uploads/' . $folder . '/' . $filename; 
-                } else {
+
+                // Generate nama file yang unik dan aman
+                $uniqueFilename = ImageProcessor::generateUniqueFilename($file['name'], 'prod');
+                $tempDestination = $uploadPath . 'temp_' . $uniqueFilename;
+                $newFileDestination = $uploadPath . $uniqueFilename;
+
+                // Upload file ke temporary location
+                if (!move_uploaded_file($file['tmp_name'], $tempDestination)) {
                     throw new Exception('Gagal memindahkan file yang diupload.');
                 }
+
+                // Resize dan compress image
+                $processed = ImageProcessor::resizeAndCompress(
+                    $tempDestination,
+                    $newFileDestination,
+                    1200,  // Max width untuk product image
+                    1200,  // Max height untuk product image
+                    85     // Quality
+                );
+
+                // Hapus temporary file
+                if (file_exists($tempDestination)) {
+                    @unlink($tempDestination);
+                }
+
+                if (!$processed) {
+                    throw new Exception('Gagal memproses image. Pastikan file adalah gambar yang valid.');
+                }
+
+                $newImagePath = '/uploads/' . $folder . '/' . $uniqueFilename;
             }
             $productData = [
                 'product_name' => InputSanitizer::sanitizeText($data['product_name']),
@@ -351,10 +415,21 @@ class SellerProductController extends Controller {
 
         } catch (Exception $e) {
             $db->rollBack();
-            if ($newFileDestination && file_exists($newFileDestination)) {
+            // Cleanup uploaded files on error
+            if (isset($newFileDestination) && file_exists($newFileDestination)) {
                 @unlink($newFileDestination);
             }
-            Response::error($e->getMessage(), 500);
+            if (isset($tempDestination) && file_exists($tempDestination)) {
+                @unlink($tempDestination);
+            }
+
+            // Return user-friendly error message
+            $errorMsg = $e->getMessage();
+            if (strpos($errorMsg, 'upload') !== false || strpos($errorMsg, 'image') !== false) {
+                Response::error($errorMsg, 422);
+            } else {
+                Response::error('Terjadi kesalahan saat mengupdate produk. Silakan coba lagi.', 500);
+            }
         }
     }
 }

@@ -414,32 +414,6 @@
       setTimeout(() => toast.remove(), 300);
     }, 3000);
   }
-  
-  // Add CSS animations
-  const style = document.createElement('style');
-  style.textContent = `
-    @keyframes slideIn {
-      from {
-        transform: translateY(100px);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
-    }
-    @keyframes slideOut {
-      from {
-        transform: translateY(0);
-        opacity: 1;
-      }
-      to {
-        transform: translateY(100px);
-        opacity: 0;
-      }
-    }
-  `;
-  document.head.appendChild(style);
 
   // ────────────────────────────────────────────────────────────────
   // Initialization

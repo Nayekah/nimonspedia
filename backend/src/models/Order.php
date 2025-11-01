@@ -314,9 +314,10 @@ class Order {
     }
 
     public function getPerformanceSummary($storeId, $filters = []) {
-        $statuses = $filters['statuses'] ?? ['approved', 'on_delivery', 'received'];
+        $statuses = $filters['statuses'] ?? ['received'];
         $dateFrom = $filters['date_from'] ?? null;
         $dateTo = $filters['date_to'] ?? null;
+        $useDateType = $filters['date_type'] ?? 'received';
 
         $params = [
             ':storeId' => $storeId
@@ -333,15 +334,21 @@ class Order {
             $statusCondition .= ' AND o.status IN (' . implode(', ', $statusPlaceholders) . ')';
         }
 
+        // Use received_at for date filtering when status is 'received'
+        $dateColumn = (in_array('received', $statuses) && $useDateType === 'received') ? 'o.received_at' : 'o.created_at';
+
         if ($dateFrom) {
             $params[':dateFrom'] = $dateFrom;
-            $statusCondition .= ' AND o.created_at >= :dateFrom';
+            $statusCondition .= " AND {$dateColumn} >= :dateFrom";
         }
 
         if ($dateTo) {
             $params[':dateTo'] = $dateTo;
-            $statusCondition .= ' AND o.created_at <= :dateTo';
+            $statusCondition .= " AND {$dateColumn} <= :dateTo";
         }
+
+        // Use received_at for last order date when filtering by received status
+        $lastOrderColumn = (in_array('received', $statuses) && $useDateType === 'received') ? 'o.received_at' : 'o.created_at';
 
         $sql = "
             SELECT
@@ -353,7 +360,7 @@ class Order {
                 COALESCE(COUNT(DISTINCT o.order_id), 0) AS total_orders,
                 COALESCE(SUM(oi.quantity), 0) AS total_quantity,
                 COALESCE(SUM(oi.subtotal), 0) AS total_revenue,
-                MAX(o.created_at) AS last_order_at
+                MAX({$lastOrderColumn}) AS last_order_at
             FROM products p
             LEFT JOIN order_items oi ON oi.product_id = p.product_id
             LEFT JOIN orders o ON oi.order_id = o.order_id AND o.store_id = p.store_id

@@ -4,6 +4,8 @@ let totalSteps = 3;
 let quillEditor = null;
 let selectedRole = 'BUYER';
 let emailValidationRequestId = 0;
+let registerToastTimer = null;
+let registerToastElements = null;
 
 const formData = {
     email: '',
@@ -415,8 +417,8 @@ function setupStoreValidation() {
         if (storeName.length < 3) {
             showFieldError(storeNameInput, errorDiv, successDiv, 'Nama toko minimal 3 karakter');
             validationState.store_name = false;
-        } else if (storeName.length > 200) {
-            showFieldError(storeNameInput, errorDiv, successDiv, 'Nama toko maksimal 200 karakter');
+        } else if (storeName.length > 100) {
+            showFieldError(storeNameInput, errorDiv, successDiv, 'Nama toko maksimal 100 karakter');
             validationState.store_name = false;
         } else {
             showFieldSuccess(storeNameInput, errorDiv, successDiv, '');
@@ -798,10 +800,10 @@ function setupFormSubmit() {
             }
 
             if (formData.role === 'SELLER') {
-                if (formData.store_name && formData.store_name.length > 200) {
+                if (formData.store_name && formData.store_name.length > 100) {
                     const nameError = document.getElementById('store-name-error');
                     if (nameError) {
-                        nameError.textContent = 'Nama toko maksimal 200 karakter';
+                        nameError.textContent = 'Nama toko maksimal 100 karakter';
                         nameError.classList.add('show');
                     }
                     validationState.store_name = false;
@@ -938,15 +940,7 @@ function setLoading(button, isLoading) {
 }
 
 function showGlobalError(message) {
-    // Create a temporary error notification
-    const errorNotif = document.createElement('div');
-    errorNotif.className = 'error-notification';
-    errorNotif.textContent = message;
-    document.body.appendChild(errorNotif);
-
-    setTimeout(() => {
-        errorNotif.remove();
-    }, 5000);
+    displayToast(message, 'error');
 }
 
 function getErrorMessage(error, fallbackMessage) {
@@ -966,4 +960,38 @@ function getErrorMessage(error, fallbackMessage) {
         return error.message;
     }
     return fallbackMessage;
+}
+
+function displayToast(message, type = 'error') {
+    if (window.AppToast && typeof window.AppToast.show === 'function') {
+        window.AppToast.show(message, type);
+        return;
+    }
+
+    if (!registerToastElements) {
+        const container = document.createElement('div');
+        container.className = 'app-toast';
+        container.setAttribute('role', 'alert');
+
+        const messageEl = document.createElement('span');
+        messageEl.className = 'app-toast__message';
+        container.appendChild(messageEl);
+
+        document.body.appendChild(container);
+        registerToastElements = { container, messageEl };
+    }
+
+    const { container, messageEl } = registerToastElements;
+    container.classList.remove('app-toast--error', 'app-toast--success');
+    container.classList.add(type === 'success' ? 'app-toast--success' : 'app-toast--error');
+    messageEl.textContent = message;
+    container.classList.add('app-toast--visible');
+
+    if (registerToastTimer) {
+        clearTimeout(registerToastTimer);
+    }
+    registerToastTimer = setTimeout(() => {
+        container.classList.remove('app-toast--visible');
+        registerToastTimer = null;
+    }, 3500);
 }

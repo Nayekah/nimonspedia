@@ -48,6 +48,7 @@
         elements.loading = document.getElementById('dashboardLoading');
         elements.content = document.getElementById('dashboardContent');
         elements.logout = document.getElementById('logoutButton');
+        elements.mobileLogout = document.getElementById('mobileLogoutButton');
         elements.navBalance = document.getElementById('storeBalance');
         elements.storeName = document.getElementById('storeName');
         elements.storeDescription = document.getElementById('storeDescription');
@@ -81,6 +82,12 @@
     function bindEvents() {
         if (elements.logout) {
             elements.logout.addEventListener('click', function() {
+                logout();
+            });
+        }
+
+        if (elements.mobileLogout) {
+            elements.mobileLogout.addEventListener('click', function() {
                 logout();
             });
         }
@@ -512,8 +519,8 @@
             return;
         }
 
-        if (storeNameValue.length > 200) {
-            showToast('Nama toko maksimal 200 karakter.', 'error');
+        if (storeNameValue.length > 100) {
+            showToast('Nama toko maksimal 100 karakter.', 'error');
             return;
         }
 
@@ -665,6 +672,11 @@
     }
 
     function showToast(message, type) {
+        if (window.AppToast && typeof window.AppToast.show === 'function') {
+            window.AppToast.show(message, type === 'error' ? 'error' : 'success');
+            return;
+        }
+
         if (!elements.toast) {
             return;
         }

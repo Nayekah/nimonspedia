@@ -2,13 +2,16 @@
     'use strict';
     
     const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+    const PER_PAGE_OPTIONS = [4, 8, 12, 20];
+    const DEFAULT_PER_PAGE = PER_PAGE_OPTIONS[1];
     const elements = {};
     const state = {
         currentStatus: 'all',
         searchTerm: '',
         currentPage: 1,
-        perPage: 10,
+        perPage: DEFAULT_PER_PAGE,
         totalPages: 1,
+        totalItems: 0,
         isLoading: false,
         activeModal: null,
         activeOrderId: null,
@@ -33,6 +36,11 @@
         elements.tableBody = document.getElementById('orderTableBody');
         elements.emptyState = document.getElementById('orderEmptyState');
         elements.pagination = document.getElementById('orderPagination');
+        elements.paginationInfo = document.getElementById('orderPaginationInfo');
+        elements.pageStatus = document.getElementById('orderPageStatus');
+        elements.prevPageButton = document.getElementById('orderPrevPageButton');
+        elements.nextPageButton = document.getElementById('orderNextPageButton');
+        elements.perPageSelect = document.getElementById('orderPerPageSelect');
         elements.alert = document.getElementById('orderAlert');
         elements.toast = document.getElementById('toastNotification');
         elements.toastMessage = document.getElementById('toastMessage');
@@ -54,7 +62,12 @@
 
     function bindEvents() {
         elements.logoutButton.addEventListener('click', () => logout());
-        
+
+        const mobileLogout = document.getElementById('mobileLogoutButton');
+        if (mobileLogout) {
+            mobileLogout.addEventListener('click', () => logout());
+        }
+
         // Filter Tab
         elements.statusTabs.addEventListener('click', e => {
             if (e.target.classList.contains('order-tab-btn')) {
@@ -99,10 +112,44 @@
         elements.confirmApproveButton.addEventListener('click', handleConfirmApprove);
         elements.confirmRejectButton.addEventListener('click', handleConfirmReject);
         elements.confirmShipButton.addEventListener('click', handleConfirmShip);
+
+        if (elements.perPageSelect) {
+            elements.perPageSelect.addEventListener('change', function(event) {
+                const selectedValue = sanitizePerPage(event.target.value);
+                if (selectedValue === state.perPage) {
+                    return;
+                }
+                state.perPage = selectedValue;
+                state.currentPage = 1;
+                syncPerPageSelect();
+                fetchOrders();
+            });
+        }
+
+        if (elements.prevPageButton) {
+            elements.prevPageButton.addEventListener('click', function() {
+                if (elements.prevPageButton.disabled || state.currentPage <= 1) {
+                    return;
+                }
+                state.currentPage -= 1;
+                fetchOrders();
+            });
+        }
+
+        if (elements.nextPageButton) {
+            elements.nextPageButton.addEventListener('click', function() {
+                if (elements.nextPageButton.disabled || state.currentPage >= state.totalPages) {
+                    return;
+                }
+                state.currentPage += 1;
+                fetchOrders();
+            });
+        }
     }
 
     function initializeUser() {
         setLoading(true);
+        syncPerPageSelect();
         checkAuth().then(user => {
             if (!user) {
                 window.location.href = '/login';
@@ -132,6 +179,7 @@
     function fetchOrders() {
         setLoading(true);
         clearAlert();
+        applyPaginationState(true);
 
         const params = new URLSearchParams();
         params.append('status', state.currentStatus);
@@ -143,16 +191,45 @@
 
         AjaxUtils.get(API_BASE_URL + '/seller/orders?' + params.toString(), { credentials: true })
             .then(res => {
-                if (res.data.success) {
-                    state.totalPages = res.data.data.pagination.pages;
-                    renderOrders(res.data.data.orders);
-                    renderPagination(res.data.data.pagination);
+                if (res.data && res.data.success) {
+                    const payload = res.data.data || {};
+                    const pagination = payload.pagination || {};
+
+                    state.totalItems = typeof pagination.total === 'number' ? pagination.total : 0;
+                    state.totalPages = typeof pagination.pages === 'number' ? pagination.pages : 0;
+                    state.perPage = sanitizePerPage(typeof pagination.per_page === 'number' ? pagination.per_page : state.perPage);
+
+                    const requestedPage = state.currentPage;
+                    let normalizedPage = requestedPage;
+
+                    if (state.totalPages > 0 && requestedPage > state.totalPages) {
+                        normalizedPage = state.totalPages;
+                    } else if (state.totalPages === 0 && requestedPage !== 1) {
+                        normalizedPage = 1;
+                    }
+
+                    if (normalizedPage !== requestedPage) {
+                        state.currentPage = normalizedPage;
+                        setLoading(false);
+                        applyPaginationState(false);
+                        syncPerPageSelect();
+                        fetchOrders();
+                        return;
+                    }
+
+                    syncPerPageSelect();
+                    renderOrders(payload.orders || []);
+                    renderPagination(pagination);
                 } else {
-                    showAlert(res.data.message || 'Gagal memuat pesanan', 'error');
+                    showAlert(res.data?.message || 'Gagal memuat pesanan', 'error');
                 }
             })
             .catch(err => showAlert(getErrorMessage(err), 'error'))
-            .finally(() => setLoading(false));
+            .finally(() => {
+                setLoading(false);
+                applyPaginationState(false);
+                syncPerPageSelect();
+            });
     }
 
     function renderOrders(orders) {
@@ -202,36 +279,29 @@
     }
     
     function renderPagination(pagination) {
-        elements.pagination.innerHTML = '';
-        if (pagination.pages <= 1) return;
+        if (!elements.paginationInfo || !elements.prevPageButton || !elements.nextPageButton) {
+            return;
+        }
 
-        // Tombol "Sebelumnya"
-        const prevBtn = document.createElement('button');
-        prevBtn.className = 'page-btn';
-        prevBtn.textContent = '‹';
-        prevBtn.disabled = pagination.page === 1;
-        prevBtn.addEventListener('click', () => {
-            state.currentPage--;
-            fetchOrders();
-        });
-        elements.pagination.appendChild(prevBtn);
+        const totalItems = state.totalItems;
+        const totalPages = state.totalPages > 0 ? state.totalPages : (totalItems > 0 ? 1 : 0);
+        const currentPage = totalPages === 0 ? 1 : Math.min(state.currentPage, totalPages);
 
-        // Teks halaman
-        const pageInfo = document.createElement('span');
-        pageInfo.textContent = `Halaman ${pagination.page} dari ${pagination.pages}`;
-        pageInfo.className = 'page-info';
-        elements.pagination.appendChild(pageInfo);
+        let infoText = '';
+        if (totalItems === 0) {
+            infoText = 'Tidak ada pesanan untuk status ini.';
+        } else {
+            const pageLabel = totalPages === 0 ? 1 : totalPages;
+            infoText = 'Menampilkan halaman ' + currentPage + ' dari ' + pageLabel + ' (' + totalItems + ' pesanan)';
+        }
+        elements.paginationInfo.textContent = infoText;
 
-        // Tombol "Berikutnya"
-        const nextBtn = document.createElement('button');
-        nextBtn.className = 'page-btn';
-        nextBtn.textContent = '›';
-        nextBtn.disabled = pagination.page >= pagination.pages;
-        nextBtn.addEventListener('click', () => {
-            state.currentPage++;
-            fetchOrders();
-        });
-        elements.pagination.appendChild(nextBtn);
+        if (elements.pageStatus) {
+            elements.pageStatus.textContent = totalItems > 0 ? 'Halaman ' + currentPage + ' dari ' + totalPages : '';
+        }
+
+        elements.prevPageButton.disabled = currentPage <= 1 || totalItems === 0;
+        elements.nextPageButton.disabled = totalItems === 0 || (totalPages !== 0 && currentPage >= totalPages);
     }
     
     function handleTableClick(e) {
@@ -262,7 +332,7 @@
 
     function handleConfirmApprove() {
         if (!state.activeOrderId) {
-            showAlert('Order tidak ditemukan. Silakan pilih ulang.', 'error');
+            showToast('Order tidak ditemukan. Silakan pilih ulang.', 'error');
             return;
         }
         console.log('Approving order:', state.activeOrderId);
@@ -274,7 +344,8 @@
             elements.modals.approve
         ).catch(err => {
             console.error('Approve error:', err);
-            handleApiError(err);
+            const errorMsg = err && err.data && err.data.message ? err.data.message : getErrorMessage(err);
+            showToast(errorMsg, 'error');
         });
     }
     
@@ -286,7 +357,7 @@
         }
         clearFieldError('rejectReason');
         if (!state.activeOrderId) {
-            showAlert('Order tidak ditemukan. Silakan pilih ulang.', 'error');
+            showToast('Order tidak ditemukan. Silakan pilih ulang.', 'error');
             return;
         }
         console.log('Rejecting order:', state.activeOrderId, 'Reason:', reason);
@@ -301,10 +372,11 @@
             if (err && err.status === 422) {
                 const message = err.data?.message || 'Alasan penolakan wajib diisi.';
                 showFieldError('rejectReason', message);
-                showAlert(message, 'error');
+                showToast(message, 'error');
                 return;
             }
-            handleApiError(err);
+            const errorMsg = err && err.data && err.data.message ? err.data.message : getErrorMessage(err);
+            showToast(errorMsg, 'error');
         });
     }
     
@@ -316,23 +388,24 @@
         }
         clearFieldError('deliveryTime');
         if (!state.activeOrderId) {
-            showAlert('Order tidak ditemukan. Silakan pilih ulang.', 'error');
+            showToast('Order tidak ditemukan. Silakan pilih ulang.', 'error');
             return;
         }
         callApi(
-            API_BASE_URL + `/seller/orders/${state.activeOrderId}/ship`, 
-            'POST', 
-            { delivery_time: time }, 
+            API_BASE_URL + `/seller/orders/${state.activeOrderId}/ship`,
+            'POST',
+            { delivery_time: time },
             'Pesanan diatur untuk dikirim',
             elements.modals.ship
         ).catch(err => {
             if (err && err.status === 422) {
                 const message = err.data?.message || 'Waktu pengiriman tidak valid.';
                 showFieldError('deliveryTime', message);
-                showAlert(message, 'error');
+                showToast(message, 'error');
                 return;
             }
-            handleApiError(err);
+            const errorMsg = err && err.data && err.data.message ? err.data.message : getErrorMessage(err);
+            showToast(errorMsg, 'error');
         });
     }
     
@@ -484,5 +557,41 @@
             clearTimeout(timeout);
             timeout = setTimeout(() => fn.apply(null, args), delay);
         };
+    }
+
+    function syncPerPageSelect() {
+        if (!elements.perPageSelect) {
+            return;
+        }
+
+        if (PER_PAGE_OPTIONS.indexOf(state.perPage) === -1) {
+            state.perPage = DEFAULT_PER_PAGE;
+        }
+
+        const desiredValue = state.perPage.toString();
+        if (elements.perPageSelect.value !== desiredValue) {
+            elements.perPageSelect.value = desiredValue;
+        }
+    }
+
+    function sanitizePerPage(value) {
+        var numericValue = parseInt(value, 10);
+        if (!Number.isNaN(numericValue) && PER_PAGE_OPTIONS.indexOf(numericValue) !== -1) {
+            return numericValue;
+        }
+        return DEFAULT_PER_PAGE;
+    }
+
+    function applyPaginationState(isLoading) {
+        if (!elements.perPageSelect || !elements.prevPageButton || !elements.nextPageButton) {
+            return;
+        }
+
+        elements.perPageSelect.disabled = isLoading;
+
+        if (isLoading) {
+            elements.prevPageButton.disabled = true;
+            elements.nextPageButton.disabled = true;
+        }
     }
 })();

@@ -34,7 +34,19 @@ class SellerStore {
         $values[] = $storeId;
         $sql = "UPDATE stores SET " . implode(', ', $fields) . ", updated_at = CURRENT_TIMESTAMP WHERE store_id = ?";
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute($values);
+
+        try {
+            return $stmt->execute($values);
+        } catch (PDOException $e) {
+            // Check for unique constraint violation (duplicate store name)
+            $errorInfo = $e->errorInfo;
+            if ($e->getCode() == '23000' || (isset($errorInfo[0]) && $errorInfo[0] == '23505')) {
+                if (strpos($e->getMessage(), 'store_name') !== false || strpos($e->getMessage(), 'stores_store_name_key') !== false) {
+                    throw new Exception('Nama toko sudah digunakan oleh toko lain.');
+                }
+            }
+            throw $e;
+        }
     }
 }
 ?>
