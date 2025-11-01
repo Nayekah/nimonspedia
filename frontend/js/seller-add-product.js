@@ -76,7 +76,11 @@
         
         elements.imageInput.addEventListener('change', handleImagePreview);
         elements.changeImageButton.addEventListener('click', () => elements.imageInput.click());
-        elements.imageUploadBox.addEventListener('click', () => elements.imageInput.click());
+        elements.imageUploadBox.addEventListener('click', (e) => {
+            if (e.target !== elements.imageInput) {
+                elements.imageInput.click();
+            }
+        });
     }
 
     function initializeUser() {
