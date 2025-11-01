@@ -35,15 +35,23 @@
 
     // Update cart badge
     function updateCartBadge(count) {
-        const cartBadge = document.getElementById('cartBadge');
-        if (cartBadge) {
-            cartBadge.textContent = count;
-            if (count > 0) {
-                cartBadge.classList.add('show');
+        const targets = [
+            document.getElementById('cartBadge'),
+            document.getElementById('cartBadgeMobile')
+        ];
+        const parsedCount = parseInt(count, 10);
+        const normalizedCount = Number.isFinite(parsedCount) ? Math.max(0, parsedCount) : 0;
+        const text = normalizedCount > 99 ? '99+' : String(normalizedCount);
+
+        targets.forEach(function(badge) {
+            if (!badge) return;
+            badge.textContent = text;
+            if (normalizedCount > 0) {
+                badge.classList.add('show');
             } else {
-                cartBadge.classList.remove('show');
+                badge.classList.remove('show');
             }
-        }
+        });
     }
 
     // Show top-up modal
@@ -171,6 +179,18 @@
 
     // Render Buyer Navbar
     function renderBuyerNavbar(user, cartCount) {
+        const path = window.location.pathname || '';
+        const isProducts = path === '/' || path.startsWith('/products');
+        const isCart = path.startsWith('/cart');
+        const isOrders = path.startsWith('/order');
+        const isProfile = path.startsWith('/profile');
+        const cartBadgeClass = cartCount > 0 ? 'show' : '';
+        const cartBadgeText = cartCount > 99 ? '99+' : String(cartCount);
+        const productsAria = isProducts ? 'aria-current="page"' : '';
+        const cartAria = isCart ? 'aria-current="page"' : '';
+        const ordersAria = isOrders ? 'aria-current="page"' : '';
+        const profileAria = isProfile ? 'aria-current="page"' : '';
+
         return `
             <header class="site-header">
                 <div class="container">
@@ -186,7 +206,7 @@
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                                     <path d="M3 3H5L5.4 5M7 13H17L21 5H5.4M7 13L5.4 5M7 13L4.7 15.3C4.3 15.7 4.6 16.4 5.2 16.4H17M17 13V16.4M9 19C9 19.6 8.6 20 8 20C7.4 20 7 19.6 7 19C7 18.4 7.4 18 8 18C8.6 18 9 18.4 9 19ZM17 19C17 19.6 16.6 20 16 20C15.4 20 15 19.6 15 19C15 18.4 15.4 18 16 18C16.6 18 17 18.4 17 19Z" stroke="currentColor" stroke-width="2"/>
                                 </svg>
-                                <span id="cartBadge" class="cart-badge" style="display: ${cartCount > 0 ? 'flex' : 'none'}">${cartCount}</span>
+                                <span id="cartBadge" class="cart-badge ${cartBadgeClass}">${cartBadgeText}</span>
                             </a>
                             
                             <div class="balance-display" onclick="window.navbar.showTopupModal()">
@@ -216,6 +236,46 @@
                     </div>
                 </div>
             </header>
+
+            <nav class="buyer-mobile-bottom-nav" aria-label="Navigasi utama mobile">
+                <div class="buyer-mobile-nav-items">
+                    <a href="/products" class="buyer-mobile-nav-item ${isProducts ? 'active' : ''}" ${productsAria}>
+                        <svg class="buyer-mobile-nav-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M9 22V12h6v10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="buyer-mobile-nav-label">Beranda</span>
+                    </a>
+                    <a href="/cart" class="buyer-mobile-nav-item ${isCart ? 'active' : ''}" ${cartAria}>
+                        <span class="buyer-mobile-icon-wrapper">
+                            <svg class="buyer-mobile-nav-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                <path d="M3 3H5L5.4 5M7 13H17L21 5H5.4M7 13L5.4 5M7 13L4.7 15.3C4.3 15.7 4.6 16.4 5.2 16.4H17M17 13V16.4M9 19C9 19.6 8.6 20 8 20C7.4 20 7 19.6 7 19C7 18.4 7.4 18 8 18C8.6 18 9 18.4 9 19ZM17 19C17 19.6 16.6 20 16 20C15.4 20 15 19.6 15 19C15 18.4 15.4 18 16 18C16.6 18 17 18.4 17 19Z" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                            <span id="cartBadgeMobile" class="buyer-mobile-badge ${cartBadgeClass}">${cartBadgeText}</span>
+                        </span>
+                        <span class="buyer-mobile-nav-label">Keranjang</span>
+                    </a>
+                    <button type="button" class="buyer-mobile-fab" onclick="window.navbar.showTopupModal()" aria-label="Top-up saldo">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <a href="/order-history" class="buyer-mobile-nav-item ${isOrders ? 'active' : ''}" ${ordersAria}>
+                        <svg class="buyer-mobile-nav-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="buyer-mobile-nav-label">Pesanan</span>
+                    </a>
+                    <a href="/profile" class="buyer-mobile-nav-item ${isProfile ? 'active' : ''}" ${profileAria}>
+                        <svg class="buyer-mobile-nav-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M4 20v-1a7 7 0 017-7h2a7 7 0 017 7v1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="buyer-mobile-nav-label">Akun</span>
+                    </a>
+                </div>
+            </nav>
             
             <!-- Top-up Modal -->
             <div id="topupModal" class="modal hidden">
@@ -249,6 +309,13 @@
                 </div>
             </div>
         `;
+    }
+
+    function setupBuyerMobileLayout(cartCount) {
+        if (document.body) {
+            document.body.classList.add('with-mobile-nav');
+        }
+        updateCartBadge(cartCount);
     }
 
     // Render Seller Navbar
@@ -320,12 +387,16 @@
     function initNavbar() {
         checkAuth().then(function(user) {
             const navbarContainer = document.getElementById('navbarContainer');
+            if (document.body) {
+                document.body.classList.remove('with-mobile-nav');
+            }
             if (!navbarContainer) return;
 
             if (user) {
                 if (user.role === 'BUYER') {
                     getCartCount().then(function(count) {
                         navbarContainer.innerHTML = renderBuyerNavbar(user, count);
+                        setupBuyerMobileLayout(count);
                     });
                 } else if (user.role === 'SELLER') {
                     navbarContainer.innerHTML = renderSellerNavbar(user);
@@ -333,6 +404,13 @@
             } else {
                 navbarContainer.innerHTML = renderGuestNavbar();
             }
+        }).catch(function() {
+            const navbarContainer = document.getElementById('navbarContainer');
+            if (document.body) {
+                document.body.classList.remove('with-mobile-nav');
+            }
+            if (!navbarContainer) return;
+            navbarContainer.innerHTML = renderGuestNavbar();
         });
     }
 

@@ -417,6 +417,10 @@
     background: rgba(66, 181, 73, 0.1);
 }
 
+.buyer-mobile-bottom-nav {
+    display: none;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
     .header-content {
@@ -459,18 +463,147 @@
     }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+    body.with-mobile-nav {
+        padding-bottom: 96px;
+    }
+
     .brand-logo h1 {
         font-size: 1.25rem;
     }
 
     .header-actions {
-        gap: 0.5rem;
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .header-actions .balance-display,
+    .header-actions .user-menu,
+    .header-actions .cart-link {
+        flex: 1;
+        justify-content: center;
     }
 
     .balance-display svg {
         width: 16px;
         height: 16px;
+    }
+
+    .buyer-mobile-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 0.5rem 1rem calc(env(safe-area-inset-bottom, 0) + 0.75rem);
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(12px);
+        border-top: 1px solid rgba(17, 24, 39, 0.08);
+        box-shadow: 0 -18px 34px rgba(15, 23, 42, 0.12);
+        z-index: 1000;
+        justify-content: center;
+    }
+
+    .buyer-mobile-bottom-nav .buyer-mobile-nav-items {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 640px;
+        gap: 0.5rem;
+        position: relative;
+    }
+
+    .buyer-mobile-nav-item {
+        flex: 1;
+        color: #6b7280;
+        text-decoration: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.45rem 0.5rem 0.35rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+
+    .buyer-mobile-nav-item:active {
+        transform: scale(0.95);
+    }
+
+    .buyer-mobile-nav-item.active {
+        color: #03ac0e;
+        background-color: rgba(3, 172, 14, 0.12);
+        box-shadow: 0 6px 18px rgba(3, 172, 14, 0.18);
+    }
+
+    .buyer-mobile-nav-icon {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+
+    .buyer-mobile-nav-label {
+        font-size: 0.7rem;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    .buyer-mobile-icon-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .buyer-mobile-badge {
+        position: absolute;
+        top: -6px;
+        right: -10px;
+        min-width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: #ef4444;
+        color: #fff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 0 0.35rem;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .buyer-mobile-badge.show {
+        display: inline-flex;
+    }
+
+    .buyer-mobile-fab {
+        position: absolute;
+        left: 50%;
+        transform: translate(-50%, -36px);
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        border: none;
+        background: linear-gradient(135deg, #03ac0e, #1ccb22);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 16px 32px rgba(3, 172, 14, 0.35);
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .buyer-mobile-fab:active {
+        transform: translate(-50%, -32px) scale(0.97);
+        box-shadow: 0 10px 24px rgba(3, 172, 14, 0.3);
     }
 }
 
