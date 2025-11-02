@@ -42,9 +42,6 @@ class SellerDashboardController extends Controller {
             return;
         }
 
-        // Auto-complete deliveries that have passed delivery_time
-        $this->orderModel->completeDueDeliveries($store['store_id']);
-
         $totalProducts = $this->productModel->countByStore($store['store_id']);
         $lowStockProducts = $this->productModel->countLowStockByStore($store['store_id']);
         $pendingOrders = $this->orderModel->countByStoreAndStatuses($store['store_id'], ['waiting_approval']);

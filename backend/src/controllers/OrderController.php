@@ -424,9 +424,6 @@ class OrderController extends Controller {
 
             $userId = $_SESSION['user_id'];
 
-            // Auto-complete deliveries that have passed delivery_time for this buyer
-            $this->orderModel->completeDueDeliveries(null, $userId);
-
             // Get filter and sort parameters
             $status = isset($_GET['status']) ? $_GET['status'] : 'all';
             $sortBy = isset($_GET['sort']) ? $_GET['sort'] : 'newest';
@@ -472,7 +469,6 @@ class OrderController extends Controller {
             $stmt->execute($params);
             $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
             
-            // For each order, get product thumbnails and check if confirmation is needed
             $db = Database::getConnection();
             foreach ($orders as &$order) {
                 // Get product items with thumbnails
@@ -613,9 +609,6 @@ class OrderController extends Controller {
         }
     }
     
-    /**
-     * Confirm order receipt (buyer confirms they received the item)
-     */
     public function confirmReceipt($id) {
         try {
             if (!isset($_SESSION['user_id'])) {

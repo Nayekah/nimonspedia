@@ -46,6 +46,5 @@ $router->post('/api/seller/orders/{orderId}/reject', [SellerOrderController::cla
 $router->post('/api/seller/orders/{orderId}/ship', [SellerOrderController::class, 'ship'], [AuthMiddleware::class, SellerMiddleware::class]);
 
 $router->post('/profile/update', [UserController::class, 'updateProfileForm'], [AuthMiddleware::class]);
-
 $router->post('/checkout', [OrderController::class, 'checkoutForm'], [AuthMiddleware::class]);
 ?>

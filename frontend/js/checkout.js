@@ -356,13 +356,11 @@
       // Setup event listeners
       setupEventListeners();
 
-      // Ensure hidden form posts to backend origin
       const checkoutForm = document.getElementById('checkoutForm');
       if (checkoutForm) {
         checkoutForm.action = backendBaseUrl + '/checkout';
       }
 
-      // Show error from server (if redirected back)
       const params = new URLSearchParams(window.location.search);
       const err = params.get('error');
       if (err) {

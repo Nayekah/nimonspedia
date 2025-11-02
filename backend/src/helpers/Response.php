@@ -13,7 +13,7 @@ class Response {
     }
 
     /**
-     * Redirect to a URL (non-AJAX)
+     * Redirect to a URL
      */
     public static function redirect($url, $statusCode = 302) {
         if (ob_get_level() > 0) {
