@@ -2,6 +2,8 @@
 (function() {
     'use strict';
 
+    const backendBaseUrl = API_BASE_URL.replace(/\/api$/, '');
+
     let currentUser = null;
     let pendingAction = null;
 
@@ -31,6 +33,11 @@
             }
 
             currentUser = user;
+            // Ensure form posts to backend origin
+            const profileForm = document.getElementById('profileForm');
+            if (profileForm) {
+                profileForm.action = backendBaseUrl + '/profile/update';
+            }
             loadUserProfile();
             setupEventListeners();
         }).catch(function() {
@@ -192,6 +199,7 @@
         const confirmBtnText = confirmBtn.querySelector('.btn-text');
         const confirmBtnLoading = confirmBtn.querySelector('.btn-loading');
 
+        // Loading states
         submitBtn.disabled = true;
         confirmBtn.disabled = true;
         btnText.classList.add('hidden');
@@ -199,36 +207,13 @@
         confirmBtnText.classList.add('hidden');
         confirmBtnLoading.classList.remove('hidden');
 
-        AjaxUtils.put(API_BASE_URL + '/user/profile', formData, {
-            credentials: true
-        })
-        .then(function(response) {
-            if (response.data.success) {
-                closeConfirmModal();
-                showToast('Profil berhasil diperbarui', 'success');
-                
-                // Update current user data
-                currentUser.name = formData.name;
-                currentUser.address = formData.address;
-                
-                // Update navbar if name changed
-                window.navbar.init();
-            } else {
-                showToast(response.data.message || 'Gagal memperbarui profil', 'error');
-            }
-        })
-        .catch(function(error) {
-            closeConfirmModal();
-            showToast(error.data?.message || 'Terjadi kesalahan', 'error');
-        })
-        .finally(function() {
-            submitBtn.disabled = false;
-            confirmBtn.disabled = false;
-            btnText.classList.remove('hidden');
-            btnLoading.classList.add('hidden');
-            confirmBtnText.classList.remove('hidden');
-            confirmBtnLoading.classList.add('hidden');
-        });
+        // Submit the form normally
+        const form = document.getElementById('profileForm');
+        // Ensure values are set
+        form.querySelector('#name').value = formData.name;
+        form.querySelector('#address').value = formData.address;
+
+        form.submit();
     }
 
     // Handle password form submit
@@ -410,10 +395,26 @@
         }, 4000);
     }
 
+    // Handle toast from server redirects via query params
+    function handleServerFeedback() {
+        const params = new URLSearchParams(window.location.search);
+        const status = params.get('profile');
+        const message = params.get('message');
+        if (status === 'success') {
+            showToast('Profil berhasil diperbarui', 'success');
+            // Clean URL
+            history.replaceState({}, document.title, window.location.pathname);
+        } else if (status === 'error') {
+            showToast(decodeURIComponent(message || 'Gagal memperbarui profil'), 'error');
+            history.replaceState({}, document.title, window.location.pathname);
+        }
+    }
+
     // Auto-initialize
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('DOMContentLoaded', function() { init(); handleServerFeedback(); });
     } else {
         init();
+        handleServerFeedback();
     }
 })();

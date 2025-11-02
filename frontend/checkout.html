@@ -231,6 +231,18 @@
         </div>
     </template>
 
+    <!-- Hidden form  -->
+    <form id="checkoutForm" class="hidden" method="post" action="/checkout">
+        <input type="hidden" name="shipping_name" id="shipping_name_input">
+        <input type="hidden" name="shipping_address" id="shipping_address_input">
+    </form>
+
+    <!-- Hidden form -->
+    <form id="checkoutForm" class="hidden" method="post" action="/checkout">
+        <input type="hidden" id="shipping_name_input" name="shipping_name" value="" />
+        <input type="hidden" id="shipping_address_input" name="shipping_address" value="" />
+    </form>
+
     <script src="js/config.js"></script>
     <script src="js/ajax-utils.js"></script>
     <script src="js/auth.js"></script>
