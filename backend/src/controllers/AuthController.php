@@ -45,6 +45,100 @@ class AuthController extends Controller {
         ]);
     }
 
+    /**
+     * Basic form handling for login
+     */
+    public function loginForm() {
+        try {
+            // Read form data - don't trim password (preserve exact input)
+            $email = isset($_POST['email']) ? trim($_POST['email']) : '';
+            $password = isset($_POST['password']) ? $_POST['password'] : '';
+
+            // Enhanced validation with password rules
+            $errors = Validator::validate([
+                'email' => $email,
+                'password' => $password
+            ], [
+                'email' => ['required', 'email', 'max:255'],
+                'password' => ['required', 'password', 'max:255']
+            ]);
+
+            if (!empty($errors)) {
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+
+                // Generic error message - don't expose specific validation failures
+                Response::redirect($base . '/login.html?error=' . urlencode('Data yang Anda masukkan tidak valid'));
+                return;
+            }
+
+            // Additional security checks for length
+            if (strlen($email) > 255 || strlen($password) > 255) {
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+                Response::redirect($base . '/login.html?error=' . urlencode('Data yang Anda masukkan tidak valid'));
+                return;
+            }
+
+            // Sanitize and find user
+            $email = InputSanitizer::sanitizeEmail($email);
+            $user = $this->userModel->findByEmail($email);
+
+            if (!$user || !password_verify($password, $user['password'])) {
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+
+                // Generic error - don't indicate whether email or password is wrong
+                Response::redirect($base . '/login.html?error=' . urlencode('Email atau password yang Anda masukkan salah'));
+                return;
+            }
+
+            // Regenerate session ID for security
+            SessionManager::regenerate();
+
+            $_SESSION['user_id'] = $user['user_id'];
+            $_SESSION['role'] = $user['role'];
+            $_SESSION['name'] = InputSanitizer::sanitizeText($user['name']);
+            $_SESSION['email'] = InputSanitizer::sanitizeEmail($user['email']);
+
+            // Redirect based on role
+            $frontendUrls = Config::getInstance()->get('frontend_urls');
+            if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $frontendUrls = [$fallback];
+            }
+            $base = rtrim($frontendUrls[0], '/');
+
+            if ($user['role'] === 'SELLER') {
+                Response::redirect($base . '/seller-dashboard.html');
+            } else {
+                Response::redirect($base . '/index.html');
+            }
+
+        } catch (Exception $e) {
+            error_log("Login form error: " . $e->getMessage());
+            $frontendUrls = Config::getInstance()->get('frontend_urls');
+            if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $frontendUrls = [$fallback];
+            }
+            $base = rtrim($frontendUrls[0], '/');
+            Response::redirect($base . '/login.html?error=' . urlencode('Terjadi kesalahan saat login'));
+        }
+    }
+
     public function register() {
         $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
         

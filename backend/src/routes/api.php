@@ -1,5 +1,6 @@
 <?php
 $router->post('/api/auth/login', [AuthController::class, 'login'], [GuestMiddleware::class]);
+$router->post('/login', [AuthController::class, 'loginForm'], [GuestMiddleware::class]);
 $router->post('/api/auth/register', [AuthController::class, 'register'], [GuestMiddleware::class]);
 $router->get('/api/auth/check-email', [AuthController::class, 'checkEmail']);
 $router->get('/api/auth/check', [AuthController::class, 'checkSession'], [AuthMiddleware::class]);
@@ -45,6 +46,6 @@ $router->post('/api/seller/orders/{orderId}/approve', [SellerOrderController::cl
 $router->post('/api/seller/orders/{orderId}/reject', [SellerOrderController::class, 'reject'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->post('/api/seller/orders/{orderId}/ship', [SellerOrderController::class, 'ship'], [AuthMiddleware::class, SellerMiddleware::class]);
 
-$router->post('/profile/update', [UserController::class, 'updateProfileForm'], [AuthMiddleware::class]);
-$router->post('/checkout', [OrderController::class, 'checkoutForm'], [AuthMiddleware::class]);
+$router->post('/profile/update', [UserController::class, 'updateProfileForm'], [AuthMiddleware::class, BuyerMiddleware::class]);
+$router->post('/checkout', [OrderController::class, 'checkoutForm'], [AuthMiddleware::class, BuyerMiddleware::class]);
 ?>
