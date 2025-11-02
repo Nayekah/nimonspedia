@@ -66,8 +66,103 @@
 <br/>
 
 ## Snapshots
-
-
+1. Login Page (Buyer & Seller)
+- Before click login page:<br/>
+https://github.com/user-attachments/assets/0faab9bd-c285-4a34-ae61-9affd509a33e
+- After click login page:<br/>
+https://github.com/user-attachments/assets/e0341fe2-1a3e-43a6-98c1-14468370eb9c
+<br/>
+2. Register Page (Buyer & Seller)
+<br/>https://github.com/user-attachments/assets/e2b9931b-73e8-401a-8222-10a0f9b1594f
+<br/>https://github.com/user-attachments/assets/f0087f78-e2de-434d-b72f-b9aa84307377
+<br/>https://github.com/user-attachments/assets/b20bddbb-a39f-470a-861b-5e2569b5dbef
+- Buyer account:
+<br/>https://github.com/user-attachments/assets/2f9c309b-4b0a-4881-ac64-9c062d464373
+<br/>https://github.com/user-attachments/assets/c4bd654d-1ac0-47a1-8dd6-f1aceaacf014
+<br/>
+3. Product Discovery/Home Page (Buyer)
+<br/>For guest user: https://github.com/user-attachments/assets/a6919b65-81ae-4fd5-aa14-8fd048a2f459
+<br/>Buyer
+<br/>Empty product available: https://github.com/user-attachments/assets/f15264c9-774d-4934-9041-89998e9f0fa2
+<br/>Product available: https://github.com/user-attachments/assets/c95ebf3a-a367-4814-8a4e-31031b447685
+<br/>Search product: https://github.com/user-attachments/assets/b9603ee0-7170-4bf4-9ea2-38bd30ded90a
+<br/>Sort product: https://github.com/user-attachments/assets/53677db8-567f-46fb-82e7-f9d0709d4b42
+<br/>Notification add to cart: https://github.com/user-attachments/assets/8f503d1e-1c78-4357-9253-6a42faecf989
+<br/>Balance: https://github.com/user-attachments/assets/397128c1-3883-4737-9913-0b0a2181899a
+<br/>
+4. Detail Product Page (Buyer)
+<br/>For guest user: https://github.com/user-attachments/assets/1e396e85-8063-4611-90ec-a80dde9c31cc
+<br/>https://github.com/user-attachments/assets/f5f13e88-254d-4333-bb1f-062dd174bb43 
+<br/>
+5. Detail Store Page (Buyer)
+<br/>For guest user: https://github.com/user-attachments/assets/8e276c7e-c76c-44a2-91a0-86ecadf6bdc8
+<br/>Buyer: https://github.com/user-attachments/assets/2f17e363-b393-4225-b9a0-3180642f6cf8
+<br/>Seller: 
+<br/>
+6. Shopping Cart Page (Buyer)
+<br/>https://github.com/user-attachments/assets/1e07fb53-035a-4f9d-a5ea-8a8659002ebd
+<br/>Validation delete buying the product: https://github.com/user-attachments/assets/3cc4d4cb-ce57-4c23-b4b7-be395e93efc1
+<br/>
+7. Checkout Page (Buyer)
+<br/>https://github.com/user-attachments/assets/0e556d70-3a0b-46b2-8778-c42e984610fc
+<br/>Paying process: https://github.com/user-attachments/assets/a8f9e6b5-d4ea-485b-8ddc-07819a62f0ae
+<br/>Confirm checkout: https://github.com/user-attachments/assets/57556fd3-87d3-4675-b65e-3cfbddf97431
+<br/>Notification checkout: https://github.com/user-attachments/assets/8ea39e92-d0c1-4ec7-a572-2e215387165c
+<br/>
+8. Order History Page (Buyer)
+<br/>https://github.com/user-attachments/assets/3cd18ab7-8293-4b62-bb13-d28c179f2ebd
+<br/>Detail order: https://github.com/user-attachments/assets/36c4ca21-6429-42f3-a8fb-a611d09eddf9
+https://github.com/user-attachments/assets/a444089c-d491-4ecd-9e2c-c09799202991
+<br/>Accepted: https://github.com/user-attachments/assets/3b0c9121-bd98-49aa-bda7-44c6104bcea0
+<br/>Being sent: https://github.com/user-attachments/assets/49554e2e-d4aa-4699-b478-d4c4cf5ae115
+<br/>Recieved: 
+<br/>Rejected: 
+<br/>
+9. Profile Page (Buyer)
+- Before going to profile page
+<br/>https://github.com/user-attachments/assets/15c878c6-2962-4750-8674-bb707ea577a4
+- Content of profile page
+<br/>https://github.com/user-attachments/assets/28386947-13c1-4a0c-999a-2ac4a711375b
+<br/>https://github.com/user-attachments/assets/6eafc8eb-07ff-48c9-ad7f-2283bdc82cd2
+<br/>
+10. Dashboard Page (Seller)
+<br/>https://github.com/user-attachments/assets/1b33a7aa-5cb1-4a3d-9fbd-63676fc8465e
+<br/>After adding products: https://github.com/user-attachments/assets/dfc06a00-e65b-4346-9aef-91d542678598
+<br/>
+11. Product Management (Seller)
+<br/>Finish adding product: https://github.com/user-attachments/assets/bb0fe697-d7ea-45cf-821c-2fd9a84c6268
+<br/>Sort by category: https://github.com/user-attachments/assets/185a74c6-9363-48eb-9c71-410da93d5cbb
+<br/>https://github.com/user-attachments/assets/d00f3a99-edab-4fae-a691-fca4ec211051
+<br/>Sort by price: https://github.com/user-attachments/assets/79dc1fee-e8c3-4fa3-bcdf-3316ac3cf414
+<br/>Sort by stock: https://github.com/user-attachments/assets/a1c03fcd-3efa-41d9-b908-6987991b4378
+<br/>Search product: https://github.com/user-attachments/assets/a46456a5-097f-4cf1-b5a4-58ecd22e5bfd
+<br/>
+12. Add Product Page (Seller)
+<br/>Dropdown category: https://github.com/user-attachments/assets/ffc62ea4-4356-4d44-9fd8-339e31cf5b0e
+<br/>Error adding product: https://github.com/user-attachments/assets/ff6ed24a-3030-400b-b33f-1ca0970939c6
+<br/>https://github.com/user-attachments/assets/aefbc66c-f9e9-46c7-bd2d-34c617b96ddf
+<br/>https://github.com/user-attachments/assets/1ad01375-6bb0-4f91-ab70-8db754ec7913
+<br/>Notification: https://github.com/user-attachments/assets/9050fd25-c269-4d6b-a13b-5c1709276bd0
+<br/>
+13. Edit Product Page (Seller)
+<br/>https://github.com/user-attachments/assets/42db9515-537f-4f26-a944-67dba2d11fd0
+<br/>https://github.com/user-attachments/assets/169cbec7-b0c4-4460-9f63-724d14a2f853
+<br/>Validation: https://github.com/user-attachments/assets/e658e526-7a7b-47ef-9b18-df03fd341c9f
+<br/>Notification: https://github.com/user-attachments/assets/5fec3068-d35c-4e3f-b5c5-574aaaf267a7
+<br/>Delete product: https://github.com/user-attachments/assets/3187e108-2014-4bf4-a6f0-57513df3f8c8
+<br/>
+14. Order Management Page (Seller)
+<br/>Empty order: https://github.com/user-attachments/assets/29962c66-381e-4235-a0fe-213665bd9898
+<br/>Order: https://github.com/user-attachments/assets/a931a519-7727-4abb-8a79-d3a285c3d150
+<br/>Detail: https://github.com/user-attachments/assets/2165c0e6-5ef4-43df-83cf-4a826d780faf https://github.com/user-attachments/assets/509a6278-97ca-4e8e-9b72-e681dd3c9eee
+<br/>Validation reject: https://github.com/user-attachments/assets/8aa3d20f-7a43-4f22-ae29-4cf100e34af1
+<br/>Validation accept: https://github.com/user-attachments/assets/b1c5af69-7350-42c3-8464-57d13c1b68ed
+<br/>Notification accept: https://github.com/user-attachments/assets/8a4f7ebd-0949-46e1-87e7-dd32f6ef48c9
+<br/>Estimated time arrival: https://github.com/user-attachments/assets/3fc6c355-2687-4e0d-b25e-35fe42a7e65e
+<br/>Sent: https://github.com/user-attachments/assets/89b35d0e-f448-45bb-b74f-a9a955433971
+<br/>Received: 
+<br/>Rejected: 
+<br/>
 ## Contributor
 
 <div align="center">
