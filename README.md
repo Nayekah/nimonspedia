@@ -115,7 +115,8 @@ https://github.com/user-attachments/assets/e0341fe2-1a3e-43a6-98c1-14468370eb9c
 https://github.com/user-attachments/assets/a444089c-d491-4ecd-9e2c-c09799202991
 <br/>Accepted: https://github.com/user-attachments/assets/3b0c9121-bd98-49aa-bda7-44c6104bcea0
 <br/>Being sent: https://github.com/user-attachments/assets/49554e2e-d4aa-4699-b478-d4c4cf5ae115
-<br/>Recieved: 
+<br/>Confirmation: https://github.com/user-attachments/assets/8845e241-c4da-4a9a-a8a1-c12a6428a068 <br/>Validation received/rejected: https://github.com/user-attachments/assets/b80d6ff7-e9df-4eb0-8328-93ba5e48bba2
+<br/>Received: https://github.com/user-attachments/assets/3ce9439d-f488-4724-8dd7-9d2d22f37da8
 <br/>Rejected: 
 <br/>
 9. Profile Page (Buyer)
@@ -160,8 +161,8 @@ https://github.com/user-attachments/assets/a444089c-d491-4ecd-9e2c-c09799202991
 <br/>Notification accept: https://github.com/user-attachments/assets/8a4f7ebd-0949-46e1-87e7-dd32f6ef48c9
 <br/>Estimated time arrival: https://github.com/user-attachments/assets/3fc6c355-2687-4e0d-b25e-35fe42a7e65e
 <br/>Sent: https://github.com/user-attachments/assets/89b35d0e-f448-45bb-b74f-a9a955433971
-<br/>Received: 
-<br/>Rejected: 
+<br/>Received: https://github.com/user-attachments/assets/971218d7-b55b-4ef8-abb3-f7946313fd1a
+<br/>Rejected: https://github.com/user-attachments/assets/86a4cbf8-a81b-42c3-8dad-61cfed4db1b3
 <br/>
 ## Contributor
 
