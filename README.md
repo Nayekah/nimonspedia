@@ -122,7 +122,7 @@
 <br/>
 4. Detail Product Page (Buyer)
 <br/>For guest user: <p align="center">
-    <img src="https://github.com/user-attachments/assets/1e396e85-8063-4611-90ec-a80dde9c31ccwidth="width="1000">
+    <img src="https://github.com/user-attachments/assets/1e396e85-8063-4611-90ec-a80dde9c31cc"width="1000">
 </p>
 <br/>Buyer: <p align="center">
     <img src="https://github.com/user-attachments/assets/f5f13e88-254d-4333-bb1f-062dd174bb43"width="1000">
