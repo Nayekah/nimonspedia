@@ -165,11 +165,9 @@
 <br/><p align="center">
     <img src="https://github.com/user-attachments/assets/3cd18ab7-8293-4b62-bb13-d28c179f2ebd"width="1000">
 </p>
-<br/>Detail order: <p align="left">
-    <img src="https://github.com/user-attachments/assets/36c4ca21-6429-42f3-a8fb-a611d09eddf9"width="300">
-</p>
-<p align="right">
-    <img src="https://github.com/user-attachments/assets/a444089c-d491-4ecd-9e2c-c09799202991"width="300">
+<br/>Detail order: <p align="center">
+    <img src="https://github.com/user-attachments/assets/36c4ca21-6429-42f3-a8fb-a611d09eddf9" width="300">
+    <img src="https://github.com/user-attachments/assets/a444089c-d491-4ecd-9e2c-c09799202991" width="300">
 </p>
 <br/>Accepted: <p align="center">
     <img src="https://github.com/user-attachments/assets/3b0c9121-bd98-49aa-bda7-44c6104bcea0"width="1000">
