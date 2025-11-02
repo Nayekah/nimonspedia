@@ -64,6 +64,50 @@
             </div>
         </div>
     </header>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="buyer-mobile-bottom-nav" aria-label="Navigasi bawah pembeli">
+        <div class="buyer-mobile-nav-items">
+            <a href="/products" class="buyer-mobile-nav-item" data-nav-target="products" aria-label="Beranda">
+                <svg class="buyer-mobile-nav-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 10.5L12 4l9 6.5V20a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 20v-9.5z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M9 21V13h6v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="buyer-mobile-nav-label">Beranda</span>
+            </a>
+            <a href="/order-history" class="buyer-mobile-nav-item" data-nav-target="order-history" aria-label="Riwayat pesanan">
+                <svg class="buyer-mobile-nav-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M8 6h13M8 12h13M8 18h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M3 6h.01M3 12h.01M3 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="buyer-mobile-nav-label">Pesanan</span>
+            </a>
+            <button type="button" class="buyer-mobile-fab" data-action="open-cart" data-nav-target="cart" aria-label="Buka keranjang">
+                <div class="buyer-mobile-icon-wrapper">
+                    <svg class="buyer-mobile-nav-icon" width="26" height="26" viewBox="0 0 24 24" fill="none">
+                        <path d="M3 4h2l1 10a2 2 0 002 2h7a2 2 0 001.98-1.75L18 8H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="9" cy="19" r="1.5" fill="currentColor"/>
+                        <circle cx="17" cy="19" r="1.5" fill="currentColor"/>
+                    </svg>
+                    <span id="cartBadgeMobile" class="buyer-mobile-badge" aria-live="polite"></span>
+                </div>
+            </button>
+            <a href="/checkout" class="buyer-mobile-nav-item" data-nav-target="checkout" aria-label="Halaman checkout">
+                <svg class="buyer-mobile-nav-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 8.5h18M6 5h12a3 3 0 013 3v8a3 3 0 01-3 3H6a3 3 0 01-3-3V8a3 3 0 013-3z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M7 13h4a2 2 0 002-2v0a2 2 0 00-2-2H7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="buyer-mobile-nav-label">Checkout</span>
+            </a>
+            <a href="/profile" class="buyer-mobile-nav-item" data-nav-target="profile" aria-label="Profil pengguna">
+                <svg class="buyer-mobile-nav-icon" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 12a5 5 0 100-10 5 5 0 000 10z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M4 20.5a8 8 0 0116 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="buyer-mobile-nav-label">Profil</span>
+            </a>
+        </div>
+    </nav>
     
     <!-- Top-up Modal -->
     <div id="topupModal" class="modal hidden">

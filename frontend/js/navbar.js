@@ -229,13 +229,88 @@
         if (logoutBtn) {
             logoutBtn.addEventListener('click', logout);
         }
+
+        const mobileCartBtn = document.querySelector('.buyer-mobile-fab[data-action="open-cart"]');
+        if (mobileCartBtn) {
+            mobileCartBtn.addEventListener('click', function() {
+                window.location.href = '/cart';
+            });
+        }
+    }
+
+    function determineBuyerMobileNavTarget(pathname) {
+        if (!pathname || pathname === '/') {
+            return 'products';
+        }
+
+        if (pathname.startsWith('/cart')) {
+            return 'cart';
+        }
+
+        if (pathname.startsWith('/checkout')) {
+            return 'checkout';
+        }
+
+        if (pathname.startsWith('/order-history')) {
+            return 'order-history';
+        }
+
+        if (pathname.startsWith('/profile')) {
+            return 'profile';
+        }
+
+        if (pathname.startsWith('/products') || pathname.startsWith('/product-detail') || pathname.startsWith('/store-detail')) {
+            return 'products';
+        }
+
+        return 'products';
+    }
+
+    function setActiveBuyerMobileNav() {
+        const navItems = document.querySelectorAll('[data-nav-target]');
+        if (!navItems.length) {
+            return;
+        }
+
+        const activeTarget = determineBuyerMobileNavTarget(window.location.pathname);
+
+        navItems.forEach(function(item) {
+            const target = item.getAttribute('data-nav-target');
+            if (!target) return;
+
+            const isActive = target === activeTarget && activeTarget;
+
+            if (isActive) {
+                item.classList.add('active');
+                if (item.tagName === 'A') {
+                    item.setAttribute('aria-current', 'page');
+                }
+            } else {
+                item.classList.remove('active');
+                if (item.tagName === 'A') {
+                    item.removeAttribute('aria-current');
+                }
+            }
+
+            if (target === 'cart' && item.tagName === 'BUTTON') {
+                item.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            }
+        });
     }
 
     function setupBuyerMobileLayout(cartCount) {
+        updateCartBadge(cartCount);
+
+        const mobileNav = document.querySelector('.buyer-mobile-bottom-nav');
+        if (!mobileNav) {
+            return;
+        }
+
         if (document.body) {
             document.body.classList.add('with-mobile-nav');
         }
-        updateCartBadge(cartCount);
+
+        setActiveBuyerMobileNav();
     }
 
     // Render Seller Navbar
@@ -310,6 +385,7 @@
                         if (navbar) {
                             navbarContainer.appendChild(navbar);
                         }
+                        setupBuyerMobileLayout(count);
                     });
                 } else if (user.role === 'SELLER') {
                     const navbar = renderSellerNavbar(user);
@@ -332,6 +408,8 @@
             navbarContainer.innerHTML = renderGuestNavbar();
         });
     }
+
+    window.addEventListener('popstate', setActiveBuyerMobileNav);
 
     // Export functions to window
     window.navbar = {
