@@ -2,7 +2,7 @@
 
 > Tugas Besar 1 IF3110 - Pengembangan Aplikasi Web
 <p align="center">
-    <img src="https://github.com/user-attachments/assets/04162a6b-65d1-4715-a3ae-68be1925d544" width="1000">
+    <img src="https://github.com/user-attachments/assets/91a1d2ab-f987-4bbf-9773-fe9cb48ca151" width="1000">
 </p>
 
 ## About <a name="about"></a>
