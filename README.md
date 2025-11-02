@@ -144,7 +144,7 @@
     <img src="https://github.com/user-attachments/assets/1e07fb53-035a-4f9d-a5ea-8a8659002ebd"width="1000">
 </p> 
 <br/>Validation delete buying the product: <p align="center">
-    <img src="https://github.com/user-attachments/assets/3cc4d4cb-ce57-4c23-b4b7-be395e93efc1"width="300">
+    <img src="https://github.com/user-attachments/assets/3cc4d4cb-ce57-4c23-b4b7-be395e93efc1"width="1000">
 </p> 
 <br/>
 7. Checkout Page (Buyer)
@@ -152,10 +152,10 @@
     <img src="https://github.com/user-attachments/assets/0e556d70-3a0b-46b2-8778-c42e984610fc"width="1000">
 </p>
 <br/>Paying process: <p align="center">
-    <img src="https://github.com/user-attachments/assets/a8f9e6b5-d4ea-485b-8ddc-07819a62f0ae"width="300">
+    <img src="https://github.com/user-attachments/assets/a8f9e6b5-d4ea-485b-8ddc-07819a62f0ae"width="1000">
 </p>
 <br/>Confirm checkout: <p align="center">
-    <img src="https://github.com/user-attachments/assets/57556fd3-87d3-4675-b65e-3cfbddf97431"width="300">
+    <img src="https://github.com/user-attachments/assets/57556fd3-87d3-4675-b65e-3cfbddf97431"width="1000">
 </p>
 <br/>Notification checkout: <p align="center">
     <img src="https://github.com/user-attachments/assets/8ea39e92-d0c1-4ec7-a572-2e215387165c"width="1000">
@@ -166,8 +166,8 @@
     <img src="https://github.com/user-attachments/assets/3cd18ab7-8293-4b62-bb13-d28c179f2ebd"width="1000">
 </p>
 <br/>Detail order: <p align="center">
-    <img src="https://github.com/user-attachments/assets/36c4ca21-6429-42f3-a8fb-a611d09eddf9" width="300" style="vertical-align: top;">>
-    <img src="https://github.com/user-attachments/assets/a444089c-d491-4ecd-9e2c-c09799202991" width="300" style="vertical-align: top;">>
+    <img src="https://github.com/user-attachments/assets/36c4ca21-6429-42f3-a8fb-a611d09eddf9" width="300" style="vertical-align: top;">
+    <img src="https://github.com/user-attachments/assets/a444089c-d491-4ecd-9e2c-c09799202991" width="300" style="vertical-align: top;">
 </p>
 <br/>Accepted: <p align="center">
     <img src="https://github.com/user-attachments/assets/3b0c9121-bd98-49aa-bda7-44c6104bcea0"width="1000">
@@ -205,8 +205,8 @@
 <br/><p align="center">
     <img src="https://github.com/user-attachments/assets/1b33a7aa-5cb1-4a3d-9fbd-63676fc8465e"width="1000">
 </p>
-<br/><p align="center">
-    <img src="After adding products: https://github.com/user-attachments/assets/dfc06a00-e65b-4346-9aef-91d542678598"width="1000">
+<br/>After adding products: <p align="center">
+    <img src="https://github.com/user-attachments/assets/dfc06a00-e65b-4346-9aef-91d542678598"width="1000">
 </p>
 <br/>
 11. Product Management (Seller)
@@ -296,6 +296,7 @@
     <img src="https://github.com/user-attachments/assets/86a4cbf8-a81b-42c3-8dad-61cfed4db1b3"width="1000">
 </p>
 <br/>
+
 ## Contributor
 
 <div align="center">
