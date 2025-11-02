@@ -296,9 +296,15 @@
     <img src="https://github.com/user-attachments/assets/86a4cbf8-a81b-42c3-8dad-61cfed4db1b3"width="1000">
 </p>
 <br/>
-15. Google Lighthouse
+15. 404 Not Found
+<br/><p align="center">
+    <img src="https://github.com/user-attachments/assets/e913a1e7-6f4f-4120-bc9b-3bcf69b11afe"width="1000">
+</p>
+<br/>
+
+## Google Lighthouse
 <br/>a.<p align="center">
-    <img src="https://github.com/user-attachments/assets/cbed7667-7318-49c1-b85b-1785d82a8c56"width="1000">
+    <img src="https://github.com/user-attachments/assets/cbed7667-7318-49c1-b85b-1785d82a8c56" width="1000">
 </p>
 <br/>b.<p align="center">
     <img src="https://github.com/user-attachments/assets/febb4522-63bb-419a-987d-f8a88e405e47"width="1000">
