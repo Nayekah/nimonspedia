@@ -166,8 +166,8 @@
     <img src="https://github.com/user-attachments/assets/3cd18ab7-8293-4b62-bb13-d28c179f2ebd"width="1000">
 </p>
 <br/>Detail order: <p align="center">
-    <img src="https://github.com/user-attachments/assets/36c4ca21-6429-42f3-a8fb-a611d09eddf9" width="300">
-    <img src="https://github.com/user-attachments/assets/a444089c-d491-4ecd-9e2c-c09799202991" width="300">
+    <img src="https://github.com/user-attachments/assets/36c4ca21-6429-42f3-a8fb-a611d09eddf9" width="300" style="vertical-align: top;">>
+    <img src="https://github.com/user-attachments/assets/a444089c-d491-4ecd-9e2c-c09799202991" width="300" style="vertical-align: top;">>
 </p>
 <br/>Accepted: <p align="center">
     <img src="https://github.com/user-attachments/assets/3b0c9121-bd98-49aa-bda7-44c6104bcea0"width="1000">
@@ -179,7 +179,7 @@
     <img src="https://github.com/user-attachments/assets/8845e241-c4da-4a9a-a8a1-c12a6428a068"width="500">
 </p>
 <br/>Validation received/rejected: <p align="center">
-    <img src="https://github.com/user-attachments/assets/b80d6ff7-e9df-4eb0-8328-93ba5e48bba2"width="500">
+    <img src="https://github.com/user-attachments/assets/b80d6ff7-e9df-4eb0-8328-93ba5e48bba2"width="300">
 </p>
 <br/>Received: <p align="center">
     <img src="https://github.com/user-attachments/assets/3ce9439d-f488-4724-8dd7-9d2d22f37da8"width="1000">
@@ -270,11 +270,9 @@
 <br/>Order: <p align="center">
     <img src="https://github.com/user-attachments/assets/a931a519-7727-4abb-8a79-d3a285c3d150"width="1000">
 </p>
-<br/>Detail: <p align="left">
-    <img src="https://github.com/user-attachments/assets/2165c0e6-5ef4-43df-83cf-4a826d780faf"width="1000">
-</p>
-<p align="right">
-    <img src="https://github.com/user-attachments/assets/509a6278-97ca-4e8e-9b72-e681dd3c9eee"width="1000">
+<br/>Detail: <p align="center">
+    <img src="https://github.com/user-attachments/assets/2165c0e6-5ef4-43df-83cf-4a826d780faf"width="300" style="vertical-align: top;">
+    <img src="https://github.com/user-attachments/assets/509a6278-97ca-4e8e-9b72-e681dd3c9eee"width="300" style="vertical-align: top;">
 </p>
 <br/>Validation reject: <p align="center">
     <img src="https://github.com/user-attachments/assets/8aa3d20f-7a43-4f22-ae29-4cf100e34af1"width="1000">
@@ -286,8 +284,10 @@
     <img src="https://github.com/user-attachments/assets/8a4f7ebd-0949-46e1-87e7-dd32f6ef48c9"width="1000">
 </p>
 <br/>Estimated time arrival: <p align="center">
-    <img src="https://github.com/user-attachments/assets/3fc6c355-2687-4e0d-b25e-35fe42a7e65e
-<br/>Sent: https://github.com/user-attachments/assets/89b35d0e-f448-45bb-b74f-a9a955433971"width="1000">
+    <img src="https://github.com/user-attachments/assets/3fc6c355-2687-4e0d-b25e-35fe42a7e65e"width="1000">
+</p>
+<br/>Sent: <p align="center">
+    <img src="https://github.com/user-attachments/assets/89b35d0e-f448-45bb-b74f-a9a955433971"width="1000">
 </p>
 <br/>Received: <p align="center">
     <img src="https://github.com/user-attachments/assets/971218d7-b55b-4ef8-abb3-f7946313fd1a"width="1000">
