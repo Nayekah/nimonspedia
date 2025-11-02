@@ -1,6 +1,6 @@
 # milestone-1-tugas-besar-if-3110-web-based-development-k02-02
 
-> Tugas Besar 1 IF3110 - Pengembangan Aplikasi Web
+> Milestone 1 IF3110 - Pengembangan Aplikasi Web
 <p align="center">
     <img src="https://github.com/user-attachments/assets/91a1d2ab-f987-4bbf-9773-fe9cb48ca151" width="1000">
 </p>
