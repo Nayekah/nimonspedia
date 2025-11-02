@@ -32,7 +32,10 @@
     
     // Toast
     toast: document.getElementById('toast'),
-    toastMessage: document.getElementById('toastMessage')
+    toastMessage: document.getElementById('toastMessage'),
+    
+    // Templates
+    productCardTemplate: document.getElementById('productCardTemplate')
   };
 
   let currentStore = null;
@@ -226,34 +229,54 @@
 
     elements.emptyState.classList.add('hidden');
 
-    const html = currentProducts.items.map(product => {
-      const imageUrl = product.main_image_path ? backendBaseUrl + product.main_image_path : '/public/images/default-product.png';
-      return `
-      <div class="product-card">
-        <a href="/product-detail?id=${product.product_id}" class="product-link">
-          <div class="product-image">
-            <img src="${imageUrl}"
-                 alt="${product.product_name}"
-                 loading="lazy">
-            ${product.stock === 0 ? '<div class="out-of-stock-badge">Habis</div>' : ''}
-          </div>
-          <div class="product-body">
-            <h3 class="product-title">${product.product_name}</h3>
-            <div class="product-price">${formatPrice(product.price)}</div>
-            ${product.categories ? `<div class="product-categories">${product.categories}</div>` : ''}
-            <div class="product-stock ${product.stock > 0 ? 'in-stock' : 'out-of-stock'}">
-              ${product.stock > 0 ? `Stok: ${product.stock}` : 'Habis'}
-            </div>
-          </div>
-        </a>
-      </div>
-    `;
-    }).join('');
+    // Clear existing products
+    elements.productsContainer.innerHTML = '';
 
-    elements.productsContainer.innerHTML = html;
+    currentProducts.items.forEach(product => {
+      const template = elements.productCardTemplate.content.cloneNode(true);
+      const imageUrl = product.main_image_path ? backendBaseUrl + product.main_image_path : '/public/images/default-product.png';
+      
+      // Set product link
+      const link = template.querySelector('[data-product-field="link"]');
+      link.href = `/product-detail?id=${product.product_id}`;
+      
+      // Set image
+      const img = template.querySelector('[data-product-field="image"]');
+      img.src = imageUrl;
+      img.alt = product.product_name;
+      
+      // Show out of stock badge if needed
+      if (product.stock === 0) {
+        template.querySelector('[data-product-field="outOfStockBadge"]').classList.remove('hidden');
+      }
+      
+      // Set product details
+      template.querySelector('[data-product-field="title"]').textContent = product.product_name;
+      template.querySelector('[data-product-field="price"]').textContent = formatPrice(product.price);
+      
+      // Set categories
+      const categoriesEl = template.querySelector('[data-product-field="categories"]');
+      if (product.categories) {
+        categoriesEl.textContent = product.categories;
+      } else {
+        categoriesEl.remove();
+      }
+      
+      // Set stock
+      const stockEl = template.querySelector('[data-product-field="stock"]');
+      if (product.stock > 0) {
+        stockEl.textContent = `Stok: ${product.stock}`;
+        stockEl.classList.add('in-stock');
+      } else {
+        stockEl.textContent = 'Habis';
+        stockEl.classList.add('out-of-stock');
+      }
+      
+      elements.productsContainer.appendChild(template);
+    });
   }
 
-  // Render pagination
+  // Render pagination using DOM creation
   function renderPagination() {
     if (!currentProducts) return;
 
@@ -264,11 +287,34 @@
       return;
     }
 
-    let html = '';
+    // Clear existing pagination
+    elements.pagination.innerHTML = '';
+
+    // Helper to create page button
+    const createPageButton = (text, page, isActive = false) => {
+      const btn = document.createElement('button');
+      btn.className = 'page-btn';
+      btn.textContent = text;
+      btn.setAttribute('data-page', page);
+      if (isActive) btn.classList.add('active');
+      btn.addEventListener('click', () => {
+        loadProducts(page);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      return btn;
+    };
+
+    // Helper to create ellipsis
+    const createEllipsis = () => {
+      const span = document.createElement('span');
+      span.className = 'page-ellipsis';
+      span.textContent = '...';
+      return span;
+    };
 
     // Previous button
     if (currentPage > 1) {
-      html += `<button class="page-btn" data-page="${currentPage - 1}">« Sebelumnya</button>`;
+      elements.pagination.appendChild(createPageButton('« Sebelumnya', currentPage - 1));
     }
 
     // Page numbers
@@ -281,38 +327,27 @@
     }
 
     if (startPage > 1) {
-      html += `<button class="page-btn" data-page="1">1</button>`;
+      elements.pagination.appendChild(createPageButton('1', 1));
       if (startPage > 2) {
-        html += `<span class="page-ellipsis">...</span>`;
+        elements.pagination.appendChild(createEllipsis());
       }
     }
 
     for (let i = startPage; i <= endPage; i++) {
-      html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+      elements.pagination.appendChild(createPageButton(String(i), i, i === currentPage));
     }
 
     if (endPage < totalPages) {
       if (endPage < totalPages - 1) {
-        html += `<span class="page-ellipsis">...</span>`;
+        elements.pagination.appendChild(createEllipsis());
       }
-      html += `<button class="page-btn" data-page="${totalPages}">${totalPages}</button>`;
+      elements.pagination.appendChild(createPageButton(String(totalPages), totalPages));
     }
 
     // Next button
     if (currentPage < totalPages) {
-      html += `<button class="page-btn" data-page="${currentPage + 1}">Berikutnya »</button>`;
+      elements.pagination.appendChild(createPageButton('Berikutnya »', currentPage + 1));
     }
-
-    elements.pagination.innerHTML = html;
-
-    // Add event listeners
-    elements.pagination.querySelectorAll('.page-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const page = parseInt(btn.dataset.page);
-        loadProducts(page);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-    });
   }
 
   // Apply filters

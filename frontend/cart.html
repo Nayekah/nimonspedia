@@ -144,12 +144,61 @@
         </div>
     </div>
 
+ 
+    <template id="cartItemTemplate">
+        <div class="cart-item">
+            <div class="item-image">
+                <img src="" alt="" data-cart-field="image">
+            </div>
+            
+            <div class="item-details">
+                <h4 class="item-name" data-cart-field="name"></h4>
+                <p class="item-price" data-cart-field="price"></p>
+                <p class="item-stock" data-cart-field="stock"></p>
+            </div>
+            
+            <div class="item-controls">
+                <div class="quantity-controls">
+                    <button class="qty-btn decrease-qty" data-cart-field="decreaseBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                            <path d="M5 12H19" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                    </button>
+                    <input type="number" class="qty-input" min="1" data-cart-field="quantityInput">
+                    <button class="qty-btn increase-qty" data-cart-field="increaseBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div class="item-subtotal">
+                    <p class="subtotal-amount" data-cart-field="subtotal"></p>
+                </div>
+                
+                <button class="remove-btn" data-cart-field="removeBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                        <path d="M3 6H5H21M8 6V4C8 3.4 8.4 3 9 3H15C15.6 3 16 3.4 16 4V6M19 6V20C19 20.6 18.6 21 18 21H6C5.4 21 5 20.6 5 20V6H19Z" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <template id="storeGroupTemplate">
+        <div class="store-group">
+            <div class="store-header">
+                <h3><a href="" class="store-name-link" data-store-field="nameLink"></a></h3>
+                <p class="store-total" data-store-field="total"></p>
+            </div>
+            <div class="store-items" data-store-field="itemsContainer"></div>
+        </div>
+    </template>
+
     <script src="js/config.js"></script>
     <script src="js/ajax-utils.js"></script>
     <script src="js/auth.js"></script>
-    <script src="js/config.js"></script>
-    <script src="js/ajax-utils.js"></script>
-    <script src="js/auth.js"></script>
+    <script src="js/template-loader.js"></script>
     <script src="js/navbar.js"></script>
     <script src="js/cart.js"></script>
 </body>

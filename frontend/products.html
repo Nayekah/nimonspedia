@@ -85,9 +85,39 @@
         </div>
     </footer>
 
+    <template id="productCardTemplate">
+        <div class="product-card">
+            <a href="" class="product-link" data-product-field="link">
+                <img data-src="" alt="" loading="lazy" data-product-field="image">
+            </a>
+            <div class="meta">
+                <div class="title" data-product-field="name"></div>
+                <div class="price" data-product-field="price"></div>
+                <a href="" class="store" data-product-field="storeLink"></a>
+            </div>
+            <div class="actions">
+                <button class="btn-primary btn-add" data-product-field="addBtn">Tambah ke Keranjang</button>
+            </div>
+        </div>
+    </template>
+
+    <template id="skeletonCardTemplate">
+        <div class="product-card">
+            <div class="skeleton img"></div>
+            <div class="meta">
+                <div class="skeleton text"></div>
+                <div class="skeleton small"></div>
+            </div>
+            <div class="actions">
+                <div class="skeleton small skeleton-full-width"></div>
+            </div>
+        </div>
+    </template>
+
     <script src="js/config.js"></script>
     <script src="js/ajax-utils.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/template-loader.js"></script>
     <script src="js/navbar.js"></script>
     <script src="js/products.js"></script>
 </body>

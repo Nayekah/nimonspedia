@@ -144,9 +144,27 @@
         </div>
     </div>
 
+    <template id="productCardTemplate">
+        <div class="product-card">
+            <a href="" class="product-link" data-product-field="link">
+                <div class="product-image">
+                    <img src="" alt="" loading="lazy" data-product-field="image">
+                    <div class="out-of-stock-badge hidden" data-product-field="outOfStockBadge">Habis</div>
+                </div>
+                <div class="product-body">
+                    <h3 class="product-title" data-product-field="title"></h3>
+                    <div class="product-price" data-product-field="price"></div>
+                    <div class="product-categories" data-product-field="categories"></div>
+                    <div class="product-stock" data-product-field="stock"></div>
+                </div>
+            </a>
+        </div>
+    </template>
+
     <script src="js/config.js"></script>
     <script src="js/ajax-utils.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/template-loader.js"></script>
     <script src="js/navbar.js"></script>
     <script src="js/store-detail.js"></script>
 </body>

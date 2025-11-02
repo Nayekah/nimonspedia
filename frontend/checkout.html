@@ -204,9 +204,34 @@
         </div>
     </div>
 
+    <template id="orderItemTemplate">
+        <div class="order-item">
+            <div class="item-image">
+                <img src="" alt="" data-order-field="image">
+            </div>
+            <div class="item-details">
+                <h4 class="item-name" data-order-field="name"></h4>
+                <p class="item-price" data-order-field="price"></p>
+                <p class="item-quantity" data-order-field="quantity"></p>
+            </div>
+            <div class="item-subtotal" data-order-field="subtotal"></div>
+        </div>
+    </template>
+
+    <template id="storeGroupTemplate">
+        <div class="store-group">
+            <div class="store-header">
+                <h3 data-store-field="name"></h3>
+                <p class="store-total" data-store-field="total"></p>
+            </div>
+            <div data-store-field="itemsContainer"></div>
+        </div>
+    </template>
+
     <script src="js/config.js"></script>
     <script src="js/ajax-utils.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/template-loader.js"></script>
     <script src="js/navbar.js"></script>
     <script src="js/checkout.js"></script>
 </body>

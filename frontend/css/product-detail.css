@@ -476,6 +476,11 @@
     font-size: 0.875rem;
 }
 
+.toast-content.error {
+    background: #e74c3c;
+    box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+}
+
 .toast.hidden {
     display: none;
 }

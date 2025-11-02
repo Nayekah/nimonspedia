@@ -27,7 +27,12 @@
     
     // Toast
     toast: document.getElementById('toast'),
-    toastMessage: document.getElementById('toastMessage')
+    toastMessage: document.getElementById('toastMessage'),
+    
+    orderCardTemplate: document.getElementById('orderCardTemplate'),
+    productThumbnailTemplate: document.getElementById('productThumbnailTemplate'),
+    orderDetailTemplate: document.getElementById('orderDetailTemplate'),
+    orderItemTemplate: document.getElementById('orderItemTemplate')
   };
 
   let currentUser = null;
@@ -106,105 +111,92 @@
     elements.filterControls.classList.remove('hidden');
   }
 
-  // Create product thumbnail HTML
   function createProductThumbnails(products) {
-    if (!products || products.length === 0) return '';
+    if (!products || products.length === 0) return null;
 
-    return `
-      <div class="order-products">
-        ${products.map(product => {
-          const imageUrl = product.main_image_path ? backendBaseUrl + product.main_image_path : '/public/images/placeholder.jpg';
-          return `
-          <div class="product-thumbnail">
-            <img src="${imageUrl}" alt="${product.product_name}">
-            <div class="product-info">
-              <span class="product-name">${product.product_name}</span>
-              <span class="product-qty">x${product.quantity}</span>
-            </div>
-          </div>
-        `;
-        }).join('')}
-      </div>
-    `;
+    const container = document.createElement('div');
+    
+    products.forEach(product => {
+      const template = elements.productThumbnailTemplate.content.cloneNode(true);
+      const imageUrl = product.main_image_path ? backendBaseUrl + product.main_image_path : '/public/images/placeholder.jpg';
+      
+      const img = template.querySelector('[data-product-field="image"]');
+      img.src = imageUrl;
+      img.alt = product.product_name;
+      
+      template.querySelector('[data-product-field="name"]').textContent = product.product_name;
+      template.querySelector('[data-product-field="quantity"]').textContent = `x${product.quantity}`;
+      
+      container.appendChild(template);
+    });
+    
+    return container;
   }
 
-  // Create order card HTML
   function createOrderCard(order) {
     const statusInfo = getStatusInfo(order.status);
+    const template = elements.orderCardTemplate.content.cloneNode(true);
     
-    const rejectInfo = order.status === 'rejected' && order.reject_reason ? `
-      <div class="order-reject-info">
-        <div class="refund-badge">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M12 8V12M12 16H12.01M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2"/>
-          </svg>
-          <span>Dana dikembalikan: ${formatPrice(order.total_price)}</span>
-        </div>
-        <div class="reject-reason">
-          <strong>Alasan Penolakan:</strong> ${order.reject_reason}
-        </div>
-      </div>
-    ` : '';
-
-    const confirmButton = order.needs_confirmation ? `
-      <button class="btn-confirm" onclick="confirmOrderReceipt(${order.order_id})">
-        Konfirmasi Penerimaan
-      </button>
-    ` : '';
-
-    const deliveryInfo = order.status === 'on_delivery' && order.delivery_time ? `
-      <div class="delivery-info">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <path d="M12 8V12L15 15M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2"/>
-        </svg>
-        <span>Estimasi tiba: ${formatDate(order.delivery_time)}</span>
-      </div>
-    ` : '';
-
-    return `
-      <div class="order-card">
-        <div class="order-header">
-          <div class="order-info">
-            <span class="order-id">Order #${order.order_id}</span>
-            <span class="order-date">${formatDate(order.created_at)}</span>
-          </div>
-          <div class="order-status-badge ${statusInfo.class}">${statusInfo.label}</div>
-        </div>
-        <div class="order-body">
-          <div class="order-store-name">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <path d="M3 9L12 2L21 9V20C21 20.6 20.6 21 20 21H4C3.4 21 3 20.6 3 20V9Z" stroke="currentColor" stroke-width="2"/>
-            </svg>
-            <a href="/store-detail.html?id=${order.store_id}" class="store-name-link">${order.store_name}</a>
-          </div>
-          
-          ${createProductThumbnails(order.products)}
-          
-          <div class="order-summary">
-            <div class="summary-left">
-              <span class="item-count">${order.item_count} item</span>
-            </div>
-            <div class="order-total">Total: ${formatPrice(order.total_price)}</div>
-          </div>
-          
-          ${deliveryInfo}
-          ${rejectInfo}
-          
-          <div class="order-actions">
-            <button class="btn-detail" onclick="showOrderDetail(${order.order_id})">
-              Lihat Detail
-            </button>
-            ${confirmButton}
-          </div>
-        </div>
-      </div>
-    `;
+    // Set order ID and date
+    template.querySelector('[data-order-field="orderId"]').textContent = `Order #${order.order_id}`;
+    template.querySelector('[data-order-field="date"]').textContent = formatDate(order.created_at);
+    
+    // Set status badge
+    const statusBadge = template.querySelector('[data-order-field="statusBadge"]');
+    statusBadge.textContent = statusInfo.label;
+    statusBadge.classList.add(statusInfo.class);
+    
+    // Set store link
+    const storeLink = template.querySelector('[data-order-field="storeLink"]');
+    storeLink.href = `/store-detail.html?id=${order.store_id}`;
+    storeLink.textContent = order.store_name;
+    
+    // Set products
+    const productsContainer = template.querySelector('[data-order-field="products"]');
+    const productsElements = createProductThumbnails(order.products);
+    if (productsElements) {
+      while (productsElements.firstChild) {
+        productsContainer.appendChild(productsElements.firstChild);
+      }
+    }
+    
+    // Set item count and total
+    template.querySelector('[data-order-field="itemCount"]').textContent = `${order.item_count} item`;
+    template.querySelector('[data-order-field="totalPrice"]').textContent = `Total: ${formatPrice(order.total_price)}`;
+    
+    // Handle delivery info
+    const deliveryInfo = template.querySelector('[data-order-field="deliveryInfo"]');
+    if (order.status === 'on_delivery' && order.delivery_time) {
+      deliveryInfo.classList.remove('hidden');
+      deliveryInfo.querySelector('[data-order-field="deliveryTime"]').textContent = `Estimasi tiba: ${formatDate(order.delivery_time)}`;
+    }
+    
+    // Handle reject info
+    const rejectInfo = template.querySelector('[data-order-field="rejectInfo"]');
+    if (order.status === 'rejected' && order.reject_reason) {
+      rejectInfo.classList.remove('hidden');
+      rejectInfo.querySelector('[data-order-field="refundAmount"]').textContent = `Dana dikembalikan: ${formatPrice(order.total_price)}`;
+      rejectInfo.querySelector('[data-order-field="rejectReason"]').textContent = order.reject_reason;
+    }
+    
+    // Set detail button
+    const detailBtn = template.querySelector('[data-order-field="detailBtn"]');
+    detailBtn.addEventListener('click', () => showOrderDetail(order.order_id));
+    
+    // Handle confirm button
+    const confirmBtn = template.querySelector('[data-order-field="confirmBtn"]');
+    if (order.needs_confirmation) {
+      confirmBtn.classList.remove('hidden');
+      confirmBtn.addEventListener('click', () => confirmOrderReceipt(order.order_id));
+    }
+    
+    return template;
   }
 
   // Render orders
   function renderOrders(orders) {
     if (!orders || orders.length === 0) {
-      // Check if we have any orders at all (before filtering)
+
       const hasOrdersInGeneral = allOrders && allOrders.length > 0;
       
       // Update empty state message based on context
@@ -234,8 +226,15 @@
       return;
     }
 
-    const ordersHTML = orders.map(order => createOrderCard(order)).join('');
-    elements.ordersList.innerHTML = ordersHTML;
+    // Clear existing orders
+    elements.ordersList.innerHTML = '';
+    
+    // Append each order card
+    orders.forEach(order => {
+      const orderCard = createOrderCard(order);
+      elements.ordersList.appendChild(orderCard);
+    });
+    
     showOrdersContent();
   }
 
@@ -269,7 +268,7 @@
   }
 
   // Show order detail in modal
-  window.showOrderDetail = async function(orderId) {
+  async function showOrderDetail(orderId) {
     try {
       const response = await AjaxUtils.get(`${API_BASE_URL}/orders/${orderId}`, {
         credentials: true
@@ -286,99 +285,95 @@
       console.error('Error loading order detail:', error);
       showToast('Gagal memuat detail pesanan', 'error');
     }
-  };
+  }
 
-  // Render order detail in modal
   function renderOrderDetail(order) {
     const statusInfo = getStatusInfo(order.status);
+    const template = elements.orderDetailTemplate.content.cloneNode(true);
     
-    const rejectInfo = order.status === 'rejected' && order.reject_reason ? `
-      <div class="detail-section reject-section">
-        <h3>Informasi Penolakan</h3>
-        <div class="refund-info">
-          <div class="refund-amount">
-            <strong>Dana Dikembalikan:</strong>
-            <span>${formatPrice(order.total_price)}</span>
-          </div>
-          <div class="reject-reason">
-            <strong>Alasan Penolakan:</strong>
-            <p>${order.reject_reason}</p>
-          </div>
-        </div>
-      </div>
-    ` : '';
-
-    const deliveryInfo = order.status === 'on_delivery' && order.delivery_time ? `
-      <div class="detail-section">
-        <h3>Estimasi Pengiriman</h3>
-        <p class="delivery-time">${formatDate(order.delivery_time)}</p>
-        ${order.needs_confirmation ? '<p class="confirmation-note">Waktu pengiriman telah terlewati. Mohon konfirmasi penerimaan barang.</p>' : ''}
-      </div>
-    ` : '';
-
-    const confirmButton = order.needs_confirmation ? `
-      <button class="btn-confirm-modal" onclick="confirmOrderReceipt(${order.order_id})">
-        Konfirmasi Penerimaan Barang
-      </button>
-    ` : '';
-
-    const detailHTML = `
-      <div class="order-detail-content">
-        <div class="detail-header">
-          <div>
-            <h3>Order #${order.order_id}</h3>
-            <p class="order-date">${formatDate(order.created_at)}</p>
-          </div>
-          <div class="order-status-badge ${statusInfo.class}">${statusInfo.label}</div>
-        </div>
-        
-        <div class="detail-section">
-          <h3>Informasi Toko</h3>
-          <div class="store-info">
-            <strong><a href="/store-detail.html?id=${order.store_id}" class="store-name-link">${order.store_name}</a></strong>
-            ${order.store_description ? `<p>${order.store_description}</p>` : ''}
-          </div>
-        </div>
-        
-        <div class="detail-section">
-          <h3>Produk yang Dibeli</h3>
-          <div class="order-items">
-            ${order.items.map(item => {
-              const imageUrl = item.main_image_path ? backendBaseUrl + item.main_image_path : '/public/images/placeholder.jpg';
-              return `
-              <div class="order-item">
-                <img src="${imageUrl}" alt="${item.product_name}">
-                <div class="item-info">
-                  <h4>${item.product_name}</h4>
-                  <p>${item.description || ''}</p>
-                  <div class="item-price">
-                    <span class="qty">${item.quantity} x ${formatPrice(item.price_at_order)}</span>
-                    <span class="subtotal">${formatPrice(item.subtotal)}</span>
-                  </div>
-                </div>
-              </div>
-            `;
-            }).join('')}
-          </div>
-          <div class="order-total-detail">
-            <strong>Total Pembayaran:</strong>
-            <span>${formatPrice(order.total_price)}</span>
-          </div>
-        </div>
-        
-        <div class="detail-section">
-          <h3>Alamat Pengiriman</h3>
-          <p class="shipping-address">${order.shipping_address.replace(/\n/g, '<br>')}</p>
-        </div>
-        
-        ${deliveryInfo}
-        ${rejectInfo}
-        
-        ${confirmButton}
-      </div>
-    `;
+    // Set order ID and date
+    template.querySelector('[data-detail-field="orderId"]').textContent = `Order #${order.order_id}`;
+    template.querySelector('[data-detail-field="date"]').textContent = formatDate(order.created_at);
     
-    elements.orderDetails.innerHTML = detailHTML;
+    // Set status badge
+    const statusBadge = template.querySelector('[data-detail-field="statusBadge"]');
+    statusBadge.textContent = statusInfo.label;
+    statusBadge.classList.add(statusInfo.class);
+    
+    // Set store info
+    const storeLink = template.querySelector('[data-detail-field="storeLink"]');
+    storeLink.href = `/store-detail.html?id=${order.store_id}`;
+    storeLink.textContent = order.store_name;
+    
+    const storeDescription = template.querySelector('[data-detail-field="storeDescription"]');
+    if (order.store_description) {
+      storeDescription.textContent = order.store_description;
+    } else {
+      storeDescription.remove();
+    }
+    
+    // Set order items
+    const itemsContainer = template.querySelector('[data-detail-field="items"]');
+    order.items.forEach(item => {
+      const itemTemplate = elements.orderItemTemplate.content.cloneNode(true);
+      const imageUrl = item.main_image_path ? backendBaseUrl + item.main_image_path : '/public/images/placeholder.jpg';
+      
+      const img = itemTemplate.querySelector('[data-item-field="image"]');
+      img.src = imageUrl;
+      img.alt = item.product_name;
+      
+      itemTemplate.querySelector('[data-item-field="name"]').textContent = item.product_name;
+      
+      const description = itemTemplate.querySelector('[data-item-field="description"]');
+      if (item.description) {
+        description.textContent = item.description;
+      } else {
+        description.remove();
+      }
+      
+      itemTemplate.querySelector('[data-item-field="priceQty"]').textContent = `${item.quantity} x ${formatPrice(item.price_at_order)}`;
+      itemTemplate.querySelector('[data-item-field="subtotal"]').textContent = formatPrice(item.subtotal);
+      
+      itemsContainer.appendChild(itemTemplate);
+    });
+    
+    // Set total price
+    template.querySelector('[data-detail-field="totalPrice"]').textContent = formatPrice(order.total_price);
+    
+    // Set shipping address
+    const shippingAddress = template.querySelector('[data-detail-field="shippingAddress"]');
+    shippingAddress.innerHTML = order.shipping_address.replace(/\n/g, '<br>');
+    
+    // Handle delivery section
+    const deliverySection = template.querySelector('[data-detail-field="deliverySection"]');
+    if (order.status === 'on_delivery' && order.delivery_time) {
+      deliverySection.classList.remove('hidden');
+      template.querySelector('[data-detail-field="deliveryTime"]').textContent = formatDate(order.delivery_time);
+      
+      const confirmationNote = template.querySelector('[data-detail-field="confirmationNote"]');
+      if (order.needs_confirmation) {
+        confirmationNote.classList.remove('hidden');
+      }
+    }
+    
+    // Handle reject section
+    const rejectSection = template.querySelector('[data-detail-field="rejectSection"]');
+    if (order.status === 'rejected' && order.reject_reason) {
+      rejectSection.classList.remove('hidden');
+      template.querySelector('[data-detail-field="refundAmount"]').textContent = formatPrice(order.total_price);
+      template.querySelector('[data-detail-field="rejectReason"]').textContent = order.reject_reason;
+    }
+    
+    // Handle confirm button
+    const confirmBtn = template.querySelector('[data-detail-field="confirmBtn"]');
+    if (order.needs_confirmation) {
+      confirmBtn.classList.remove('hidden');
+      confirmBtn.addEventListener('click', () => confirmOrderReceipt(order.order_id));
+    }
+    
+    // Clear and append to modal
+    elements.orderDetails.innerHTML = '';
+    elements.orderDetails.appendChild(template);
   }
 
   // Show confirmation modal
@@ -423,7 +418,7 @@
   }
 
   // Confirm order receipt
-  window.confirmOrderReceipt = async function(orderId) {
+  async function confirmOrderReceipt(orderId) {
     const confirmed = await showConfirmModal(orderId);
     
     if (!confirmed) {
@@ -448,7 +443,7 @@
       console.error('Error confirming order:', error);
       showToast('Gagal mengkonfirmasi pesanan', 'error');
     }
-  };
+  }
 
   // Close modal
   function setupModalHandlers() {

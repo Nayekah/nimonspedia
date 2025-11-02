@@ -49,7 +49,10 @@
     
     // Toast
     toast: document.getElementById('toast'),
-    toastMessage: document.getElementById('toastMessage')
+    toastMessage: document.getElementById('toastMessage'),
+
+    orderItemTemplate: document.getElementById('orderItemTemplate'),
+    storeGroupTemplate: document.getElementById('storeGroupTemplate')
   };
 
   let currentUser = null;
@@ -135,42 +138,40 @@
     elements.shippingAddress.textContent = shippingInfo.address;
   }
 
-  // Render order items
   function renderOrderItems() {
-    const storesHTML = cartData.stores.map(store => {
-      const itemsHTML = store.items.map(item => {
+    // Clear existing content
+    elements.orderItems.innerHTML = '';
+    
+    cartData.stores.forEach(store => {
+      const storeTemplate = elements.storeGroupTemplate.content.cloneNode(true);
+      
+      // Set store name and total
+      storeTemplate.querySelector('[data-store-field="name"]').textContent = store.store_name;
+      storeTemplate.querySelector('[data-store-field="total"]').textContent = `Subtotal: ${formatPrice(store.store_total)}`;
+      
+      // Add items
+      const itemsContainer = storeTemplate.querySelector('[data-store-field="itemsContainer"]');
+      store.items.forEach(item => {
+        const itemTemplate = elements.orderItemTemplate.content.cloneNode(true);
+        
+        // Set image
         const imageUrl = item.main_image_path ? backendBaseUrl + item.main_image_path : '/public/images/placeholder.jpg';
-        return `
-        <div class="order-item">
-          <div class="item-image">
-            <img src="${imageUrl}"
-                 alt="${item.product_name}"
-                 onerror="this.src='/public/images/placeholder.jpg'">
-          </div>
-          <div class="item-details">
-            <h4 class="item-name">${item.product_name}</h4>
-            <p class="item-price">${formatPrice(item.price)}</p>
-            <p class="item-quantity">Jumlah: ${item.quantity}</p>
-          </div>
-          <div class="item-subtotal">
-            ${formatPrice(item.subtotal)}
-          </div>
-        </div>
-      `;
-      }).join('');
-
-      return `
-        <div class="store-group">
-          <div class="store-header">
-            <h3>${store.store_name}</h3>
-            <p class="store-total">Subtotal: ${formatPrice(store.store_total)}</p>
-          </div>
-          ${itemsHTML}
-        </div>
-      `;
-    }).join('');
-
-    elements.orderItems.innerHTML = storesHTML;
+        const img = itemTemplate.querySelector('[data-order-field="image"]');
+        img.src = imageUrl;
+        img.alt = item.product_name;
+        img.onerror = function() { this.src = '/public/images/placeholder.jpg'; };
+        
+        // Set item details
+        itemTemplate.querySelector('[data-order-field="name"]').textContent = item.product_name;
+        itemTemplate.querySelector('[data-order-field="price"]').textContent = formatPrice(item.price);
+        itemTemplate.querySelector('[data-order-field="quantity"]').textContent = `Jumlah: ${item.quantity}`;
+        itemTemplate.querySelector('[data-order-field="subtotal"]').textContent = formatPrice(item.subtotal);
+        
+        itemsContainer.appendChild(itemTemplate);
+      });
+      
+      elements.orderItems.appendChild(storeTemplate);
+    });
   }
 
   // Update summary
@@ -240,7 +241,6 @@
     showToast('Alamat pengiriman berhasil diperbarui');
   }
 
-  // Open top-up modal (uses navbar modal)
   function openTopupModal() {
     if (window.navbar && window.navbar.showTopupModal) {
       window.navbar.showTopupModal();

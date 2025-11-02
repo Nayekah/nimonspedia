@@ -57,11 +57,9 @@
     // Update toast background based on type
     const toastContent = elements.toast.querySelector('.toast-content');
     if (type === 'error') {
-      toastContent.classList.add('error-toast');
-      toastContent.classList.remove('success-toast');
+      toastContent.classList.add('error');
     } else {
-      toastContent.classList.add('success-toast');
-      toastContent.classList.remove('error-toast');
+      toastContent.classList.remove('error');
     }
 
     elements.toast.classList.remove('hidden');
@@ -121,7 +119,7 @@
         elements.productName.textContent = 'Produk Tidak Ditemukan';
         elements.productPrice.textContent = '-';
         elements.stockStatus.textContent = 'Error';
-        elements.productDescription.innerHTML = '<p>Terjadi kesalahan saat memuat detail produk.</p>';
+        elements.productDescription.textContent = 'Terjadi kesalahan saat memuat detail produk.';
       });
   }
 
@@ -159,7 +157,7 @@
     if (product.description) {
       elements.productDescription.innerHTML = product.description;
     } else {
-      elements.productDescription.innerHTML = '<p>Tidak ada deskripsi produk.</p>';
+      elements.productDescription.textContent = 'Tidak ada deskripsi produk.';
     }
     
     // Update image

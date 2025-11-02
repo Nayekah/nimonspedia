@@ -30,7 +30,10 @@
     
     // Toast
     toast: document.getElementById('toast'),
-    toastMessage: document.getElementById('toastMessage')
+    toastMessage: document.getElementById('toastMessage'),
+    
+    cartItemTemplate: document.getElementById('cartItemTemplate'),
+    storeGroupTemplate: document.getElementById('storeGroupTemplate')
   };
 
   let currentUser = null;
@@ -127,68 +130,75 @@
     updateCartCount(summary.total_items);
   }
 
-  // Create cart item HTML
-  function createCartItemHTML(item, storeId) {
+
+  function createCartItem(item, storeId) {
+    const template = elements.cartItemTemplate.content.cloneNode(true);
+    const cartItem = template.querySelector('.cart-item');
+    
+    // Set data attributes
+    cartItem.setAttribute('data-cart-item-id', item.cart_item_id);
+    cartItem.setAttribute('data-product-id', item.product_id);
+    
+    // Set image
     const imageUrl = item.main_image_path ? backendBaseUrl + item.main_image_path : '/public/images/placeholder.jpg';
-    return `
-      <div class="cart-item" data-cart-item-id="${item.cart_item_id}" data-product-id="${item.product_id}">
-        <div class="item-image">
-          <img src="${imageUrl}"
-               alt="${item.product_name}"
-               onerror="this.src='/public/images/placeholder.jpg'">
-        </div>
-        
-        <div class="item-details">
-          <h4 class="item-name">${item.product_name}</h4>
-          <p class="item-price">${formatPrice(item.price)}</p>
-          <p class="item-stock">Stok: ${item.stock}</p>
-        </div>
-        
-        <div class="item-controls">
-          <div class="quantity-controls">
-            <button class="qty-btn decrease-qty" data-cart-item-id="${item.cart_item_id}" ${item.quantity <= 1 ? 'disabled' : ''}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M5 12H19" stroke="currentColor" stroke-width="2"/>
-              </svg>
-            </button>
-            <input type="number" class="qty-input" value="${item.quantity}" 
-                   min="1" max="${item.stock}" data-cart-item-id="${item.cart_item_id}">
-            <button class="qty-btn increase-qty" data-cart-item-id="${item.cart_item_id}" ${item.quantity >= item.stock ? 'disabled' : ''}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2"/>
-              </svg>
-            </button>
-          </div>
-          
-          <div class="item-subtotal">
-            <p class="subtotal-amount">${formatPrice(item.subtotal)}</p>
-          </div>
-          
-          <button class="remove-btn" data-cart-item-id="${item.cart_item_id}" data-product-name="${item.product_name}">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <path d="M3 6H5H21M8 6V4C8 3.4 8.4 3 9 3H15C15.6 3 16 3.4 16 4V6M19 6V20C19 20.6 18.6 21 18 21H6C5.4 21 5 20.6 5 20V6H19Z" stroke="currentColor" stroke-width="2"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-    `;
+    const img = template.querySelector('[data-cart-field="image"]');
+    img.src = imageUrl;
+    img.alt = item.product_name;
+    img.onerror = function() { this.src = '/public/images/placeholder.jpg'; };
+    
+    // Set item details
+    template.querySelector('[data-cart-field="name"]').textContent = item.product_name;
+    template.querySelector('[data-cart-field="price"]').textContent = formatPrice(item.price);
+    template.querySelector('[data-cart-field="stock"]').textContent = `Stok: ${item.stock}`;
+    
+    // Set quantity controls
+    const decreaseBtn = template.querySelector('[data-cart-field="decreaseBtn"]');
+    decreaseBtn.setAttribute('data-cart-item-id', item.cart_item_id);
+    decreaseBtn.disabled = item.quantity <= 1;
+    
+    const quantityInput = template.querySelector('[data-cart-field="quantityInput"]');
+    quantityInput.value = item.quantity;
+    quantityInput.max = item.stock;
+    quantityInput.setAttribute('data-cart-item-id', item.cart_item_id);
+    
+    const increaseBtn = template.querySelector('[data-cart-field="increaseBtn"]');
+    increaseBtn.setAttribute('data-cart-item-id', item.cart_item_id);
+    increaseBtn.disabled = item.quantity >= item.stock;
+    
+    // Set subtotal
+    template.querySelector('[data-cart-field="subtotal"]').textContent = formatPrice(item.subtotal);
+    
+    // Set remove button
+    const removeBtn = template.querySelector('[data-cart-field="removeBtn"]');
+    removeBtn.setAttribute('data-cart-item-id', item.cart_item_id);
+    removeBtn.setAttribute('data-product-name', item.product_name);
+    
+    return template;
   }
 
-  // Create store group HTML
-  function createStoreGroupHTML(store) {
-    const itemsHTML = store.items.map(item => createCartItemHTML(item, store.store_id)).join('');
+  function createStoreGroup(store) {
+    const template = elements.storeGroupTemplate.content.cloneNode(true);
+    const storeGroup = template.querySelector('.store-group');
     
-    return `
-      <div class="store-group" data-store-id="${store.store_id}">
-        <div class="store-header">
-          <h3><a href="/store-detail.html?id=${store.store_id}" class="store-name-link">${store.store_name}</a></h3>
-          <p class="store-total">Total: ${formatPrice(store.store_total)}</p>
-        </div>
-        <div class="store-items">
-          ${itemsHTML}
-        </div>
-      </div>
-    `;
+    // Set data attribute
+    storeGroup.setAttribute('data-store-id', store.store_id);
+    
+    // Set store name and link
+    const nameLink = template.querySelector('[data-store-field="nameLink"]');
+    nameLink.href = `/store-detail.html?id=${store.store_id}`;
+    nameLink.textContent = store.store_name;
+    
+    // Set store total
+    template.querySelector('[data-store-field="total"]').textContent = `Total: ${formatPrice(store.store_total)}`;
+    
+    // Add items
+    const itemsContainer = template.querySelector('[data-store-field="itemsContainer"]');
+    store.items.forEach(item => {
+      const cartItem = createCartItem(item, store.store_id);
+      itemsContainer.appendChild(cartItem);
+    });
+    
+    return template;
   }
 
   // Render cart items
@@ -198,8 +208,14 @@
       return;
     }
 
-    const storesHTML = data.stores.map(store => createStoreGroupHTML(store)).join('');
-    elements.cartStores.innerHTML = storesHTML;
+    // Clear existing content
+    elements.cartStores.innerHTML = '';
+    
+    // Append each store group
+    data.stores.forEach(store => {
+      const storeGroup = createStoreGroup(store);
+      elements.cartStores.appendChild(storeGroup);
+    });
     
     updateCartSummary(data.summary);
     showCartContent();
@@ -269,7 +285,6 @@
     }
   }
 
-  // Handle quantity change (debounced)
   const debouncedQuantityChange = debounce((e) => {
     const input = e.target;
     const cartItemId = input.dataset.cartItemId;
@@ -477,7 +492,6 @@
       showGuestState();
     }
     
-    // Setup event listeners
     setupModalListeners();
     elements.checkoutBtn.addEventListener('click', handleCheckout);
   }
@@ -485,7 +499,6 @@
   // Start the application
   init();
 
-  // Expose functions globally for other scripts
   window.cartManager = {
     loadCart,
     updateCartCount

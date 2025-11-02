@@ -18,7 +18,9 @@
     applyBtn: document.getElementById('applyFilters'),
     emptyState: document.getElementById('emptyState'),
     itemsPerPage: document.getElementById('itemsPerPage'),
-    productsCount: document.getElementById('productsCount')
+    productsCount: document.getElementById('productsCount'),
+    productCardTemplate: document.getElementById('productCardTemplate'),
+    skeletonCardTemplate: document.getElementById('skeletonCardTemplate')
   };
 
   let isFetching = false;
@@ -89,27 +91,11 @@
       currency: 'IDR',
     }).format(v);
 
-  // ────────────────────────────────────────────────────────────────
-  //  Rendering Helpers
-  // ────────────────────────────────────────────────────────────────
   function renderSkeletons(count) {
     elements.container.innerHTML = '';
     for (let i = 0; i < count; i++) {
-      elements.container.insertAdjacentHTML(
-        'beforeend',
-        `
-        <div class="product-card">
-          <div class="skeleton img"></div>
-          <div class="meta">
-            <div class="skeleton text"></div>
-            <div class="skeleton small"></div>
-          </div>
-          <div class="actions">
-            <div class="skeleton small" style="flex:1"></div>
-          </div>
-        </div>
-      `
-      );
+      const skeleton = elements.skeletonCardTemplate.content.cloneNode(true);
+      elements.container.appendChild(skeleton);
     }
   }
 
@@ -153,43 +139,54 @@
     }
 
     items.forEach((item) => {
-      const card = document.createElement('div');
-      card.className = `product-card ${item.stock === 0 ? 'out-of-stock' : ''}`;
+      const template = elements.productCardTemplate.content.cloneNode(true);
+      const card = template.querySelector('.product-card');
+      
+      // Add out-of-stock class if needed
+      if (item.stock === 0) {
+        card.classList.add('out-of-stock');
+      }
+      
+      // Set product link and image
       const imageUrl = item.image || item.main_image_path;
       const fullImageUrl = imageUrl ? (imageUrl.startsWith('http') ? imageUrl : backendBaseUrl + imageUrl) : '/public/images/placeholder.jpg';
-      card.innerHTML = `
-        <a href="/product-detail.html?id=${item.id}" class="product-link" aria-label="Lihat ${escapeHtml(item.name)}">
-          <img data-src="${fullImageUrl}" alt="${escapeHtml(item.name)}" loading="lazy">
-        </a>
-        <div class="meta">
-          <div class="title">${escapeHtml(item.name)}</div>
-          <div class="price">${formatPrice(item.price)}</div>
-          <a href="/store-detail?id=${item.store?.id || ''}" class="store" data-store-id="${item.store?.id || ''}" onclick="event.stopPropagation()">
-            ${escapeHtml(item.store?.name || 'Toko')}
-          </a>
-        </div>
-        <div class="actions">
-          <button class="btn-primary btn-add" data-id="${item.id}" ${
-        item.stock === 0 ? 'disabled' : ''
-      }>Tambah ke Keranjang</button>
-        </div>
-      `;
-
-      const addBtn = card.querySelector('.btn-add');
-      if (addBtn) {
-        if (isGuest) {
-          addBtn.disabled = true;
-          addBtn.title = 'Silakan login untuk menambahkan ke keranjang';
-        } else {
-          addBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            handleAddToCart(item.id, item.name, addBtn);
-          });
-        }
+      
+      const productLink = template.querySelector('[data-product-field="link"]');
+      productLink.href = `/product-detail.html?id=${item.id}`;
+      productLink.setAttribute('aria-label', `Lihat ${item.name}`);
+      
+      const img = template.querySelector('[data-product-field="image"]');
+      img.setAttribute('data-src', fullImageUrl);
+      img.alt = item.name;
+      
+      // Set product details
+      template.querySelector('[data-product-field="name"]').textContent = item.name;
+      template.querySelector('[data-product-field="price"]').textContent = formatPrice(item.price);
+      
+      const storeLink = template.querySelector('[data-product-field="storeLink"]');
+      storeLink.href = `/store-detail?id=${item.store?.id || ''}`;
+      storeLink.textContent = item.store?.name || 'Toko';
+      storeLink.setAttribute('data-store-id', item.store?.id || '');
+      storeLink.addEventListener('click', (e) => e.stopPropagation());
+      
+      // Set add to cart button
+      const addBtn = template.querySelector('[data-product-field="addBtn"]');
+      addBtn.setAttribute('data-id', item.id);
+      
+      if (item.stock === 0) {
+        addBtn.disabled = true;
+      } else if (isGuest) {
+        addBtn.disabled = true;
+        addBtn.title = 'Silakan login untuk menambahkan ke keranjang';
+      } else {
+        addBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          handleAddToCart(item.id, item.name, addBtn);
+        });
       }
 
-      container.appendChild(card);
+      container.appendChild(template);
     });
 
     // Lazy load images
@@ -237,12 +234,8 @@
   }
 
   function applyFilterOptionsFromData(items) {
-    // This function is no longer used for categories but kept for compatibility
   }
 
-  // ────────────────────────────────────────────────────────────────
-  // Product Loading Logic
-  // ────────────────────────────────────────────────────────────────
   function loadProducts(overrideParams = {}) {
     if (isFetching) return;
     isFetching = true;
@@ -316,9 +309,6 @@
       });
   }
 
-  // ────────────────────────────────────────────────────────────────
-  // Auth & Cart Functions
-  // ────────────────────────────────────────────────────────────────
 
   function updateCartCount(count) {
     
@@ -350,9 +340,6 @@
     }
   }
 
-  // ────────────────────────────────────────────────────────────────
-  // Add to Cart Handler
-  // ────────────────────────────────────────────────────────────────
   async function handleAddToCart(productId, productName, button) {
     if (!productId || isGuest) return;
     
@@ -377,7 +364,7 @@
         button.classList.add('success-state');
 
         // Update cart count
-        await loadCartCount({ id: true }); // Pass truthy value to indicate user is logged in
+        await loadCartCount({ id: true }); 
 
         // Show toast notification
         showToast(`${productName} berhasil ditambahkan ke keranjang`);
@@ -414,38 +401,10 @@
       setTimeout(() => toast.remove(), 300);
     }, 3000);
   }
-  
-  // Add CSS animations
-  const style = document.createElement('style');
-  style.textContent = `
-    @keyframes slideIn {
-      from {
-        transform: translateY(100px);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
-    }
-    @keyframes slideOut {
-      from {
-        transform: translateY(0);
-        opacity: 1;
-      }
-      to {
-        transform: translateY(100px);
-        opacity: 0;
-      }
-    }
-  `;
-  document.head.appendChild(style);
 
-  // ────────────────────────────────────────────────────────────────
-  // Initialization
-  // ────────────────────────────────────────────────────────────────
+
   checkAuth().then((user) => {
-    // Allow guest (no user) and buyers, but not sellers
+    // Allow guest and buyers, but not sellers
     if (user && user.role === 'SELLER') {
       // Redirect sellers to their dashboard
       window.location.href = '/seller-dashboard';
