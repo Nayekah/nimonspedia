@@ -303,49 +303,49 @@
 <br/>
 
 ## Google Lighthouse
-<br/>a.<p align="center">
+<br/>Product Discovery (Home) Page<p align="center">
     <img src="https://github.com/user-attachments/assets/cbed7667-7318-49c1-b85b-1785d82a8c56" width="1000">
 </p>
-<br/>b.<p align="center">
+<br/>Login Page<p align="center">
     <img src="https://github.com/user-attachments/assets/febb4522-63bb-419a-987d-f8a88e405e47"width="1000">
 </p>
-<br/>c.<p align="center">
+<br/>Register Page<p align="center">
     <img src="https://github.com/user-attachments/assets/11663f90-d9ca-4050-91cb-1ad8612713dd"width="1000">
 </p>
-<br/>d.<p align="center">
+<br/>Product Discovery (Home) Page - 2<p align="center">
     <img src="https://github.com/user-attachments/assets/af6067e6-af1c-4894-92ad-4c8c02687bb0"width="1000">
 </p>
-<br/>e.<p align="center">
+<br/>Product Detail Page<p align="center">
     <img src="https://github.com/user-attachments/assets/39c81ce0-c7ff-4712-96dd-55bd1c3a60df"width="1000">
 </p>
-<br/>f.<p align="center">
+<br/>Store Detail Page<p align="center">
     <img src="https://github.com/user-attachments/assets/dde326da-2053-49ac-a55a-402f69dc766a"width="1000">
 </p>
-<br/>g.<p align="center">
+<br/>Cart Page<p align="center">
     <img src="https://github.com/user-attachments/assets/f53dad84-e7b3-469b-acf6-52bf89c68b92"width="1000">
 </p>
-<br/>h.<p align="center">
+<br/>Checkout Page<p align="center">
     <img src="https://github.com/user-attachments/assets/a4399100-014a-4fb1-a4a5-b85c776e66ea"width="1000">
 </p>
-<br/>i.<p align="center">
+<br/>Profile Page<p align="center">
     <img src="https://github.com/user-attachments/assets/d15e4d17-aa1d-4cb5-886f-9a954fd73249"width="1000">
 </p>
-<br/>j.<p align="center">
+<br/>Order History Page<p align="center">
     <img src="https://github.com/user-attachments/assets/e52450f9-034d-44cb-a8b4-e7cb66e368e4"width="1000">
 </p>
-<br/>k.<p align="center">
+<br/>Seller Dashboard Page<p align="center">
     <img src="https://github.com/user-attachments/assets/800196ec-55aa-47e5-a0c5-5d6651b355d0"width="1000">
 </p>
-<br/>l.<p align="center">
+<br/>Product Management Page<p align="center">
     <img src="https://github.com/user-attachments/assets/233ffb1f-d932-4472-86ef-6c135601a833"width="1000">
 </p>
-<br/>m.<p align="center">
+<br/>Order Management Page<p align="center">
     <img src="https://github.com/user-attachments/assets/a03f70fb-4769-483c-9616-a78cbebc499e"width="1000">
 </p>
-<br/>n.<p align="center">
+<br/>Add Product Page<p align="center">
     <img src="https://github.com/user-attachments/assets/a0e5b0e8-bfff-4966-84e9-288293dbe9db"width="1000">
 </p>
-<br/>o.<p align="center">
+<br/>Edit Product Page<p align="center">
     <img src="https://github.com/user-attachments/assets/357dada0-11bf-4d35-97f4-a44488cdba70"width="1000">
 </p>
 
