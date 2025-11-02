@@ -9,6 +9,29 @@
 
 <p align="justify">Nimonspedia is a sophisticated marketplace platform that bridges independent sellers and curious buyers in a vibrant neighborhood lane. Built with pure PHP, vanilla JavaScript, and CSS, the platform serves as a bridge between sellers and buyers, offering curated discoveries, an effortless checkout, and a lively hub.</p>
 
+<br/>
+
+<br/>
+<div align="center">
+  <h3>Tech Stacks and Languages</h3>
+
+  <p>
+    <img src="https://github.com/user-attachments/assets/c2e36193-9d0c-4b91-8012-1e2431293810" alt="HTML" width="250"/>
+    <img src="https://github.com/user-attachments/assets/d5f66dce-f292-448a-af3e-3c86e79be095" alt="CSS" width="250"/>
+    <img src="https://github.com/user-attachments/assets/a2d56040-b73c-4dd5-b5ca-273ec1844c6e" alt="JavaScript" width="250"/>
+    <img src="https://github.com/user-attachments/assets/aa0f83a5-fb8e-4c0c-86b2-35366aca8c38" alt="PHP" width="250"/>
+  </p>
+</div>
+
+
+ <p align="center">
+    <br />
+    <a href="https://docs.google.com/document/d/1yRob_lVkXaBSFNj49sAJUPy2ErAn7Smg7SrJkUjiaDM/edit?tab=t.0#heading=h.p65340pdgnna">Requirements</a>
+    ·
+    <a href="https://github.com/Labpro-22/milestone-1-tugas-besar-if-3110-web-based-development-k02-02/releases/">Releases</a>
+    ·
+    <a href="https://github.com/Labpro-22/milestone-1-tugas-besar-if-3110-web-based-development-k02-02/blob/main/LICENSE">License</a>
+</p>
 
 <br/>
 
@@ -303,6 +326,11 @@
 <br/>
 
 ## Google Lighthouse
+<div style="text-align: justify;" class="justify-force">
+  A majority of the concerns identified in the Lighthouse benchmark stem from the Accessibility category, which can be easily resolved by incorporating the aria-label attribute into buttons or anchors that lack any text (for instance, icons). Additionally, there are some performance problems on the page displaying images, which can be readily addressed by compressing the images.
+</div>
+
+---
 <br/>Product Discovery (Home) Page<p align="center">
     <img src="https://github.com/user-attachments/assets/cbed7667-7318-49c1-b85b-1785d82a8c56" width="1000">
 </p>
@@ -349,6 +377,8 @@
     <img src="https://github.com/user-attachments/assets/357dada0-11bf-4d35-97f4-a44488cdba70"width="1000">
 </p>
 
+<br/>
+
 ## Contributor
 
 <div align="center">
@@ -361,3 +391,16 @@
 | 13622076 | Ziyan Agil Nur Ramadhan      | Product Discovery, Order History, User Profile     | Product Discovery, Order History, User Profile  |
 
 </div>
+
+
+<br/>
+<br/>
+
+<p align="center">
+    <img src="https://github.com/user-attachments/assets/7557bcfd-f8cd-4e43-bffe-5e80f9a7e0e3" width="250">
+</p>
+
+ <div align="center">
+ Nimonspedia • © 2025 • All Rights Reserved
+ </div>
+
