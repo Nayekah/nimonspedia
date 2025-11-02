@@ -75,6 +75,10 @@
     border-radius: 12px;
     border: 1px solid #d9d9d9;
 }
+.quill-editor.input-error .ql-toolbar,
+.quill-editor.input-error .ql-container {
+    border-color: #f94144;
+}
 .quill-editor .ql-toolbar {
     border-top-left-radius: 12px;
     border-top-right-radius: 12px;

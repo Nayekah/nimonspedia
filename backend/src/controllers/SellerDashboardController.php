@@ -42,6 +42,9 @@ class SellerDashboardController extends Controller {
             return;
         }
 
+        // Auto-complete deliveries that have passed delivery_time
+        $this->orderModel->completeDueDeliveries($store['store_id']);
+
         $totalProducts = $this->productModel->countByStore($store['store_id']);
         $lowStockProducts = $this->productModel->countLowStockByStore($store['store_id']);
         $pendingOrders = $this->orderModel->countByStoreAndStatuses($store['store_id'], ['waiting_approval']);
@@ -97,7 +100,8 @@ class SellerDashboardController extends Controller {
         }
 
         $filters = [
-            'statuses' => ['received']
+            'statuses' => ['received'],
+            'date_type' => 'received'
         ];
 
         $dateFromRaw = $_GET['date_from'] ?? null;
@@ -168,7 +172,8 @@ class SellerDashboardController extends Controller {
 
         $exportTime = new DateTime('now', new DateTimeZone('Asia/Jakarta'));
         fputcsv($handle, ['Nama Toko', InputSanitizer::sanitizeText($store['store_name'])]);
-        fputcsv($handle, ['Periode Data', $periodLabel]);
+        fputcsv($handle, ['Periode Data (Tanggal Diterima)', $periodLabel]);
+        fputcsv($handle, ['Status Order', 'Hanya order yang diterima (RECEIVED)']);
         fputcsv($handle, ['Diekspor Pada', $exportTime->format('d M Y H:i:s T')]);
         fputcsv($handle, []);
 
@@ -179,13 +184,13 @@ class SellerDashboardController extends Controller {
             'Harga (IDR)',
             'Stok Saat Ini',
             'Nilai Persediaan (IDR)',
-            'Total Order',
-            'Total Produk Terjual',
+            'Total Order Diterima',
+            'Total Produk Terjual (Diterima)',
             'Rata-rata Item per Order',
-            'Total Pendapatan (IDR)',
+            'Total Pendapatan Diterima (IDR)',
             'Pendapatan per Order (IDR)',
             'Kontribusi Pendapatan (%)',
-            'Order Terakhir'
+            'Order Terakhir Diterima'
         ]);
 
         foreach ($performance as $row) {
@@ -285,17 +290,17 @@ class SellerDashboardController extends Controller {
         ]);
 
         fputcsv($handle, []);
-        fputcsv($handle, ['Ringkasan Insight', 'Nilai']);
+        fputcsv($handle, ['Ringkasan Insight (Hanya Order RECEIVED)', 'Nilai']);
         fputcsv($handle, ['Total Produk Dianalisis', $totalProducts]);
-        fputcsv($handle, ['Produk Memiliki Order', $productsWithOrders]);
-        fputcsv($handle, ['Produk Tanpa Order', $productsWithoutOrders]);
-        fputcsv($handle, ['Total Order', $totalOrders]);
-        fputcsv($handle, ['Total Unit Terjual', $totalQuantity]);
-        fputcsv($handle, ['Total Pendapatan', number_format($totalRevenue, 0, ',', '.')]);
+        fputcsv($handle, ['Produk Memiliki Order Diterima', $productsWithOrders]);
+        fputcsv($handle, ['Produk Tanpa Order Diterima', $productsWithoutOrders]);
+        fputcsv($handle, ['Total Order Diterima', $totalOrders]);
+        fputcsv($handle, ['Total Unit Terjual (Diterima)', $totalQuantity]);
+        fputcsv($handle, ['Total Pendapatan Diterima (Masuk ke Saldo)', number_format($totalRevenue, 0, ',', '.')]);
         fputcsv($handle, ['Saldo Toko Saat Ini', number_format($storeBalance, 0, ',', '.')]);
         fputcsv($handle, ['Nilai Persediaan Saat Ini', number_format($totalInventoryValue, 0, ',', '.')]);
-        fputcsv($handle, ['Average Order Value', number_format($averageOrderValue, 0, ',', '.')]);
-        fputcsv($handle, ['Rata-rata Unit per Order', number_format($aggregateAverageItems, 2, ',', '.')]);
+        fputcsv($handle, ['Average Order Value (Order Diterima)', number_format($averageOrderValue, 0, ',', '.')]);
+        fputcsv($handle, ['Rata-rata Unit per Order (Order Diterima)', number_format($aggregateAverageItems, 2, ',', '.')]);
 
         if ($topRevenueProduct && $topRevenueProduct['total_revenue'] > 0) {
             $topRevenueShare = $totalRevenue > 0 ? ($topRevenueProduct['total_revenue'] / $totalRevenue) * 100 : 0;
@@ -355,7 +360,7 @@ class SellerDashboardController extends Controller {
         }
 
         $rules = [
-            'store_name' => ['required', 'max:200'],
+            'store_name' => ['required', 'max:100'],
             'store_description' => ['required']
         ];
 
@@ -365,8 +370,8 @@ class SellerDashboardController extends Controller {
             $storeName = trim((string)$data['store_name']);
             $storeNameLength = function_exists('mb_strlen') ? mb_strlen($storeName) : strlen($storeName);
 
-            if ($storeNameLength > 200) {
-                $errors['store_name'] = 'Nama toko tidak boleh lebih dari 200 karakter.';
+            if ($storeNameLength > 100) {
+                $errors['store_name'] = 'Nama toko tidak boleh lebih dari 100 karakter.';
             }
         }
 
@@ -408,14 +413,19 @@ class SellerDashboardController extends Controller {
             $logoPath = $uploaded;
         }
 
-        $updated = $this->storeModel->updateStore($store['store_id'], [
-            'store_name' => InputSanitizer::sanitizeText($data['store_name']),
-            'store_description' => HTMLSanitizer::sanitize($data['store_description']),
-            'store_logo_path' => $logoPath
-        ]);
+        try {
+            $updated = $this->storeModel->updateStore($store['store_id'], [
+                'store_name' => InputSanitizer::sanitizeText($data['store_name']),
+                'store_description' => HTMLSanitizer::sanitize($data['store_description']),
+                'store_logo_path' => $logoPath
+            ]);
 
-        if (!$updated) {
-            Response::error('Failed to update store', 500);
+            if (!$updated) {
+                Response::error('Failed to update store', 500);
+                return;
+            }
+        } catch (Exception $e) {
+            Response::error($e->getMessage(), 422);
             return;
         }
 
@@ -439,18 +449,52 @@ class SellerDashboardController extends Controller {
         $uploadPath = $config->get('upload_path') . $folder . '/';
 
         if (!file_exists($uploadPath)) {
-            mkdir($uploadPath, 0755, true);
+            if (!mkdir($uploadPath, 0755, true)) {
+                error_log("Failed to create upload directory: $uploadPath");
+                return null;
+            }
         }
 
-        $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $filename = uniqid() . '_' . time() . '.' . $extension;
-        $destination = $uploadPath . $filename;
-
-        if (move_uploaded_file($file['tmp_name'], $destination)) {
-            return '/uploads/' . $folder . '/' . $filename;
+        // Validasi bahwa file benar-benar image
+        if (!ImageProcessor::isValidImage($file)) {
+            error_log("Invalid image file detected in upload");
+            return null;
         }
 
-        return null;
+        // Generate nama file yang unik dan aman
+        $uniqueFilename = ImageProcessor::generateUniqueFilename($file['name'], 'store');
+        $tempDestination = $uploadPath . 'temp_' . $uniqueFilename;
+        $finalDestination = $uploadPath . $uniqueFilename;
+
+        // Upload file ke temporary location
+        if (!move_uploaded_file($file['tmp_name'], $tempDestination)) {
+            error_log("Failed to move uploaded file");
+            return null;
+        }
+
+        // Resize dan compress image
+        $processed = ImageProcessor::resizeAndCompress(
+            $tempDestination,
+            $finalDestination,
+            800,  // Max width untuk store logo
+            800,  // Max height untuk store logo
+            85    // Quality
+        );
+
+        // Hapus temporary file
+        if (file_exists($tempDestination)) {
+            @unlink($tempDestination);
+        }
+
+        if (!$processed) {
+            error_log("Failed to process image");
+            if (file_exists($finalDestination)) {
+                @unlink($finalDestination);
+            }
+            return null;
+        }
+
+        return '/uploads/' . $folder . '/' . $uniqueFilename;
     }
 }
 ?>

@@ -1,6 +1,6 @@
 (function() {
     'use strict';
-    const MAX_NAME_LENGTH = 200;
+    const MAX_NAME_LENGTH = 100;
     const MAX_DESCRIPTION_LENGTH = 1000;
     const MAX_INT_VALUE = 2147483647;
     const numberFormatter = typeof Intl !== 'undefined' && typeof Intl.NumberFormat === 'function'
@@ -84,6 +84,12 @@
     function bindEvents() {
         elements.form.addEventListener('submit', handleSubmit);
         elements.logoutButton.addEventListener('click', () => logout());
+
+        const mobileLogout = document.getElementById('mobileLogoutButton');
+        if (mobileLogout) {
+            mobileLogout.addEventListener('click', () => logout());
+        }
+
         elements.cancelButton.addEventListener('click', () => window.location.href = '/seller-products');
         elements.changeImageButton.addEventListener('click', () => {
             elements.imagePreviewContainer.classList.add('seller-hidden');
@@ -132,35 +138,46 @@
     }
 
     function loadPageData() {
-        Promise.all([
-            AjaxUtils.get(API_BASE_URL + '/seller/categories', { credentials: true }),
-            AjaxUtils.get(API_BASE_URL + '/seller/products/' + productId, { credentials: true })
-        ])
-        .then(([categoriesResponse, productResponse]) => {
-            if (categoriesResponse.data.success) {
-                const categories = categoriesResponse.data.data.categories;
-                elements.categorySelect.innerHTML = '<option value="">Pilih Kategori</option>';
-                categories.forEach(cat => {
-                    const option = document.createElement('option');
-                    option.value = cat.category_id;
-                    option.textContent = cat.name;
-                    elements.categorySelect.appendChild(option);
-                });
-            } else {
-                throw new Error('Gagal memuat kategori');
-            }
-            if (productResponse.data.success) {
-                populateForm(productResponse.data.data);
-            } else {
-                throw new Error(productResponse.data.message || 'Gagal memuat data produk');
-            }
-            elements.formLoading.classList.add('seller-hidden');
-            elements.form.classList.remove('seller-hidden');
-        })
-        .catch(error => {
-            elements.formLoading.classList.add('seller-hidden');
-            showFormAlert(getErrorMessage(error), 'error');
-        });
+        AjaxUtils.get(API_BASE_URL + '/seller/products/' + productId, { credentials: true })
+            .then(productResponse => {
+                if (!productResponse.data.success) {
+                    throw new Error(productResponse.data.message || 'Gagal memuat data produk');
+                }
+
+                return AjaxUtils.get(API_BASE_URL + '/seller/categories', { credentials: true })
+                    .then(categoriesResponse => {
+                        if (categoriesResponse.data.success) {
+                            const categories = categoriesResponse.data.data.categories;
+                            elements.categorySelect.innerHTML = '<option value="">Pilih Kategori</option>';
+                            categories.forEach(cat => {
+                                const option = document.createElement('option');
+                                option.value = cat.category_id;
+                                option.textContent = cat.name;
+                                elements.categorySelect.appendChild(option);
+                            });
+                        }
+
+                        populateForm(productResponse.data.data);
+                        elements.formLoading.classList.add('seller-hidden');
+                        elements.form.classList.remove('seller-hidden');
+                    });
+            })
+            .catch(error => {
+                // Immediately redirect on 404 or product not found, before showing any error
+                if (error.status === 404 || (error.data && error.data.message && error.data.message.toLowerCase().includes('tidak ditemukan'))) {
+                    window.location.replace('/404');
+                    return;
+                }
+
+                // For network errors or other issues, also redirect to avoid confusion
+                if (!error.status || error.message === 'Network error occurred') {
+                    window.location.replace('/404');
+                    return;
+                }
+
+                elements.formLoading.classList.add('seller-hidden');
+                showFormAlert(getErrorMessage(error), 'error');
+            });
     }
     
     function populateForm(product) {
@@ -184,13 +201,15 @@
     function handleImagePreview(event) {
         const file = event.target.files[0];
         if (file) {
-            state.hasNewFile = true;
-            if (file.size > 2 * 1024 * 1024) { // > 2MB
-                showFieldError('product_image', 'Ukuran file tidak boleh lebih dari 2MB.');
+            if (file.size > 2 * 1024 * 1024) {
+                markFieldAsError('product_image');
+                showToast('Ukuran file tidak boleh lebih dari 2MB.', 'error');
                 event.target.value = '';
                 state.hasNewFile = false;
                 return;
             }
+
+            state.hasNewFile = true;
             const reader = new FileReader();
             reader.onload = (e) => {
                 elements.imagePreview.src = e.target.result;
@@ -205,82 +224,93 @@
     function validateForm() {
         clearAllErrors();
         let isValid = true;
+        let firstErrorMessage = null;
+        let firstErrorField = null;
+
         const nameValue = elements.inputs.product_name.value.trim();
         const priceRaw = elements.inputs.price.value.trim();
         const stockRaw = elements.inputs.stock.value.trim();
         let sanitizedPriceValue = null;
         let sanitizedStockValue = null;
 
+        const registerError = (field, message) => {
+            markFieldAsError(field);
+            if (!firstErrorMessage) {
+                firstErrorMessage = message;
+                firstErrorField = field;
+            }
+            isValid = false;
+        };
+
         if (!nameValue) {
-            showFieldError('product_name', 'Nama produk wajib diisi.');
-            isValid = false;
+            registerError('product_name', 'Nama produk wajib diisi.');
         } else if (nameValue.length > MAX_NAME_LENGTH) {
-            showFieldError('product_name', 'Nama produk tidak boleh lebih dari ' + MAX_NAME_LENGTH + ' karakter.');
-            isValid = false;
+            registerError('product_name', 'Nama produk tidak boleh lebih dari ' + MAX_NAME_LENGTH + ' karakter.');
         }
+
         if (!elements.inputs.category_id.value) {
-            showFieldError('category_id', 'Kategori wajib dipilih.');
-            isValid = false;
+            registerError('category_id', 'Kategori wajib dipilih.');
         }
+
         if (priceRaw === '') {
-            showFieldError('price', 'Harga wajib diisi.');
-            isValid = false;
+            registerError('price', 'Harga wajib diisi.');
         } else if (!/^\d+$/.test(priceRaw)) {
-            showFieldError('price', 'Harga harus berupa angka bulat.');
-            isValid = false;
+            registerError('price', 'Harga harus berupa angka bulat.');
         } else {
             const priceValue = parseInt(priceRaw, 10);
             if (priceValue < 1000) {
-                showFieldError('price', 'Harga minimal Rp 1.000.');
-                isValid = false;
+                registerError('price', 'Harga minimal Rp 1.000.');
             } else if (priceValue > MAX_INT_VALUE) {
-                showFieldError('price', 'Harga maksimal ' + MAX_INT_DISPLAY + '.');
-                isValid = false;
+                registerError('price', 'Harga maksimal ' + MAX_INT_DISPLAY + '.');
             } else {
                 sanitizedPriceValue = priceValue.toString();
             }
         }
-        if (stockRaw === '') { 
-            showFieldError('stock', 'Stok wajib diisi.');
-            isValid = false;
+
+        if (stockRaw === '') {
+            registerError('stock', 'Stok wajib diisi.');
         } else if (!/^\d+$/.test(stockRaw)) {
-            showFieldError('stock', 'Stok harus berupa angka bulat.');
-            isValid = false;
+            registerError('stock', 'Stok harus berupa angka bulat.');
         } else {
             const stockValue = parseInt(stockRaw, 10);
             if (stockValue < 0) {
-                showFieldError('stock', 'Stok minimal 0.');
-                isValid = false;
+                registerError('stock', 'Stok minimal 0.');
             } else if (stockValue > MAX_INT_VALUE) {
-                showFieldError('stock', 'Stok maksimal ' + MAX_INT_DISPLAY + '.');
-                isValid = false;
+                registerError('stock', 'Stok maksimal ' + MAX_INT_DISPLAY + '.');
             } else {
                 sanitizedStockValue = stockValue.toString();
             }
         }
+
         const descriptionText = quill.getText().trim();
         const descLength = descriptionText.length;
         if (descLength === 0) {
-            showFieldError('description', 'Deskripsi wajib diisi.');
-            isValid = false;
+            registerError('description', 'Deskripsi wajib diisi.');
         } else if (descLength > MAX_DESCRIPTION_LENGTH) {
-            showFieldError('description', 'Deskripsi tidak boleh lebih dari ' + MAX_DESCRIPTION_LENGTH + ' karakter.');
-            isValid = false;
+            registerError('description', 'Deskripsi tidak boleh lebih dari ' + MAX_DESCRIPTION_LENGTH + ' karakter.');
         }
+
         if (state.hasNewFile && !elements.inputs.product_image.files[0]) {
-             showFieldError('product_image', 'File baru tidak valid atau batal dipilih.');
-             isValid = false;
+            registerError('product_image', 'File baru tidak valid atau batal dipilih.');
         }
-        if (isValid) {
-            elements.inputs.product_name.value = nameValue;
-            if (sanitizedPriceValue !== null) {
-                elements.inputs.price.value = sanitizedPriceValue;
+
+        if (!isValid) {
+            if (firstErrorMessage) {
+                showToast(firstErrorMessage, 'error');
             }
-            if (sanitizedStockValue !== null) {
-                elements.inputs.stock.value = sanitizedStockValue;
-            }
+            focusField(firstErrorField);
+            return false;
         }
-        return isValid;
+
+        elements.inputs.product_name.value = nameValue;
+        if (sanitizedPriceValue !== null) {
+            elements.inputs.price.value = sanitizedPriceValue;
+        }
+        if (sanitizedStockValue !== null) {
+            elements.inputs.stock.value = sanitizedStockValue;
+        }
+
+        return true;
     }
 
     function handleSubmit(event) {
@@ -348,28 +378,98 @@
         elements.saveButton.querySelector('.btn-text').classList.toggle('seller-hidden', isLoading);
         elements.saveButton.querySelector('.btn-loading').classList.toggle('seller-hidden', !isLoading);
     }
-    function showFieldError(field, message) {
-        const errorEl = document.getElementById(`error_${field}`);
-        if (errorEl) { errorEl.textContent = message; }
-    }
-    function clearFieldError(field) {
-        const errorEl = document.getElementById(`error_${field}`);
-        if (errorEl) { errorEl.textContent = ''; }
-    }
-    function clearAllErrors() {
-        document.querySelectorAll('.form-error-msg').forEach(el => el.textContent = '');
-        elements.formAlert.classList.add('seller-hidden');
-    }
-    function handleServerErrors(errors) {
-        for (const key in errors) {
-            showFieldError(key, errors[key]);
+    function getFieldElement(field) {
+        switch (field) {
+            case 'product_image':
+                return elements.imageUploadBox;
+            case 'description':
+                return elements.inputs.description;
+            default:
+                return elements.inputs[field];
         }
     }
+
+    function markFieldAsError(field) {
+        const target = getFieldElement(field);
+        if (target && target.classList) {
+            target.classList.add('input-error');
+        }
+        const messageEl = document.getElementById(`error_${field}`);
+        if (messageEl) {
+            messageEl.textContent = '';
+        }
+    }
+
+    function clearFieldError(field) {
+        const target = getFieldElement(field);
+        if (target && target.classList) {
+            target.classList.remove('input-error');
+        }
+        const messageEl = document.getElementById(`error_${field}`);
+        if (messageEl) {
+            messageEl.textContent = '';
+        }
+    }
+
+    function clearAllErrors() {
+        Object.keys(elements.inputs).forEach(field => {
+            clearFieldError(field);
+        });
+        if (elements.imageUploadBox) {
+            elements.imageUploadBox.classList.remove('input-error');
+        }
+        if (elements.formAlert) {
+            elements.formAlert.classList.add('seller-hidden');
+            elements.formAlert.textContent = '';
+        }
+    }
+
+    function focusField(field) {
+        if (!field) {
+            return;
+        }
+        if (field === 'description') {
+            if (quill) {
+                quill.focus();
+                return;
+            }
+            const editor = elements.inputs.description;
+            if (editor && typeof editor.focus === 'function') {
+                editor.focus();
+            }
+            return;
+        }
+        const input = elements.inputs[field];
+        if (input && typeof input.focus === 'function') {
+            input.focus();
+            return;
+        }
+        if (field === 'product_image' && elements.imageInput && typeof elements.imageInput.focus === 'function') {
+            elements.imageInput.focus();
+        }
+    }
+
+    function handleServerErrors(errors) {
+        if (!errors || typeof errors !== 'object') {
+            return;
+        }
+
+        let firstMessage = null;
+        Object.keys(errors).forEach(key => {
+            const message = Array.isArray(errors[key]) ? errors[key][0] : errors[key];
+            markFieldAsError(key);
+            if (!firstMessage && message) {
+                firstMessage = message;
+            }
+        });
+
+        if (firstMessage) {
+            showToast(firstMessage, 'error');
+        }
+    }
+
     function showFormAlert(message, type = 'error') {
-        elements.formAlert.textContent = message;
-        elements.formAlert.className = `seller-alert ${type === 'success' ? 'seller-alert-success' : 'seller-alert-error'}`;
-        elements.formAlert.classList.remove('seller-hidden');
-        window.scrollTo(0, 0);
+        showToast(message, type === 'success' ? 'success' : 'error');
     }
     function showToast(message, type = 'success') {
         elements.toast.textContent = message;

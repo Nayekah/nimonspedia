@@ -357,6 +357,10 @@
     width: 60%;
 }
 
+.skeleton-fill {
+    flex: 1;
+}
+
 @keyframes shimmer {
     0% {
         background-position: -200% 0;
@@ -568,6 +572,28 @@
     to {
         transform: translateY(0);
         opacity: 1;
+    }
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateY(100px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOut {
+    from {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateY(100px);
+        opacity: 0;
     }
 }
 

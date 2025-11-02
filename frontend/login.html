@@ -36,6 +36,8 @@
                             <div class="form-group">
                                 <label for="email">Email</label>
                                 <input type="email" id="email" name="email" placeholder="Contoh: nama@email.com" autocomplete="email" maxlength="255" required>
+                                <div class="field-error" id="email-error"></div>
+                                <div class="field-success" id="email-success"></div>
                             </div>
 
                             <div class="form-group">
@@ -51,6 +53,8 @@
                                         </svg>
                                     </button>
                                 </div>
+                                <div class="field-error" id="password-error"></div>
+                                <div class="field-success" id="password-success"></div>
                             </div>
 
                             <div id="error-message" class="error-message" role="alert"></div>
@@ -70,6 +74,10 @@
     </main>
 
     <footer class="site-footer">© 2025, Nimonspedia LLC</footer>
+
+    <div id="app-toast" class="app-toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <span class="app-toast__message"></span>
+    </div>
 
     <script src="js/config.js"></script>
     <script src="js/ajax-utils.js"></script>

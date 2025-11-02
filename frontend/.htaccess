@@ -1,24 +1,52 @@
-# Prevent directory listing
-Options -Indexes
+# Prevent directory listing and disable MultiViews to avoid Apache guessing "/login" for "/login/anything"
+Options -Indexes -MultiViews
+
+# Custom Error Pages
+ErrorDocument 404 /404.html
+ErrorDocument 500 /500.html
+ErrorDocument 403 /404.html
 
 # Enable Rewrite Engine
 RewriteEngine On
 RewriteBase /
+
+# Block path traversal attempts
+RewriteCond %{THE_REQUEST} \.\./
+RewriteRule .* - [F,L]
+
+# Block requests with null bytes
+RewriteCond %{THE_REQUEST} \0
+RewriteRule .* - [F,L]
 
 # Remove trailing slash if not a directory
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_URI} (.+)/$
 RewriteRule ^ %1 [L,R=301]
 
-# Remove .html extension if it exists in URL
-RewriteCond %{THE_REQUEST} ^[A-Z]{3,}\s([^.]+)\.html [NC]
+# Remove .html extension if it exists in URL (skip custom error pages)
+RewriteCond %{REQUEST_URI} !^/(404|500)(\.html)?$ [NC]
+RewriteCond %{THE_REQUEST} \s/+([^.]+)\.html [NC]
 RewriteRule ^ %1 [R=301,L]
+
+# Force custom 404 when a static page is requested with extra path segments (e.g., /login/abc)
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{REQUEST_FILENAME} \.html$ [NC]
+RewriteCond %{REQUEST_URI} !^/(404|500)(\.html)?$ [NC]
+RewriteCond %{PATH_INFO} .+
+RewriteRule ^ - [R=404,L]
 
 # Add .html extension internally for files that exist
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}.html -f
 RewriteRule ^(.+)$ $1.html [L,QSA]
+
+# Return custom 404 for any other unmatched path
+RewriteCond %{REQUEST_URI} !^/(404|500)(\.html)?$ [NC]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html !-f
+RewriteRule . - [R=404,L]
 
 # Serve index.html for root directory
 DirectoryIndex index.html

@@ -66,7 +66,7 @@ class AuthController extends Controller {
         ];
 
         if ($data['role'] === 'SELLER') {
-            $rules['store_name'] = ['required', 'max:200'];
+            $rules['store_name'] = ['required', 'max:100'];
             $rules['store_description'] = ['required'];
         }
 
@@ -97,8 +97,8 @@ class AuthController extends Controller {
                     ? mb_strlen($storeName)
                     : strlen($storeName);
 
-                if ($storeNameLength > 200) {
-                    $errors['store_name'] = 'Nama toko tidak boleh lebih dari 200 karakter.';
+                if ($storeNameLength > 100) {
+                    $errors['store_name'] = 'Nama toko tidak boleh lebih dari 100 karakter.';
                 }
             }
         }
@@ -265,20 +265,54 @@ class AuthController extends Controller {
     private function uploadFile($file, $folder) {
         $config = Config::getInstance();
         $uploadPath = $config->get('upload_path') . $folder . '/';
-        
+
         if (!file_exists($uploadPath)) {
-            mkdir($uploadPath, 0755, true);
+            if (!mkdir($uploadPath, 0755, true)) {
+                error_log("Failed to create upload directory: $uploadPath");
+                return null;
+            }
         }
 
-        $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-        $filename = uniqid() . '_' . time() . '.' . $extension;
-        $destination = $uploadPath . $filename;
-
-        if (move_uploaded_file($file['tmp_name'], $destination)) {
-            return '/uploads/' . $folder . '/' . $filename;
+        // Validasi bahwa file benar-benar image
+        if (!ImageProcessor::isValidImage($file)) {
+            error_log("Invalid image file detected in upload");
+            return null;
         }
 
-        return null;
+        // Generate nama file yang unik dan aman
+        $uniqueFilename = ImageProcessor::generateUniqueFilename($file['name'], 'store');
+        $tempDestination = $uploadPath . 'temp_' . $uniqueFilename;
+        $finalDestination = $uploadPath . $uniqueFilename;
+
+        // Upload file ke temporary location
+        if (!move_uploaded_file($file['tmp_name'], $tempDestination)) {
+            error_log("Failed to move uploaded file");
+            return null;
+        }
+
+        // Resize dan compress image
+        $processed = ImageProcessor::resizeAndCompress(
+            $tempDestination,
+            $finalDestination,
+            800,  // Max width untuk store logo
+            800,  // Max height untuk store logo
+            85    // Quality
+        );
+
+        // Hapus temporary file
+        if (file_exists($tempDestination)) {
+            @unlink($tempDestination);
+        }
+
+        if (!$processed) {
+            error_log("Failed to process image");
+            if (file_exists($finalDestination)) {
+                @unlink($finalDestination);
+            }
+            return null;
+        }
+
+        return '/uploads/' . $folder . '/' . $uniqueFilename;
     }
 }
 ?>

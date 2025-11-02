@@ -35,15 +35,23 @@
 
     // Update cart badge
     function updateCartBadge(count) {
-        const cartBadge = document.getElementById('cartBadge');
-        if (cartBadge) {
-            cartBadge.textContent = count;
-            if (count > 0) {
-                cartBadge.classList.add('show');
+        const targets = [
+            document.getElementById('cartBadge'),
+            document.getElementById('cartBadgeMobile')
+        ];
+        const parsedCount = parseInt(count, 10);
+        const normalizedCount = Number.isFinite(parsedCount) ? Math.max(0, parsedCount) : 0;
+        const text = normalizedCount > 99 ? '99+' : String(normalizedCount);
+
+        targets.forEach(function(badge) {
+            if (!badge) return;
+            badge.textContent = text;
+            if (normalizedCount > 0) {
+                badge.classList.add('show');
             } else {
-                cartBadge.classList.remove('show');
+                badge.classList.remove('show');
             }
-        }
+        });
     }
 
     // Show top-up modal
@@ -223,6 +231,13 @@
         }
     }
 
+    function setupBuyerMobileLayout(cartCount) {
+        if (document.body) {
+            document.body.classList.add('with-mobile-nav');
+        }
+        updateCartBadge(cartCount);
+    }
+
     // Render Seller Navbar
     function renderSellerNavbar(user) {
         const template = document.getElementById('sellerNavbarTemplate');
@@ -280,6 +295,9 @@
     function initNavbar() {
         checkAuth().then(function(user) {
             const navbarContainer = document.getElementById('navbarContainer');
+            if (document.body) {
+                document.body.classList.remove('with-mobile-nav');
+            }
             if (!navbarContainer) return;
 
             // Clear existing content
@@ -305,6 +323,13 @@
                     navbarContainer.appendChild(navbar);
                 }
             }
+        }).catch(function() {
+            const navbarContainer = document.getElementById('navbarContainer');
+            if (document.body) {
+                document.body.classList.remove('with-mobile-nav');
+            }
+            if (!navbarContainer) return;
+            navbarContainer.innerHTML = renderGuestNavbar();
         });
     }
 

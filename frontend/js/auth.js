@@ -1,15 +1,133 @@
+let appToastTimer = null;
+
+function ensureAppToastElements() {
+    const container = document.getElementById('app-toast');
+    if (!container) {
+        console.warn('App toast container with id "app-toast" is missing');
+        return { container: null, messageEl: null };
+    }
+
+    let messageEl = container.querySelector('.app-toast__message');
+    if (!messageEl) {
+        messageEl = document.createElement('span');
+        messageEl.className = 'app-toast__message';
+        container.textContent = '';
+        container.appendChild(messageEl);
+    }
+
+    return { container, messageEl };
+}
+
+function showAppToast(message, type = 'error') {
+    const { container, messageEl } = ensureAppToastElements();
+    if (!container || !messageEl) {
+        return;
+    }
+    container.classList.remove('app-toast--error', 'app-toast--success');
+    container.classList.add(type === 'success' ? 'app-toast--success' : 'app-toast--error');
+    messageEl.textContent = message;
+
+    container.classList.add('app-toast--visible');
+
+    if (appToastTimer) {
+        clearTimeout(appToastTimer);
+    }
+    appToastTimer = setTimeout(() => {
+        container.classList.remove('app-toast--visible');
+        appToastTimer = null;
+    }, 3500);
+}
+
+function hideAppToast() {
+    const container = document.getElementById('app-toast');
+    if (!container) {
+        return;
+    }
+
+    container.classList.remove('app-toast--visible');
+    if (appToastTimer) {
+        clearTimeout(appToastTimer);
+        appToastTimer = null;
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.AppToast = window.AppToast || {};
+    window.AppToast.show = showAppToast;
+    window.AppToast.hide = hideAppToast;
+}
+
 function showError(message) {
     const errorDiv = document.getElementById('error-message');
     if (errorDiv) {
-        errorDiv.textContent = message;
-        errorDiv.classList.add('show');
+        errorDiv.textContent = '';
+        errorDiv.classList.remove('show');
     }
+    showAppToast(message, 'error');
 }
 
 function hideError() {
     const errorDiv = document.getElementById('error-message');
     if (errorDiv) {
+        errorDiv.textContent = '';
         errorDiv.classList.remove('show');
+    }
+    hideAppToast();
+}
+
+function showLoginFieldError(input, errorDiv, successDiv, message) {
+    if (input) {
+        input.classList.remove('success');
+        input.classList.add('error');
+    }
+
+    if (errorDiv) {
+        errorDiv.textContent = message;
+        errorDiv.classList.add('show');
+    }
+
+    if (successDiv) {
+        successDiv.textContent = '';
+        successDiv.classList.remove('show');
+    }
+}
+
+function showLoginFieldSuccess(input, errorDiv, successDiv, message) {
+    if (input) {
+        input.classList.remove('error');
+        input.classList.add('success');
+    }
+
+    if (errorDiv) {
+        errorDiv.textContent = '';
+        errorDiv.classList.remove('show');
+    }
+
+    if (successDiv) {
+        if (message) {
+            successDiv.textContent = message;
+            successDiv.classList.add('show');
+        } else {
+            successDiv.textContent = '';
+            successDiv.classList.remove('show');
+        }
+    }
+}
+
+function clearLoginFieldFeedback(input, errorDiv, successDiv) {
+    if (input) {
+        input.classList.remove('error', 'success');
+        input.setCustomValidity('');
+    }
+
+    if (errorDiv) {
+        errorDiv.textContent = '';
+        errorDiv.classList.remove('show');
+    }
+
+    if (successDiv) {
+        successDiv.textContent = '';
+        successDiv.classList.remove('show');
     }
 }
 
@@ -26,14 +144,27 @@ function resolveApiErrorMessage(error, fallback) {
     return fallback;
 }
 
-function setLoading(button, isLoading) {
+function setLoading(button, isLoading, customText = null) {
     if (isLoading) {
         button.disabled = true;
-        button.dataset.originalText = button.textContent;
-        button.textContent = 'Loading...';
+        const span = button.querySelector('span');
+        if (span) {
+            button.dataset.originalText = span.textContent;
+            span.textContent = customText || 'Memproses...';
+        } else {
+            button.dataset.originalText = button.textContent;
+            button.textContent = customText || 'Memproses...';
+        }
+        button.classList.add('loading');
     } else {
         button.disabled = false;
-        button.textContent = button.dataset.originalText;
+        const span = button.querySelector('span');
+        if (span) {
+            span.textContent = button.dataset.originalText;
+        } else {
+            button.textContent = button.dataset.originalText;
+        }
+        button.classList.remove('loading');
     }
 }
 
@@ -62,19 +193,56 @@ function setupPasswordToggle() {
 function handleLogin() {
     const form = document.getElementById('loginForm');
     const submitBtn = document.getElementById('submitBtn');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const emailErrorDiv = document.getElementById('email-error');
+    const emailSuccessDiv = document.getElementById('email-success');
+    const passwordErrorDiv = document.getElementById('password-error');
+    const passwordSuccessDiv = document.getElementById('password-success');
 
     setupLoginPasswordToggle();
+    setupLoginValidation(emailInput, passwordInput, submitBtn);
 
     form.addEventListener('submit', function(e) {
         e.preventDefault();
         hideError();
 
+        // Validate before submit
+        const emailResult = emailInput ? validateLoginEmail(emailInput) : { valid: true };
+        const passwordResult = passwordInput ? validateLoginPassword(passwordInput) : { valid: true };
+
+        if (emailInput) {
+            if (emailResult.valid) {
+                showLoginFieldSuccess(emailInput, emailErrorDiv, emailSuccessDiv, emailResult.successMessage || '');
+            } else {
+                const message = emailResult.message || 'Mohon masukkan email yang valid.';
+                showLoginFieldError(emailInput, emailErrorDiv, emailSuccessDiv, message);
+            }
+        }
+
+        if (passwordInput) {
+            if (passwordResult.valid) {
+                showLoginFieldSuccess(passwordInput, passwordErrorDiv, passwordSuccessDiv, passwordResult.successMessage || '');
+            } else {
+                const message = passwordResult.message || 'Mohon masukkan password yang valid.';
+                showLoginFieldError(passwordInput, passwordErrorDiv, passwordSuccessDiv, message);
+            }
+        }
+
+        if (!emailResult.valid || !passwordResult.valid) {
+            const message = !emailResult.valid
+                ? (emailResult.message || 'Mohon masukkan email yang valid.')
+                : (passwordResult.message || 'Mohon masukkan password yang valid.');
+            showError(message);
+            return;
+        }
+
         const formData = {
-            email: document.getElementById('email').value,
-            password: document.getElementById('password').value
+            email: emailInput.value.trim().toLowerCase(),
+            password: passwordInput.value
         };
 
-        setLoading(submitBtn, true);
+        setLoading(submitBtn, true, 'Sedang masuk...');
 
         AjaxUtils.post(API_BASE_URL + '/auth/login', formData, {
             credentials: true,
@@ -86,12 +254,17 @@ function handleLogin() {
             const result = response.data;
 
             if (result.success) {
+                setLoading(submitBtn, true, 'Berhasil! Mengalihkan...');
                 const userRole = result.data.user.role;
-                if (userRole === 'SELLER') {
-                    window.location.href = '/seller-dashboard';
-                } else {
-                    window.location.href = '/products';
-                }
+
+                // Small delay to show success message
+                setTimeout(function() {
+                    if (userRole === 'SELLER') {
+                        window.location.href = '/seller-dashboard';
+                    } else {
+                        window.location.href = '/products';
+                    }
+                }, 500);
             } else {
                 showError(result.message || 'Login gagal. Periksa email dan kata sandi Anda.');
                 setLoading(submitBtn, false);
@@ -344,4 +517,178 @@ function checkAuth() {
     .catch(function(error) {
         return null;
     });
+}
+
+function setupLoginValidation(emailInput, passwordInput, submitBtn) {
+    const emailErrorDiv = document.getElementById('email-error');
+    const emailSuccessDiv = document.getElementById('email-success');
+    const passwordErrorDiv = document.getElementById('password-error');
+    const passwordSuccessDiv = document.getElementById('password-success');
+
+    let emailValid = false;
+    let passwordValid = false;
+
+    function updateSubmitButton() {
+        if (submitBtn) {
+            submitBtn.disabled = !(emailValid && passwordValid);
+        }
+    }
+
+    function validateEmailField(options = {}) {
+        if (!emailInput) return;
+
+        const force = options.force === true;
+        const value = emailInput.value.trim();
+
+        if (!force && value === '') {
+            clearLoginFieldFeedback(emailInput, emailErrorDiv, emailSuccessDiv);
+            emailValid = false;
+            updateSubmitButton();
+            return;
+        }
+
+        const result = validateLoginEmail(emailInput);
+        emailValid = result.valid;
+
+        if (result.valid) {
+            showLoginFieldSuccess(emailInput, emailErrorDiv, emailSuccessDiv, result.successMessage || '');
+        } else if (result.message) {
+            showLoginFieldError(emailInput, emailErrorDiv, emailSuccessDiv, result.message);
+        } else {
+            clearLoginFieldFeedback(emailInput, emailErrorDiv, emailSuccessDiv);
+        }
+
+        updateSubmitButton();
+    }
+
+    function validatePasswordField(options = {}) {
+        if (!passwordInput) return;
+
+        const force = options.force === true;
+        const value = passwordInput.value;
+
+        if (!force && value === '') {
+            clearLoginFieldFeedback(passwordInput, passwordErrorDiv, passwordSuccessDiv);
+            passwordValid = false;
+            updateSubmitButton();
+            return;
+        }
+
+        const result = validateLoginPassword(passwordInput);
+        passwordValid = result.valid;
+
+        if (result.valid) {
+            showLoginFieldSuccess(passwordInput, passwordErrorDiv, passwordSuccessDiv, result.successMessage || '');
+        } else if (result.message) {
+            showLoginFieldError(passwordInput, passwordErrorDiv, passwordSuccessDiv, result.message);
+        } else {
+            clearLoginFieldFeedback(passwordInput, passwordErrorDiv, passwordSuccessDiv);
+        }
+
+        updateSubmitButton();
+    }
+
+    if (emailInput) {
+        emailInput.addEventListener('input', function() {
+            validateEmailField();
+            hideError();
+        });
+
+        emailInput.addEventListener('blur', function() {
+            validateEmailField({ force: true });
+        });
+    }
+
+    if (passwordInput) {
+        passwordInput.addEventListener('input', function() {
+            validatePasswordField();
+            hideError();
+        });
+
+        passwordInput.addEventListener('blur', function() {
+            validatePasswordField({ force: true });
+        });
+    }
+
+    updateSubmitButton();
+}
+
+function validateLoginEmail(emailInput) {
+    const email = emailInput.value.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    // Remove existing validation classes
+    emailInput.classList.remove('error', 'success');
+
+    if (email === '') {
+        const message = 'Email tidak boleh kosong';
+        emailInput.classList.add('error');
+        emailInput.setCustomValidity(message);
+        return {
+            valid: false,
+            message: message
+        };
+    }
+
+    if (!emailRegex.test(email)) {
+        const message = 'Format email tidak valid';
+        emailInput.classList.add('error');
+        emailInput.setCustomValidity(message);
+        return {
+            valid: false,
+            message: message
+        };
+    }
+
+    emailInput.classList.add('success');
+    emailInput.setCustomValidity('');
+    return {
+        valid: true,
+        message: '',
+        successMessage: 'Email valid'
+    };
+}
+
+function validateLoginPassword(passwordInput) {
+    const password = passwordInput.value;
+
+    // Remove existing validation classes
+    passwordInput.classList.remove('error', 'success');
+
+    if (password === '') {
+        const message = 'Password tidak boleh kosong';
+        passwordInput.classList.add('error');
+        passwordInput.setCustomValidity(message);
+        return {
+            valid: false,
+            message: message
+        };
+    }
+
+    // Password requirements: min 8 chars, uppercase, lowercase, number, symbol
+    const hasMinLength = password.length >= 8;
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasLowerCase = /[a-z]/.test(password);
+    const hasNumber = /\d/.test(password);
+    const hasSpecial = /[@$!%*?&#]/.test(password);
+
+    const isValid = hasMinLength && hasUpperCase && hasLowerCase && hasNumber && hasSpecial;
+
+    if (!isValid) {
+        const message = 'Password harus minimal 8 karakter, mengandung huruf besar, huruf kecil, angka, dan simbol';
+        passwordInput.classList.add('error');
+        passwordInput.setCustomValidity(message);
+        return {
+            valid: false,
+            message: message
+        };
+    }
+
+    passwordInput.classList.add('success');
+    passwordInput.setCustomValidity('');
+    return {
+        valid: true,
+        message: '',
+        successMessage: 'Password memenuhi persyaratan'
+    };
 }

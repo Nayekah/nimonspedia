@@ -26,6 +26,9 @@ class SellerOrderController extends Controller {
         $store = $this->resolveStore();
         if (!$store) return;
 
+        // Auto-complete deliveries that have passed delivery_time
+        $this->orderModel->completeDueDeliveries($store['store_id']);
+
         $filters = [
             'status' => $_GET['status'] ?? 'all',
             'search' => $_GET['search'] ?? '',

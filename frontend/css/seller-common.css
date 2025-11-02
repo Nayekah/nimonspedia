@@ -173,6 +173,24 @@ body {
     font-size: 0.95rem;
 }
 
+.seller-input.input-error,
+.seller-select.input-error,
+.seller-textarea.input-error,
+.input-error {
+    border-color: #f94144 !important;
+    box-shadow: 0 0 0 3px rgba(249, 65, 68, 0.12);
+}
+
+.quill-editor.input-error {
+    border-color: #f94144 !important;
+    box-shadow: 0 0 0 3px rgba(249, 65, 68, 0.12);
+}
+
+.image-upload-box.input-error {
+    border-color: #f94144;
+    background-color: #fff5f5;
+}
+
 .seller-badge {
     display: inline-flex;
     align-items: center;
@@ -246,7 +264,104 @@ body {
     display: none !important;
 }
 
-@media (max-width: 768px) {
+/* Mobile Bottom Navigation */
+.seller-mobile-bottom-nav {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .seller-mobile-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(12px);
+        border-top: 1px solid rgba(15, 23, 42, 0.08);
+        padding: 0.5rem 0.5rem calc(env(safe-area-inset-bottom, 0) + 0.5rem);
+        z-index: 1000;
+        box-shadow: 0 -4px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    .seller-mobile-nav-items {
+        display: flex;
+        width: 100%;
+        justify-content: space-around;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .seller-mobile-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 10px;
+        text-decoration: none;
+        color: #6b7280;
+        font-size: 0.7rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        flex: 1;
+        max-width: 80px;
+    }
+
+    .seller-mobile-nav-item:active {
+        transform: scale(0.95);
+    }
+
+    .seller-mobile-nav-item.active {
+        color: #03ac0e;
+        background-color: rgba(3, 172, 14, 0.08);
+    }
+
+    .seller-mobile-nav-icon {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+
+    .seller-mobile-nav-item.active .seller-mobile-nav-icon {
+        stroke-width: 2.5;
+    }
+
+    .seller-mobile-nav-label {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+        font-size: 0.7rem;
+    }
+
+    .seller-navbar {
+        padding: 0.75rem 1rem;
+    }
+
+    .seller-nav-links {
+        display: none;
+    }
+
+    .seller-nav-left {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .seller-nav-right {
+        display: none;
+    }
+
+    .seller-container {
+        margin: 1rem auto;
+        padding: 0 1rem 90px 1rem;
+    }
+}
+
+@media (min-width: 641px) and (max-width: 768px) {
     .seller-navbar {
         flex-direction: column;
         align-items: flex-start;
@@ -261,11 +376,13 @@ body {
 
     .seller-nav-links {
         flex-wrap: wrap;
+        display: flex;
     }
 
     .seller-nav-right {
         width: 100%;
         justify-content: space-between;
+        display: flex;
     }
 
     .seller-container {

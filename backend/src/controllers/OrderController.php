@@ -228,7 +228,10 @@ class OrderController extends Controller {
             }
 
             $userId = $_SESSION['user_id'];
-            
+
+            // Auto-complete deliveries that have passed delivery_time for this buyer
+            $this->orderModel->completeDueDeliveries(null, $userId);
+
             // Get filter and sort parameters
             $status = isset($_GET['status']) ? $_GET['status'] : 'all';
             $sortBy = isset($_GET['sort']) ? $_GET['sort'] : 'newest';
