@@ -105,7 +105,7 @@
             <div class="skeleton small"></div>
           </div>
           <div class="actions">
-            <div class="skeleton small" style="flex:1"></div>
+            <div class="skeleton small skeleton-fill"></div>
           </div>
         </div>
       `

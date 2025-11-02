@@ -357,6 +357,10 @@
     width: 60%;
 }
 
+.skeleton-fill {
+    flex: 1;
+}
+
 @keyframes shimmer {
     0% {
         background-position: -200% 0;

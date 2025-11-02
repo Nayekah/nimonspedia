@@ -1,91 +1,18 @@
 let appToastTimer = null;
 
-function ensureAppToastStyles() {
-    if (document.getElementById('app-toast-style')) {
-        return;
-    }
-
-    const style = document.createElement('style');
-    style.id = 'app-toast-style';
-    style.textContent = `
-.app-toast {
-    position: fixed;
-    top: 24px;
-    right: 24px;
-    min-width: 240px;
-    padding: 12px 18px;
-    border-radius: 12px;
-    background-color: #111827;
-    color: #ffffff;
-    font-size: 0.95rem;
-    font-weight: 600;
-    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.2);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    z-index: 10000;
-    opacity: 0;
-    transform: translateY(-12px);
-    pointer-events: none;
-    transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.app-toast--visible {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-}
-
-.app-toast--success {
-    background-color: #16a34a;
-}
-
-.app-toast--error {
-    background-color: #dc2626;
-}
-
-.app-toast__message {
-    flex: 1;
-}
-    `.trim();
-
-    if (document.head) {
-        document.head.appendChild(style);
-    } else {
-        document.addEventListener('DOMContentLoaded', function appendToastStyle() {
-            document.removeEventListener('DOMContentLoaded', appendToastStyle);
-            if (document.head) {
-                document.head.appendChild(style);
-            }
-        });
-    }
-}
-
 function ensureAppToastElements() {
-    ensureAppToastStyles();
-
-    let container = document.getElementById('app-toast');
-    let messageEl = null;
-
+    const container = document.getElementById('app-toast');
     if (!container) {
-        container = document.createElement('div');
-        container.id = 'app-toast';
-        container.className = 'app-toast';
-        container.setAttribute('role', 'alert');
+        console.warn('App toast container with id "app-toast" is missing');
+        return { container: null, messageEl: null };
+    }
 
+    let messageEl = container.querySelector('.app-toast__message');
+    if (!messageEl) {
         messageEl = document.createElement('span');
         messageEl.className = 'app-toast__message';
+        container.textContent = '';
         container.appendChild(messageEl);
-
-        document.body.appendChild(container);
-    } else {
-        messageEl = container.querySelector('.app-toast__message');
-        if (!messageEl) {
-            messageEl = document.createElement('span');
-            messageEl.className = 'app-toast__message';
-            container.textContent = '';
-            container.appendChild(messageEl);
-        }
     }
 
     return { container, messageEl };
@@ -93,6 +20,9 @@ function ensureAppToastElements() {
 
 function showAppToast(message, type = 'error') {
     const { container, messageEl } = ensureAppToastElements();
+    if (!container || !messageEl) {
+        return;
+    }
     container.classList.remove('app-toast--error', 'app-toast--success');
     container.classList.add(type === 'success' ? 'app-toast--success' : 'app-toast--error');
     messageEl.textContent = message;
