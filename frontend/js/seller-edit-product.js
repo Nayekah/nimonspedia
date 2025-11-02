@@ -78,6 +78,24 @@
                 ]},
                 placeholder: 'Masukkan deskripsi lengkap produk...'
             });
+            
+            setTimeout(() => {
+                const toolbar = quill.getModule('toolbar').container;
+                const boldBtn = toolbar.querySelector('.ql-bold');
+                const italicBtn = toolbar.querySelector('.ql-italic');
+                const underlineBtn = toolbar.querySelector('.ql-underline');
+                const linkBtn = toolbar.querySelector('.ql-link');
+                const cleanBtn = toolbar.querySelector('.ql-clean');
+                const listBtns = toolbar.querySelectorAll('.ql-list');
+                
+                if (boldBtn) boldBtn.setAttribute('aria-label', 'Tebal');
+                if (italicBtn) italicBtn.setAttribute('aria-label', 'Miring');
+                if (underlineBtn) underlineBtn.setAttribute('aria-label', 'Garis bawah');
+                if (linkBtn) linkBtn.setAttribute('aria-label', 'Sisipkan tautan');
+                if (cleanBtn) cleanBtn.setAttribute('aria-label', 'Hapus format');
+                if (listBtns[0]) listBtns[0].setAttribute('aria-label', 'Daftar bernomor');
+                if (listBtns[1]) listBtns[1].setAttribute('aria-label', 'Daftar bullet');
+            }, 0);
         }
     }
 

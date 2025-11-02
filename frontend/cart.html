@@ -162,13 +162,13 @@
             
             <div class="item-controls">
                 <div class="quantity-controls">
-                    <button class="qty-btn decrease-qty" data-cart-field="decreaseBtn">
+                    <button class="qty-btn decrease-qty" data-cart-field="decreaseBtn" aria-label="Kurangi jumlah">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                             <path d="M5 12H19" stroke="currentColor" stroke-width="2"/>
                         </svg>
                     </button>
-                    <input type="number" class="qty-input" min="1" data-cart-field="quantityInput">
-                    <button class="qty-btn increase-qty" data-cart-field="increaseBtn">
+                    <input type="number" class="qty-input" min="1" data-cart-field="quantityInput" aria-label="Jumlah produk">
+                    <button class="qty-btn increase-qty" data-cart-field="increaseBtn" aria-label="Tambah jumlah">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                             <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2"/>
                         </svg>
@@ -179,7 +179,7 @@
                     <p class="subtotal-amount" data-cart-field="subtotal"></p>
                 </div>
                 
-                <button class="remove-btn" data-cart-field="removeBtn">
+                <button class="remove-btn" data-cart-field="removeBtn" aria-label="Hapus dari keranjang">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                         <path d="M3 6H5H21M8 6V4C8 3.4 8.4 3 9 3H15C15.6 3 16 3.4 16 4V6M19 6V20C19 20.6 18.6 21 18 21H6C5.4 21 5 20.6 5 20V6H19Z" stroke="currentColor" stroke-width="2"/>
                     </svg>
