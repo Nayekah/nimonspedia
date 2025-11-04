@@ -82,6 +82,11 @@
    http://localhost:3000
    ```
 
+5. Accessing db (dev only)
+   ```bash
+   docker exec -it milestone-1-tugas-besar-if-3110-web-based-development-k02-02_db_1 psql -U reze -d awsoutage2025
+   ```
+
 <br/>
 
 > [!IMPORTANT]
