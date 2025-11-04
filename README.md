@@ -148,6 +148,9 @@
 <br/>Balance: <p align="center">
     <img src="https://github.com/user-attachments/assets/397128c1-3883-4737-9913-0b0a2181899a"width="1000">
 </p>
+<br/>Pagination(Max 12 products): <p align="center">
+    <img src="https://github.com/user-attachments/assets/ba2d29d7-1e72-4910-9e39-4368c4dc1a83"width="1000">
+</p>
 <br/>
 4. Detail Product Page (Buyer)
 <br/>For guest user: <p align="center">
@@ -188,6 +191,9 @@
 </p>
 <br/>Notification checkout: <p align="center">
     <img src="https://github.com/user-attachments/assets/8ea39e92-d0c1-4ec7-a572-2e215387165c"width="1000">
+</p>
+<br/>Error: <p align="center">
+    <img src="https://github.com/user-attachments/assets/d2f226e9-b665-4861-b327-291b2a917a93"width="1000">
 </p>
 <br/>
 8. Order History Page (Buyer)
@@ -257,6 +263,9 @@
 <br/>Search product: <p align="center">
     <img src="https://github.com/user-attachments/assets/a46456a5-097f-4cf1-b5a4-58ecd22e5bfd"width="1000">
 </p>
+<br/>Pagination: <p align="center">
+    <img src="https://github.com/user-attachments/assets/13a15905-5629-421b-ac2a-b7c41dee315a"width="1000">
+</p>
 <br/>
 12. Add Product Page (Seller)
 <br/>Dropdown category: <p align="center">
@@ -323,6 +332,9 @@
 </p>
 <br/>Rejected: <p align="center">
     <img src="https://github.com/user-attachments/assets/86a4cbf8-a81b-42c3-8dad-61cfed4db1b3"width="1000">
+</p>
+<br/>Pagination(hover on means more orders): <p align="center">
+    <img src="https://github.com/user-attachments/assets/f0469bb9-3637-4d85-9b16-84b74a599749"width="1000">
 </p>
 <br/>
 15. 404 Not Found
@@ -409,4 +421,3 @@
  <div align="center">
  Nimonspedia • © 2025 • All Rights Reserved
  </div>
-
