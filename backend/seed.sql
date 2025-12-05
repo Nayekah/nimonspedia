@@ -1,4 +1,4 @@
-CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER');
+CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER', 'ADMIN');
 
 CREATE TABLE users (
     user_id SERIAL PRIMARY KEY,
@@ -99,6 +99,94 @@ CREATE TABLE cart_items (
 CREATE INDEX idx_cart_buyer_id ON cart_items(buyer_id);
 CREATE INDEX idx_cart_product_id ON cart_items(product_id);
 CREATE UNIQUE INDEX idx_cart_buyer_product ON cart_items(buyer_id, product_id);
+
+CREATE TYPE auction_status AS ENUM ('scheduled', 'active', 'ended', 'cancelled');
+
+CREATE TABLE auctions (
+    auction_id SERIAL PRIMARY KEY,
+    product_id INTEGER NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    starting_price INTEGER NOT NULL CHECK (starting_price >= 0),
+    current_price INTEGER NOT NULL CHECK (current_price >= 0),
+    min_increment INTEGER NOT NULL CHECK (min_increment > 0),
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    start_time TIMESTAMP NOT NULL,
+    end_time TIMESTAMP,
+    status auction_status NOT NULL DEFAULT 'scheduled',
+    winner_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE auction_bids (
+    bid_id SERIAL PRIMARY KEY,
+    auction_id INTEGER NOT NULL REFERENCES auctions(auction_id) ON DELETE CASCADE,
+    bidder_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    bid_amount INTEGER NOT NULL CHECK (bid_amount >= 0),
+    bid_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE chat_rooms (
+    store_id INTEGER NOT NULL REFERENCES stores(store_id) ON DELETE CASCADE,
+    buyer_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    last_message_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (store_id, buyer_id)
+);
+
+CREATE TYPE message_type AS ENUM ('text', 'image', 'item_preview');
+
+CREATE TABLE chat_messages (
+    message_id SERIAL PRIMARY KEY,
+    store_id INTEGER NOT NULL,
+    buyer_id INTEGER NOT NULL,
+    sender_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    message_type message_type NOT NULL DEFAULT 'text',
+    content TEXT NOT NULL,
+    product_id INTEGER REFERENCES products(product_id) ON DELETE SET NULL,
+    is_read BOOLEAN DEFAULT false,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (store_id, buyer_id) REFERENCES chat_rooms(store_id, buyer_id) ON DELETE CASCADE
+);
+
+CREATE TABLE push_subscriptions (
+    subscription_id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL,
+    p256dh_key VARCHAR(255) NOT NULL,
+    auth_key VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE push_preferences (
+    user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    chat_enabled BOOLEAN DEFAULT true,
+    auction_enabled BOOLEAN DEFAULT true,
+    order_enabled BOOLEAN DEFAULT true,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TYPE feature_name AS ENUM ('checkout_enabled', 'chat_enabled', 'auction_enabled');
+
+CREATE TABLE user_feature_access (
+    access_id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
+    feature_name feature_name NOT NULL,
+    is_enabled BOOLEAN DEFAULT true,
+    reason TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_auctions_product ON auctions(product_id);
+CREATE INDEX idx_auctions_status ON auctions(status);
+CREATE INDEX idx_auctions_winner ON auctions(winner_id);
+CREATE INDEX idx_auction_bids_auction ON auction_bids(auction_id);
+CREATE INDEX idx_auction_bids_bidder ON auction_bids(bidder_id);
+CREATE INDEX idx_chat_rooms_buyer ON chat_rooms(buyer_id);
+CREATE INDEX idx_chat_messages_room ON chat_messages(store_id, buyer_id);
+CREATE INDEX idx_chat_messages_sender ON chat_messages(sender_id);
+CREATE INDEX idx_push_subscriptions_user ON push_subscriptions(user_id);
+CREATE INDEX idx_user_feature_access_user ON user_feature_access(user_id);
+CREATE INDEX idx_user_feature_access_feature ON user_feature_access(feature_name);
 
 -- Insert Categories
 INSERT INTO categories (name) VALUES
