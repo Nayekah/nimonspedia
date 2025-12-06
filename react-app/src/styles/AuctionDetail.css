@@ -1,0 +1,190 @@
+/* Auction Detail Page Styles */
+
+.auction-detail-page {
+  padding: 2rem 0;
+  background: #f5f5f5;
+  min-height: 100vh;
+}
+
+.auction-detail-page .container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.back-btn {
+  padding: 0.75rem 1.25rem;
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  transition: all 0.2s;
+}
+
+.back-btn:hover {
+  border-color: #03AC0E;
+  color: #03AC0E;
+}
+
+.auction-detail-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.auction-image-section {
+  background: white;
+  border-radius: 8px;
+  padding: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.auction-image-section img {
+  width: 100%;
+  border-radius: 8px;
+}
+
+.auction-info-section {
+  background: white;
+  border-radius: 8px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.auction-info-section h1 {
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.store-info {
+  color: #6d7588;
+  margin-bottom: 1.5rem;
+}
+
+.countdown-section {
+  background: #fff3f3;
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.countdown-label {
+  font-size: 0.85rem;
+  color: #ff4757;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.countdown-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #ff4757;
+}
+
+.current-bid-section {
+  border: 2px solid #03AC0E;
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.bid-label {
+  font-size: 0.85rem;
+  color: #6d7588;
+  margin-bottom: 0.5rem;
+}
+
+.bid-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #03AC0E;
+  margin-bottom: 0.5rem;
+}
+
+.bidder-count {
+  font-size: 0.9rem;
+  color: #6d7588;
+}
+
+.place-bid-section {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.place-bid-section input {
+  flex: 1;
+  padding: 0.875rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.product-description h3 {
+  font-size: 1.1rem;
+  margin-bottom: 0.75rem;
+}
+
+.product-description p {
+  color: #6d7588;
+  line-height: 1.6;
+}
+
+.bid-history-section {
+  background: white;
+  border-radius: 8px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.bid-history-section h2 {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.bid-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.bid-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem;
+  background: #f8f8f8;
+  border-radius: 8px;
+}
+
+.bid-user {
+  font-weight: 600;
+}
+
+.bid-amount {
+  color: #03AC0E;
+  font-weight: 700;
+}
+
+.bid-time {
+  color: #6d7588;
+  font-size: 0.85rem;
+}
+
+.no-bids {
+  text-align: center;
+  padding: 2rem;
+  color: #6d7588;
+}
+
+@media (max-width: 768px) {
+  .auction-detail-content {
+    grid-template-columns: 1fr;
+  }
+
+  .place-bid-section {
+    flex-direction: column;
+  }
+}
