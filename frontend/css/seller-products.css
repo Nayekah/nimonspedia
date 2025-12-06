@@ -192,6 +192,7 @@ body.mobile-filters-open {
 .product-actions {
     display: flex;
     gap: 0.5rem;
+    flex-wrap: wrap;
 }
 
 .product-action-btn {
@@ -200,11 +201,23 @@ body.mobile-filters-open {
     padding: 0.45rem 0.9rem;
     font-weight: 600;
     cursor: pointer;
+    font-size: 0.875rem;
+    white-space: nowrap;
 }
 
 .product-action-edit {
     background-color: rgba(3, 172, 14, 0.15);
     color: #03870b;
+}
+
+.product-action-auction {
+    background-color: rgba(59, 130, 246, 0.15);
+    color: #1d4ed8;
+}
+
+.product-action-view-auction {
+    background-color: rgba(139, 92, 246, 0.15);
+    color: #6d28d9;
 }
 
 .product-action-delete {
@@ -311,6 +324,34 @@ body.mobile-filters-open {
     box-shadow: 0 20px 60px rgba(17, 17, 17, 0.15);
 }
 
+.auction-modal {
+    max-width: 520px;
+}
+
+.auction-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.auction-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.auction-form label {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #1c1c1c;
+}
+
+.auction-form .form-hint {
+    font-size: 0.8125rem;
+    color: #6d7588;
+    margin-top: -0.25rem;
+}
+
 .product-modal-actions {
     display: flex;
     gap: 1rem;
@@ -328,6 +369,66 @@ body.mobile-filters-open {
     color: #5c5c5c;
     font-size: 0.95rem;
     line-height: 1.6;
+}
+
+/* Auction Modal Styles */
+.auction-modal {
+    max-width: 520px;
+}
+
+.auction-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.auction-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.auction-form label {
+    font-weight: 600;
+    color: #333;
+    font-size: 0.9rem;
+}
+
+.auction-form .seller-input {
+    padding: 0.75rem;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    transition: border-color 0.2s;
+}
+
+.auction-form .seller-input:focus {
+    outline: none;
+    border-color: #03ac0e;
+}
+
+.auction-form .form-hint {
+    font-size: 0.8125rem;
+    color: #6d7588;
+}
+
+.product-action-auction {
+    background-color: #fbbf24;
+    color: #78350f;
+}
+
+.product-action-auction:hover {
+    background-color: #f59e0b;
+}
+
+.product-action-view-auction {
+    background-color: #60a5fa;
+    color: #1e3a8a;
+}
+
+.product-action-view-auction:hover {
+    background-color: #3b82f6;
+    color: #ffffff;
 }
 
 .product-table-mobile {

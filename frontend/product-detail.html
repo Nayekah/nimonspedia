@@ -113,8 +113,36 @@
                             <div class="store-description">
                                 <p id="storeDescription">-</p>
                             </div>
-                            <a id="storeLink" href="#" class="btn-secondary btn-small">Lihat Toko</a>
+                            <div class="store-actions">
+                                <a id="storeLink" href="#" class="btn-secondary btn-small">Lihat Toko</a>
+                                <button id="startChatBtn" class="btn-primary btn-small" style="display: none;">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="margin-right: 4px;">
+                                        <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    Start Chat
+                                </button>
+                            </div>
                         </div>
+                    </div>
+                </section>
+
+                <!-- Auction Info -->
+                <section id="auctionSection" class="auction-info">
+                    <div class="auction-card">
+                        <div class="auction-header">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="#03ac0e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <h3>Lelang Tersedia!</h3>
+                        </div>
+                        <p class="auction-description">Produk ini memiliki sesi lelang yang sedang berlangsung.</p>
+                        <button id="goToAuctionBtn" class="btn-primary btn-large">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="margin-right: 8px;">
+                                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Pergi ke Lelang
+                        </button>
                     </div>
                 </section>
             </div>

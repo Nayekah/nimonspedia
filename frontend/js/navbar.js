@@ -326,14 +326,114 @@
             balanceDisplay.textContent = formatCurrency(user.balance || 0);
         }
         
+        // Set user name
+        const userName = clone.querySelector('[data-user-name]');
+        if (userName) {
+            userName.textContent = user.name || 'Seller';
+        }
+        
         setTimeout(function() {
-            const logoutBtn = document.querySelector('.btn-logout[data-action="logout"]');
+            const menuBtn = document.querySelector('.user-menu-btn[data-action="toggle-menu"]');
+            if (menuBtn) {
+                menuBtn.addEventListener('click', toggleSellerMenu);
+            }
+            
+            const notifBtn = document.querySelector('[data-action="open-notification-settings"]');
+            if (notifBtn) {
+                notifBtn.addEventListener('click', function() {
+                    openSellerNotificationModal(user);
+                });
+            }
+            
+            const logoutBtn = document.querySelector('#sellerMenuDropdown [data-action="logout"]');
             if (logoutBtn) {
                 logoutBtn.addEventListener('click', logout);
             }
         }, 0);
         
         return clone;
+    }
+    
+    function toggleSellerMenu() {
+        const dropdown = document.getElementById('sellerMenuDropdown');
+        if (dropdown) {
+            dropdown.classList.toggle('show');
+        }
+    }
+    
+    function openSellerNotificationModal(user) {
+        const dropdown = document.getElementById('sellerMenuDropdown');
+        if (dropdown) {
+            dropdown.classList.remove('show');
+        }
+        
+        let modal = document.getElementById('notificationModal');
+        if (!modal) {
+            const template = document.getElementById('notificationSettingsModalTemplate');
+            if (template) {
+                const clone = template.content.cloneNode(true);
+                document.body.appendChild(clone);
+                modal = document.getElementById('notificationModal');
+            }
+        }
+        
+        if (modal) {
+            // Load current settings
+            document.getElementById('sellerNotifChat').checked = user.notif_chat !== false;
+            document.getElementById('sellerNotifAuction').checked = user.notif_auction !== false;
+            document.getElementById('sellerNotifOrder').checked = user.notif_order !== false;
+            
+            modal.classList.remove('hidden');
+            
+            const closeButtons = modal.querySelectorAll('[data-action="close-notification-modal"]');
+            closeButtons.forEach(function(btn) {
+                btn.addEventListener('click', closeSellerNotificationModal);
+            });
+            
+            const saveBtn = modal.querySelector('[data-action="save-seller-notifications"]');
+            if (saveBtn) {
+                saveBtn.addEventListener('click', saveSellerNotifications);
+            }
+        }
+    }
+    
+    // Close seller notification modal
+    function closeSellerNotificationModal() {
+        const modal = document.getElementById('notificationModal');
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+    }
+    
+    // Save seller notifications
+    function saveSellerNotifications() {
+        const formData = {
+            notif_chat: document.getElementById('sellerNotifChat').checked,
+            notif_auction: document.getElementById('sellerNotifAuction').checked,
+            notif_order: document.getElementById('sellerNotifOrder').checked
+        };
+        
+        const saveBtn = document.getElementById('saveSellerNotificationBtn');
+        const btnText = saveBtn.querySelector('.btn-text');
+        const btnLoading = saveBtn.querySelector('.btn-loading');
+        
+        saveBtn.disabled = true;
+        btnText.classList.add('hidden');
+        btnLoading.classList.remove('hidden');
+        
+        AjaxUtils.post(API_BASE_URL + '/profile/notifications', formData)
+            .then(function(response) {
+                showTopupToast('Pengaturan notifikasi berhasil disimpan', 'success');
+                closeSellerNotificationModal();
+            })
+            .catch(function(error) {
+                showTopupToast('Gagal menyimpan pengaturan notifikasi', 'error');
+            })
+            .finally(function() {
+                saveBtn.disabled = false;
+                btnText.classList.remove('hidden');
+                btnLoading.classList.add('hidden');
+            });
     }
 
     // Toggle user menu
@@ -346,10 +446,15 @@
 
     document.addEventListener('click', function(event) {
         const userMenu = document.querySelector('.user-menu');
-        const dropdown = document.getElementById('userMenuDropdown');
+        const buyerDropdown = document.getElementById('userMenuDropdown');
+        const sellerDropdown = document.getElementById('sellerMenuDropdown');
         
-        if (dropdown && userMenu && !userMenu.contains(event.target)) {
-            dropdown.classList.remove('show');
+        if (buyerDropdown && userMenu && !userMenu.contains(event.target)) {
+            buyerDropdown.classList.remove('show');
+        }
+        
+        if (sellerDropdown && userMenu && !userMenu.contains(event.target)) {
+            sellerDropdown.classList.remove('show');
         }
     });
 

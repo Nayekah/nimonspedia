@@ -27,7 +27,6 @@
     }
 
     function cacheElements() {
-        elements.logoutButton = document.getElementById('logoutButton');
         elements.navBalance = document.getElementById('storeBalance');
         elements.statusTabs = document.getElementById('statusTabs');
         elements.searchInput = document.getElementById('searchInput');
@@ -61,13 +60,6 @@
     }
 
     function bindEvents() {
-        elements.logoutButton.addEventListener('click', () => logout());
-
-        const mobileLogout = document.getElementById('mobileLogoutButton');
-        if (mobileLogout) {
-            mobileLogout.addEventListener('click', () => logout());
-        }
-
         // Filter Tab
         elements.statusTabs.addEventListener('click', e => {
             if (e.target.classList.contains('order-tab-btn')) {
