@@ -865,7 +865,7 @@
             start_time: document.getElementById('auctionStartTime').value,
             quantity: parseInt(document.getElementById('auctionQuantity').value),
             min_increment: parseInt(document.getElementById('auctionMinIncrement').value),
-            start_price: parseInt(document.getElementById('auctionStartPrice').value)
+            starting_price: parseInt(document.getElementById('auctionStartPrice').value)
         };
         
         if (formData.quantity > currentAuctionProduct.stock) {
@@ -879,7 +879,7 @@
         }
         
         // API call to create auction
-        AjaxUtils.post(API_BASE_URL + '/auctions', formData)
+        AjaxUtils.post(API_BASE_URL + '/seller/auctions', formData)
             .then(function(response) {
                 showAlert('Lelang berhasil dibuat!', true);
                 closeAuctionModal();

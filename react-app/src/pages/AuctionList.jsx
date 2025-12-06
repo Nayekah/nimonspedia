@@ -24,6 +24,13 @@ const AuctionList = () => {
       console.log('WebSocket connected');
     });
 
+    // TODO: actually test these events
+    newSocket.on('auction-created', (data) => {
+      // Add newly created auction to the list
+      setAuctions(prevAuctions => [data.auction, ...prevAuctions]);
+      setTotalItems(prev => prev + 1);
+    });
+
     newSocket.on('auction-started', (data) => {
       // Move auction from scheduled to active
       setAuctions(prevAuctions => {

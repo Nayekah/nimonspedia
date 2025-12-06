@@ -299,7 +299,11 @@
         btnLoading.classList.remove('hidden');
         
         // Send to backend
-        AjaxUtils.post(API_BASE_URL + '/profile/notifications', formData)
+        AjaxUtils.put(API_BASE_URL + '/push-preferences', {
+            chat_enabled: formData.notif_chat,
+            auction_enabled: formData.notif_auction,
+            order_enabled: formData.notif_order
+        })
             .then(function(response) {
                 // Update currentUser
                 currentUser.notif_chat = formData.notif_chat;

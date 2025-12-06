@@ -95,3 +95,37 @@ export const formatDate = (date) => {
     minute: '2-digit',
   }).format(new Date(date));
 };
+
+
+export const getPushPreferences = async () => {
+  return apiGet('/api/push-preferences');
+};
+
+export const updatePushPreferences = async (preferences) => {
+  return apiPut('/api/push-preferences', preferences);
+};
+
+// Auctions API
+export const getAuctions = async (filters = {}) => {
+  return apiGet('/api/auctions', filters);
+};
+
+export const getAuction = async (id) => {
+  return apiGet(`/api/auctions/${id}`);
+};
+
+export const getSellerAuctions = async () => {
+  return apiGet('/api/seller/auctions');
+};
+
+export const createAuction = async (data) => {
+  return apiPost('/api/seller/auctions', data);
+};
+
+export const updateAuction = async (id, data) => {
+  return apiPut(`/api/seller/auctions/${id}`, data);
+};
+
+export const deleteAuction = async (id) => {
+  return apiDelete(`/api/seller/auctions/${id}`);
+};

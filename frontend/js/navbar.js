@@ -421,7 +421,11 @@
         btnText.classList.add('hidden');
         btnLoading.classList.remove('hidden');
         
-        AjaxUtils.post(API_BASE_URL + '/profile/notifications', formData)
+        AjaxUtils.put(API_BASE_URL + '/push-preferences', {
+            chat_enabled: formData.notif_chat,
+            auction_enabled: formData.notif_auction,
+            order_enabled: formData.notif_order
+        })
             .then(function(response) {
                 showTopupToast('Pengaturan notifikasi berhasil disimpan', 'success');
                 closeSellerNotificationModal();
