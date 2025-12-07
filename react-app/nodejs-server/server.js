@@ -8,6 +8,7 @@ const { Pool } = require('pg');
 // Import routes and middleware
 const adminRoutes = require('./routes/admin');
 const featureFlagRoutes = require('./routes/featureFlags');
+const pushRoutes = require('./routes/push');
 const FeatureFlagMiddleware = require('./middleware/FeatureFlagMiddleware');
 const FeatureFlagService = require('./services/FeatureFlagService');
 
@@ -113,6 +114,7 @@ io.on('connection', (socket) => {
 // Routes
 app.use('/api/admin', adminRoutes);
 app.use('/api/feature-flags', featureFlagRoutes);
+app.use('/api/push', pushRoutes);
 
 // Internal API endpoint for PHP to notify about events
 app.post('/api/internal/notify', (req, res) => {
