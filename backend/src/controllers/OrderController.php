@@ -226,7 +226,7 @@ class OrderController extends Controller {
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
-                Response::redirect($base . '/login.html');
+                Response::redirect($base . '/login');
             }
 
             $userId = $_SESSION['user_id'];
@@ -251,7 +251,7 @@ class OrderController extends Controller {
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
-                Response::redirect($base . '/checkout.html?error=' . urlencode('Validasi gagal'));
+                Response::redirect($base . '/checkout?error=' . urlencode('Validasi gagal'));
             }
 
             $shippingAddress = $shippingName . "\n" . $shippingAddressRaw;
@@ -391,7 +391,7 @@ class OrderController extends Controller {
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
-                Response::redirect($base . '/order-history.html?checkout=success');
+                Response::redirect($base . '/order-history?checkout=success');
 
             } catch (Exception $e) {
                 $db->rollBack();
@@ -405,7 +405,7 @@ class OrderController extends Controller {
                 $frontendUrls = [$fallback];
             }
             $base = rtrim($frontendUrls[0], '/');
-            Response::redirect($base . '/checkout.html?error=' . urlencode($e->getMessage()));
+            Response::redirect($base . '/checkout?error=' . urlencode($e->getMessage()));
         }
     }
     

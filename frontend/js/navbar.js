@@ -359,10 +359,10 @@
             credentials: true
         })
         .then(function() {
-            window.location.href = '/login.html';
+            window.location.href = '/login';
         })
         .catch(function() {
-            window.location.href = '/login.html';
+            window.location.href = '/login';
         });
     }
 

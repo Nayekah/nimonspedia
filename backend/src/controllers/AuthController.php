@@ -72,7 +72,7 @@ class AuthController extends Controller {
                 $base = rtrim($frontendUrls[0], '/');
 
                 // Generic error message - don't expose specific validation failures
-                Response::redirect($base . '/login.html?error=' . urlencode('Data yang Anda masukkan tidak valid'));
+                Response::redirect($base . '/login?error=' . urlencode('Data yang Anda masukkan tidak valid'));
                 return;
             }
 
@@ -84,7 +84,7 @@ class AuthController extends Controller {
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
-                Response::redirect($base . '/login.html?error=' . urlencode('Data yang Anda masukkan tidak valid'));
+                Response::redirect($base . '/login?error=' . urlencode('Data yang Anda masukkan tidak valid'));
                 return;
             }
 
@@ -101,7 +101,7 @@ class AuthController extends Controller {
                 $base = rtrim($frontendUrls[0], '/');
 
                 // Generic error - don't indicate whether email or password is wrong
-                Response::redirect($base . '/login.html?error=' . urlencode('Email atau password yang Anda masukkan salah'));
+                Response::redirect($base . '/login?error=' . urlencode('Email atau password yang Anda masukkan salah'));
                 return;
             }
 
@@ -122,9 +122,9 @@ class AuthController extends Controller {
             $base = rtrim($frontendUrls[0], '/');
 
             if ($user['role'] === 'SELLER') {
-                Response::redirect($base . '/seller-dashboard.html');
+                Response::redirect($base . '/seller-dashboard');
             } else {
-                Response::redirect($base . '/index.html');
+                Response::redirect($base . '/index');
             }
 
         } catch (Exception $e) {
@@ -135,7 +135,7 @@ class AuthController extends Controller {
                 $frontendUrls = [$fallback];
             }
             $base = rtrim($frontendUrls[0], '/');
-            Response::redirect($base . '/login.html?error=' . urlencode('Terjadi kesalahan saat login'));
+            Response::redirect($base . '/login?error=' . urlencode('Terjadi kesalahan saat login'));
         }
     }
 

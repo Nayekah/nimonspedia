@@ -38,7 +38,7 @@ const Auth = (function() {
         if (message) {
             sessionStorage.setItem('login_message', message);
         }
-        window.location.href = '/login.html';
+        window.location.href = '/login';
     }
 
     return {

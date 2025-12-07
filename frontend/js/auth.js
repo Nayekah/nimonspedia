@@ -497,12 +497,12 @@ function logout() {
         const result = response.data;
 
         if (result.success) {
-            window.location.href = '/login.html';
+            window.location.href = '/login';
         }
     })
     .catch(function(error) {
         console.error('Logout error:', error);
-        window.location.href = '/login.html';
+        window.location.href = '/login';
     });
 }
 

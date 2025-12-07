@@ -130,7 +130,7 @@
     function initializeUser() {
         checkAuth().then(user => {
             if (!user) {
-                window.location.href = '/login.html';
+                window.location.href = '/login';
                 return;
             }
             if (user.role !== 'SELLER') {
@@ -141,7 +141,7 @@
             fetchStoreBalance();
             loadPageData();
         }).catch(() => {
-            window.location.href = '/login.html';
+            window.location.href = '/login';
         });
     }
     

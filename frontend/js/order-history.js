@@ -485,7 +485,7 @@
       currentUser = await checkAuth();
 
       if (!currentUser) {
-        window.location.href = '/login.html';
+        window.location.href = '/login';
         return;
       }
 
@@ -511,7 +511,7 @@
 
     } catch (error) {
       console.error('Error initializing order history:', error);
-      window.location.href = '/login.html';
+      window.location.href = '/login';
     }
   }
 

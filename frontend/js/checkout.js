@@ -325,7 +325,7 @@
       currentUser = await checkAuth();
       
       if (!currentUser) {
-        window.location.href = '/login.html';
+        window.location.href = '/login';
         return;
       }
 

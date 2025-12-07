@@ -270,7 +270,7 @@ class UserController extends Controller {
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
-                Response::redirect($base . '/login.html');
+                Response::redirect($base . '/login');
                 return;
             }
 
@@ -297,7 +297,7 @@ class UserController extends Controller {
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
-                Response::redirect($base . '/profile.html?profile=error&message=' . urlencode($message));
+                Response::redirect($base . '/profile?profile=error&message=' . urlencode($message));
             }
 
             // Sanitize input
@@ -317,7 +317,7 @@ class UserController extends Controller {
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
-                Response::redirect($base . '/profile.html?profile=error&message=' . urlencode('Gagal memperbarui profil'));
+                Response::redirect($base . '/profile?profile=error&message=' . urlencode('Gagal memperbarui profil'));
             }
 
             // Update session display name
@@ -330,7 +330,7 @@ class UserController extends Controller {
                 $frontendUrls = [$fallback];
             }
             $base = rtrim($frontendUrls[0], '/');
-            Response::redirect($base . '/profile.html?profile=success');
+            Response::redirect($base . '/profile?profile=success');
 
         } catch (Exception $e) {
             $frontendUrls = Config::getInstance()->get('frontend_urls');
@@ -339,7 +339,7 @@ class UserController extends Controller {
                 $frontendUrls = [$fallback];
             }
             $base = rtrim($frontendUrls[0], '/');
-            Response::redirect($base . '/profile.html?profile=error&message=' . urlencode('Terjadi kesalahan'));
+            Response::redirect($base . '/profile?profile=error&message=' . urlencode('Terjadi kesalahan'));
         }
     }
 }

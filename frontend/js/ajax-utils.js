@@ -128,7 +128,7 @@ const AjaxUtils = (function() {
                         alert('Sesi Anda telah berakhir. Silakan login kembali.');
 
                         // Redirect to login page
-                        window.location.href = '/login.html';
+                        window.location.href = '/login';
                         return;
                     }
 
