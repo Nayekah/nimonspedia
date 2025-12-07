@@ -104,7 +104,7 @@ class Auction {
             }
             
             if ($search) {
-                $where[] = "(p.name LIKE :search OR s.name LIKE :search)";
+                $where[] = "(p.product_name LIKE :search OR s.store_name LIKE :search)";
                 $params[':search'] = '%' . $search . '%';
             }
             
@@ -113,7 +113,7 @@ class Auction {
             $countSql = "SELECT COUNT(*) as total 
                         FROM auctions a
                         INNER JOIN products p ON a.product_id = p.product_id
-                        INNER JOIN seller_stores s ON p.store_id = s.store_id
+                        INNER JOIN stores s ON p.store_id = s.store_id
                         WHERE $whereClause";
             
             $countStmt = $this->db->prepare($countSql);
@@ -129,25 +129,25 @@ class Auction {
                         a.quantity,
                         a.start_time as \"startTime\",
                         a.status,
-                        p.name as \"productName\",
-                        p.image as \"productImage\",
+                        p.product_name as \"productName\",
+                        p.main_image_path as \"productImage\",
                         s.store_id,
-                        s.name as \"storeName\",
+                        s.store_name as \"storeName\",
                         COALESCE(
-                            (SELECT COUNT(DISTINCT user_id) 
-                             FROM bids 
+                            (SELECT COUNT(DISTINCT bidder_id) 
+                             FROM auction_bids 
                              WHERE auction_id = a.auction_id),
                             0
                         ) as \"bidderCount\",
                         COALESCE(
                             (SELECT MAX(bid_amount) 
-                             FROM bids 
+                             FROM auction_bids 
                              WHERE auction_id = a.auction_id),
                             a.starting_price
                         ) as \"currentBid\"
                     FROM auctions a
                     INNER JOIN products p ON a.product_id = p.product_id
-                    INNER JOIN seller_stores s ON p.store_id = s.store_id
+                    INNER JOIN stores s ON p.store_id = s.store_id
                     WHERE $whereClause
                     ORDER BY 
                         CASE WHEN a.status = 'active' THEN 1 ELSE 2 END,
