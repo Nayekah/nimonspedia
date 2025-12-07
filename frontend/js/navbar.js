@@ -1,4 +1,4 @@
-// navbar.js - Universal navigation bar system
+
 (function() {
     'use strict';
 
@@ -325,15 +325,133 @@
         if (balanceDisplay) {
             balanceDisplay.textContent = formatCurrency(user.balance || 0);
         }
+ 
+        const userName = clone.querySelector('[data-user-name]');
+        if (userName) {
+            userName.textContent = user.name || 'Seller';
+        }
         
         setTimeout(function() {
-            const logoutBtn = document.querySelector('.btn-logout[data-action="logout"]');
+            const menuBtn = document.querySelector('.seller-nav .user-menu-btn[data-action="toggle-menu"]');
+            if (menuBtn) {
+                menuBtn.addEventListener('click', toggleSellerMenu);
+            }
+            
+            const notifBtn = document.querySelector('[data-action="open-notification-settings"]');
+            if (notifBtn) {
+                notifBtn.addEventListener('click', function() {
+                    openSellerNotificationModal(user);
+                });
+            }
+            
+            const logoutBtn = document.querySelector('#sellerMenuDropdown [data-action="logout"]');
             if (logoutBtn) {
                 logoutBtn.addEventListener('click', logout);
             }
         }, 0);
         
         return clone;
+    }
+    
+    function toggleSellerMenu() {
+        const dropdown = document.getElementById('sellerMenuDropdown');
+        if (dropdown) {
+            dropdown.classList.toggle('show');
+        }
+    }
+    
+    function openSellerNotificationModal(user) {
+        const dropdown = document.getElementById('sellerMenuDropdown');
+        if (dropdown) {
+            dropdown.classList.remove('show');
+        }
+        
+        let modal = document.getElementById('notificationModal');
+        if (!modal) {
+            const template = document.getElementById('notificationSettingsModalTemplate');
+            if (template) {
+                const clone = template.content.cloneNode(true);
+                document.body.appendChild(clone);
+                modal = document.getElementById('notificationModal');
+            }
+        }
+        
+        if (modal) {
+            AjaxUtils.get(API_BASE_URL + '/push-preferences', {
+                credentials: true
+            })
+            .then(function(response) {
+                if (response.data.success && response.data.data) {
+                    const prefs = response.data.data;
+                    document.getElementById('sellerNotifChat').checked = prefs.chat_enabled === true;
+                    document.getElementById('sellerNotifAuction').checked = prefs.auction_enabled === true;
+                    document.getElementById('sellerNotifOrder').checked = prefs.order_enabled === true;
+                } else {
+                    // Default to all enabled if no preferences found
+                    document.getElementById('sellerNotifChat').checked = true;
+                    document.getElementById('sellerNotifAuction').checked = true;
+                    document.getElementById('sellerNotifOrder').checked = true;
+                }
+            })
+            .catch(function() {
+                document.getElementById('sellerNotifChat').checked = true;
+                document.getElementById('sellerNotifAuction').checked = true;
+                document.getElementById('sellerNotifOrder').checked = true;
+            });
+            
+            modal.classList.remove('hidden');
+            
+            const closeButtons = modal.querySelectorAll('[data-action="close-notification-modal"]');
+            closeButtons.forEach(function(btn) {
+                btn.addEventListener('click', closeSellerNotificationModal);
+            });
+            
+            const saveBtn = modal.querySelector('[data-action="save-seller-notifications"]');
+            if (saveBtn) {
+                saveBtn.addEventListener('click', saveSellerNotifications);
+            }
+        }
+    }
+
+    function closeSellerNotificationModal() {
+        const modal = document.getElementById('notificationModal');
+        if (modal) {
+            modal.classList.add('hidden');
+        }
+    }
+
+    function saveSellerNotifications() {
+        const formData = {
+            notif_chat: document.getElementById('sellerNotifChat').checked,
+            notif_auction: document.getElementById('sellerNotifAuction').checked,
+            notif_order: document.getElementById('sellerNotifOrder').checked
+        };
+        
+        const saveBtn = document.getElementById('saveSellerNotificationBtn');
+        const btnText = saveBtn.querySelector('.btn-text');
+        const btnLoading = saveBtn.querySelector('.btn-loading');
+        
+        saveBtn.disabled = true;
+        btnText.classList.add('hidden');
+        btnLoading.classList.remove('hidden');
+        
+        AjaxUtils.put(API_BASE_URL + '/push-preferences', {
+            chat_enabled: formData.notif_chat,
+            auction_enabled: formData.notif_auction,
+            order_enabled: formData.notif_order
+        })
+            .then(function(response) {
+                showTopupToast('Pengaturan notifikasi berhasil disimpan', 'success');
+                closeSellerNotificationModal();
+            })
+            .catch(function(error) {
+                showTopupToast('Gagal menyimpan pengaturan notifikasi', 'error');
+            })
+            .finally(function() {
+                saveBtn.disabled = false;
+                btnText.classList.remove('hidden');
+                btnLoading.classList.add('hidden');
+            });
     }
 
     // Toggle user menu
@@ -345,11 +463,17 @@
     }
 
     document.addEventListener('click', function(event) {
-        const userMenu = document.querySelector('.user-menu');
-        const dropdown = document.getElementById('userMenuDropdown');
+        const buyerUserMenu = document.querySelector('.buyer-mobile-bottom-nav') ? null : document.querySelector('.user-menu');
+        const sellerUserMenu = document.querySelector('.seller-nav .user-menu');
+        const buyerDropdown = document.getElementById('userMenuDropdown');
+        const sellerDropdown = document.getElementById('sellerMenuDropdown');
         
-        if (dropdown && userMenu && !userMenu.contains(event.target)) {
-            dropdown.classList.remove('show');
+        if (buyerDropdown && buyerUserMenu && !buyerUserMenu.contains(event.target)) {
+            buyerDropdown.classList.remove('show');
+        }
+        
+        if (sellerDropdown && sellerUserMenu && !sellerUserMenu.contains(event.target)) {
+            sellerDropdown.classList.remove('show');
         }
     });
 

@@ -46,6 +46,12 @@ $router->post('/api/seller/orders/{orderId}/approve', [SellerOrderController::cl
 $router->post('/api/seller/orders/{orderId}/reject', [SellerOrderController::class, 'reject'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->post('/api/seller/orders/{orderId}/ship', [SellerOrderController::class, 'ship'], [AuthMiddleware::class, SellerMiddleware::class]);
 
+$router->get('/api/push-preferences', [PushPreferenceController::class, 'show'], [AuthMiddleware::class]);
+$router->put('/api/push-preferences', [PushPreferenceController::class, 'update'], [AuthMiddleware::class]);
+
+$router->post('/api/seller/auctions', [AuctionController::class, 'create'], [AuthMiddleware::class, SellerMiddleware::class]);
+$router->get('/api/auctions/product/{productId}', [AuctionController::class, 'getByProduct']);
+
 $router->post('/profile/update', [UserController::class, 'updateProfileForm'], [AuthMiddleware::class, BuyerMiddleware::class]);
 $router->post('/checkout', [OrderController::class, 'checkoutForm'], [AuthMiddleware::class, BuyerMiddleware::class]);
 ?>

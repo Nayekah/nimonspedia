@@ -58,6 +58,11 @@
         elements.toolbar = document.querySelector('.product-toolbar');
         elements.filtersContainer = document.querySelector('.product-filters');
         elements.mobileFilterBackdrop = document.getElementById('mobileFilterBackdrop');
+        
+        elements.auctionModal = document.getElementById('auctionModal');
+        elements.auctionForm = document.getElementById('auctionForm');
+        elements.cancelAuctionButton = document.getElementById('cancelAuctionButton');
+        elements.confirmAuctionButton = document.getElementById('confirmAuctionButton');
     }
 
     function bindEvents() {
@@ -154,6 +159,14 @@
 
         if (elements.modalConfirm) {
             elements.modalConfirm.addEventListener('click', confirmDelete);
+        }
+        
+        if (elements.cancelAuctionButton) {
+            elements.cancelAuctionButton.addEventListener('click', closeAuctionModal);
+        }
+        
+        if (elements.auctionForm) {
+            elements.auctionForm.addEventListener('submit', handleAuctionSubmit);
         }
 
         window.addEventListener('resize', handleViewportChange);
@@ -403,6 +416,7 @@
             const actionCell = document.createElement('td');
             const actionWrapper = document.createElement('div');
             actionWrapper.className = 'product-actions';
+            
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
             editBtn.className = 'product-action-btn product-action-edit';
@@ -418,8 +432,28 @@
             deleteBtn.addEventListener('click', function() {
                 openDeleteModal(product);
             });
+        
+            const auctionBtn = document.createElement('button');
+            auctionBtn.type = 'button';
+            auctionBtn.className = 'product-action-btn product-action-auction';
+            auctionBtn.textContent = 'Lelang';
+            auctionBtn.addEventListener('click', function() {
+                openAuctionModal(product);
+            });
+            
+            if (product.has_auction || product.auction_id) {
+                const viewAuctionBtn = document.createElement('button');
+                viewAuctionBtn.type = 'button';
+                viewAuctionBtn.className = 'product-action-btn product-action-view-auction';
+                viewAuctionBtn.textContent = 'Lihat Lelang';
+                viewAuctionBtn.addEventListener('click', function() {
+                    window.location.href = '/auction-results?product_id=' + product.product_id;
+                });
+                actionWrapper.appendChild(viewAuctionBtn);
+            }
 
             actionWrapper.appendChild(editBtn);
+            actionWrapper.appendChild(auctionBtn);
             actionWrapper.appendChild(deleteBtn);
             actionCell.appendChild(actionWrapper);
             row.appendChild(actionCell);
@@ -504,8 +538,28 @@
             deleteMobile.addEventListener('click', function() {
                 openDeleteModal(product);
             });
+            
+            const auctionMobile = document.createElement('button');
+            auctionMobile.type = 'button';
+            auctionMobile.className = 'product-action-btn product-action-auction';
+            auctionMobile.textContent = 'Lelang';
+            auctionMobile.addEventListener('click', function() {
+                openAuctionModal(product);
+            });
+            
+            if (product.has_auction || product.auction_id) {
+                const viewAuctionMobile = document.createElement('button');
+                viewAuctionMobile.type = 'button';
+                viewAuctionMobile.className = 'product-action-btn product-action-view-auction';
+                viewAuctionMobile.textContent = 'Lihat Lelang';
+                viewAuctionMobile.addEventListener('click', function() {
+                    window.location.href = '/auction-results?product_id=' + product.product_id;
+                });
+                cardActions.appendChild(viewAuctionMobile);
+            }
 
             cardActions.appendChild(editMobile);
+            cardActions.appendChild(auctionMobile);
             cardActions.appendChild(deleteMobile);
             card.appendChild(cardActions);
             elements.mobileContainer.appendChild(card);
@@ -754,5 +808,108 @@
                 fn.apply(null, args);
             }, delay);
         };
+    }
+    
+    // Auction Modal Functions
+    let currentAuctionProduct = null;
+    
+    function openAuctionModal(product) {
+        currentAuctionProduct = product;
+        
+        if (elements.auctionModal) {
+            elements.auctionModal.classList.remove('seller-hidden');
+            
+            if (elements.auctionForm) {
+                elements.auctionForm.reset();
+                
+                const now = new Date();
+                const minDateTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                const startTimeInput = document.getElementById('auctionStartTime');
+                if (startTimeInput) {
+                    startTimeInput.min = minDateTime;
+                }
+                
+                const quantityInput = document.getElementById('auctionQuantity');
+                if (quantityInput && product.stock) {
+                    quantityInput.max = product.stock;
+                    quantityInput.placeholder = 'Maks: ' + product.stock;
+                }
+            }
+        }
+    }
+    
+    function closeAuctionModal() {
+        currentAuctionProduct = null;
+        if (elements.auctionModal) {
+            elements.auctionModal.classList.add('seller-hidden');
+        }
+        if (elements.auctionForm) {
+            elements.auctionForm.reset();
+        }
+    }
+    
+    function handleAuctionSubmit(event) {
+        event.preventDefault();
+        
+        if (!currentAuctionProduct) {
+            showAlert('Produk tidak ditemukan', false);
+            return;
+        }
+        
+        const formData = {
+            product_id: currentAuctionProduct.product_id,
+            start_time: document.getElementById('auctionStartTime').value,
+            quantity: parseInt(document.getElementById('auctionQuantity').value),
+            min_increment: parseInt(document.getElementById('auctionMinIncrement').value),
+            starting_price: parseInt(document.getElementById('auctionStartPrice').value)
+        };
+        
+        // Validate
+        if (!formData.start_time) {
+            showAlert('Jam mulai lelang harus diisi', false);
+            return;
+        }
+        
+        if (!formData.quantity || isNaN(formData.quantity)) {
+            showAlert('Kuantitas barang harus diisi dengan angka', false);
+            return;
+        }
+        
+        if (!formData.min_increment || isNaN(formData.min_increment)) {
+            showAlert('Minimum increment harus diisi dengan angka', false);
+            return;
+        }
+        
+        if (!formData.starting_price || isNaN(formData.starting_price)) {
+            showAlert('Starting price harus diisi dengan angka', false);
+            return;
+        }
+        
+        if (formData.quantity > currentAuctionProduct.stock) {
+            showAlert('Kuantitas melebihi stok yang tersedia', false);
+            return;
+        }
+        
+        if (elements.confirmAuctionButton) {
+            elements.confirmAuctionButton.disabled = true;
+            elements.confirmAuctionButton.textContent = 'Memproses...';
+        }
+        
+        AjaxUtils.post(API_BASE_URL + '/seller/auctions', formData)
+            .then(function(response) {
+                console.log('Auction created successfully:', response);
+                showAlert('Lelang berhasil dibuat!', true);
+                closeAuctionModal();
+                fetchProducts(); 
+            })
+            .catch(function(error) {
+                showAlert(getErrorMessage(error), false);
+            })
+            .finally(function() {
+                if (elements.confirmAuctionButton) {
+                    elements.confirmAuctionButton.disabled = false;
+                    elements.confirmAuctionButton.textContent = 'Mulai Lelang';
+                }
+            });
     }
 })();

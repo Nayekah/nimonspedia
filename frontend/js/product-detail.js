@@ -1,3 +1,4 @@
+
 // product-detail.js
 (function () {
   'use strict';
@@ -18,6 +19,10 @@
     storeName: document.getElementById('storeName'),
     storeDescription: document.getElementById('storeDescription'),
     storeLink: document.getElementById('storeLink'),
+    startChatBtn: document.getElementById('startChatBtn'),
+    
+    auctionSection: document.getElementById('auctionSection'),
+    goToAuctionBtn: document.getElementById('goToAuctionBtn'),
     
     // Cart elements
     quantity: document.getElementById('quantity'),
@@ -178,7 +183,13 @@
       }
 
       elements.storeLink.href = `/store-detail?id=${product.store.id || product.store.store_id}`;
+      
+      if (!isGuest && elements.startChatBtn) {
+        elements.startChatBtn.style.display = 'flex';
+      }
     }
+    
+    checkProductAuction(product.id || product.product_id);
     
     // Update cart section based on auth status
     if (!isGuest) {
@@ -189,6 +200,30 @@
       elements.addToCartSection.classList.add('hidden');
       elements.guestMessage.classList.remove('hidden');
     }
+  }
+
+  function checkProductAuction(productId) {
+    const url = `${API_BASE_URL}/auctions/product/${productId}`;
+    
+    AjaxUtils.get(url, { credentials: false })
+      .then(response => {
+        if (response.data && response.data.data) {
+          const auctionData = response.data.data;
+          
+          if (auctionData.has_auction && elements.auctionSection) {
+            elements.auctionSection.classList.remove('hidden');
+          } else if (elements.auctionSection) {
+            elements.auctionSection.classList.add('hidden');
+          }
+        } else if (elements.auctionSection) {
+          elements.auctionSection.classList.add('hidden');
+        }
+      })
+      .catch(error => {
+        if (elements.auctionSection) {
+          elements.auctionSection.classList.add('hidden');
+        }
+      });
   }
 
   // Add to cart functionality
@@ -342,6 +377,25 @@
     });
 
     elements.addToCartBtn.addEventListener('click', addToCart);
+    
+    if (elements.startChatBtn) {
+      elements.startChatBtn.addEventListener('click', () => {
+        if (currentProduct && currentProduct.store) {
+          const storeId = currentProduct.store.id || currentProduct.store.store_id;
+          // Redirect to chat page with store ID (TODO: Adjust URL as needed)
+          window.location.href = `/chat?store_id=${storeId}`;
+        }
+      });
+    }
+    
+    if (elements.goToAuctionBtn) {
+      elements.goToAuctionBtn.addEventListener('click', () => {
+        if (currentProduct) {
+          const productId = currentProduct.id || currentProduct.product_id;
+          window.location.href = `/auction?product_id=${productId}`;
+        }
+      });
+    }
   }
 
   // Start the application

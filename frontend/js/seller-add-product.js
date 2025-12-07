@@ -29,7 +29,6 @@
         elements.form = document.getElementById('addProductForm');
         elements.saveButton = document.getElementById('saveButton');
         elements.cancelButton = document.getElementById('cancelButton');
-        elements.logoutButton = document.getElementById('logoutButton');
         elements.navBalance = document.getElementById('storeBalance');
         elements.categorySelect = document.getElementById('category_id');
         elements.imageInput = document.getElementById('product_image');
@@ -89,12 +88,6 @@
 
     function bindEvents() {
         elements.form.addEventListener('submit', handleSubmit);
-        elements.logoutButton.addEventListener('click', () => logout());
-
-        const mobileLogout = document.getElementById('mobileLogoutButton');
-        if (mobileLogout) {
-            mobileLogout.addEventListener('click', () => logout());
-        }
 
         elements.cancelButton.addEventListener('click', () => window.location.href = '/seller-products');
 

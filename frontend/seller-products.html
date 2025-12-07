@@ -5,25 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kelola Produk - Nimonspedia</title>
     <link rel="icon" type="image/x-icon" href="/public/favicon.ico">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/navbar.css">
     <link rel="stylesheet" href="/css/seller-products.css">
 </head>
 <body>
-    <header>
-        <nav class="seller-navbar">
-            <div class="seller-nav-left">
-                <a href="/seller-dashboard" class="seller-brand">Nimonspedia</a>
-                <div class="seller-nav-links">
-                    <a href="/seller-dashboard">Dashboard</a>
-                    <a href="/seller-products" class="active">Produk</a>
-                    <a href="/seller-orders">Orders</a>
-                </div>
-            </div>
-            <div class="seller-nav-right">
-                <span id="storeBalance" class="store-balance-display">Balance: Rp 0</span>
-                <button type="button" class="seller-logout-btn" id="logoutButton">Logout</button>
-            </div>
-        </nav>
-    </header>
+    <div id="navbarContainer"></div>
     <main class="seller-container">
         <div id="productLoading" class="seller-loading">
             <div class="seller-loading-spinner"></div>
@@ -145,11 +132,51 @@
             </div>
         </div>
     </div>
+
+    <!-- Auction Modal -->
+    <div id="auctionModal" class="product-modal-backdrop seller-hidden">
+        <div class="product-modal auction-modal">
+            <h3 class="product-modal-title">Mulai Lelang Produk</h3>
+            <form id="auctionForm" class="auction-form">
+                <div class="form-group">
+                    <label for="auctionStartTime">Jam Mulai Lelang *</label>
+                    <input type="datetime-local" id="auctionStartTime" name="startTime" class="seller-input" required>
+                    <span class="form-hint">Pilih tanggal dan jam mulai lelang</span>
+                </div>
+                
+                <div class="form-group">
+                    <label for="auctionQuantity">Kuantitas Barang *</label>
+                    <input type="number" id="auctionQuantity" name="quantity" class="seller-input" min="1" required>
+                    <span class="form-hint">Jumlah barang yang akan dilelang</span>
+                </div>
+                
+                <div class="form-group">
+                    <label for="auctionMinIncrement">Minimum Increment (Rp) *</label>
+                    <input type="number" id="auctionMinIncrement" name="minIncrement" class="seller-input" min="1000" step="1000" required>
+                    <span class="form-hint">Kenaikan minimal dari bid terakhir</span>
+                </div>
+                
+                <div class="form-group">
+                    <label for="auctionStartPrice">Starting Price (Rp) *</label>
+                    <input type="number" id="auctionStartPrice" name="startPrice" class="seller-input" min="1000" step="1000" required>
+                    <span class="form-hint">Harga awal lelang</span>
+                </div>
+                
+                <div class="product-modal-actions">
+                    <button type="button" class="seller-outline-btn" id="cancelAuctionButton">Batal</button>
+                    <button type="submit" class="seller-primary-btn" id="confirmAuctionButton">Mulai Lelang</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="app-toast" class="app-toast" role="alert" aria-live="assertive" aria-atomic="true">
         <span class="app-toast__message"></span>
     </div>
     <script src="/js/config.js"></script>
     <script src="/js/ajax-utils.js"></script>
+    <script src="/js/template-loader.js"></script>
+    <script src="/js/navbar.js"></script>
     <script src="/js/auth.js"></script>
     <script src="/js/seller-products.js"></script>
 </body>

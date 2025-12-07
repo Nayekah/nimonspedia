@@ -50,6 +50,29 @@
         document.getElementById('name').value = currentUser.name || '';
         document.getElementById('email').value = currentUser.email || '';
         document.getElementById('address').value = currentUser.address || '';
+        
+        AjaxUtils.get(API_BASE_URL + '/push-preferences', {
+            credentials: true
+        })
+        .then(function(response) {
+            if (response.data.success && response.data.data) {
+                const prefs = response.data.data;
+                document.getElementById('notifChat').checked = prefs.chat_enabled === true;
+                document.getElementById('notifAuction').checked = prefs.auction_enabled === true;
+                document.getElementById('notifOrder').checked = prefs.order_enabled === true;
+            } else {
+                // Default to all enabled if no preferences found
+                document.getElementById('notifChat').checked = true;
+                document.getElementById('notifAuction').checked = true;
+                document.getElementById('notifOrder').checked = true;
+            }
+        })
+        .catch(function(error) {
+            console.error('Error loading push preferences:', error);
+            document.getElementById('notifChat').checked = true;
+            document.getElementById('notifAuction').checked = true;
+            document.getElementById('notifOrder').checked = true;
+        });
     }
 
     // Setup event listeners
@@ -64,6 +87,12 @@
         const passwordForm = document.getElementById('passwordForm');
         if (passwordForm) {
             passwordForm.addEventListener('submit', handlePasswordSubmit);
+        }
+        
+        // Notification form submit
+        const notificationForm = document.getElementById('notificationForm');
+        if (notificationForm) {
+            notificationForm.addEventListener('submit', handleNotificationSubmit);
         }
 
         // Password visibility toggles
@@ -262,6 +291,46 @@
                 changePassword(formData);
             }
         );
+    }
+    
+    function handleNotificationSubmit(e) {
+        e.preventDefault();
+        
+        const formData = {
+            notif_chat: document.getElementById('notifChat').checked,
+            notif_auction: document.getElementById('notifAuction').checked,
+            notif_order: document.getElementById('notifOrder').checked
+        };
+        
+        const saveBtn = document.getElementById('saveNotificationBtn');
+        const btnText = saveBtn.querySelector('.btn-text');
+        const btnLoading = saveBtn.querySelector('.btn-loading');
+        
+        saveBtn.disabled = true;
+        btnText.classList.add('hidden');
+        btnLoading.classList.remove('hidden');
+
+        AjaxUtils.put(API_BASE_URL + '/push-preferences', {
+            chat_enabled: formData.notif_chat,
+            auction_enabled: formData.notif_auction,
+            order_enabled: formData.notif_order
+        })
+            .then(function(response) {
+                currentUser.notif_chat = formData.notif_chat;
+                currentUser.notif_auction = formData.notif_auction;
+                currentUser.notif_order = formData.notif_order;
+                
+                showToast('Pengaturan notifikasi berhasil disimpan', 'success');
+            })
+            .catch(function(error) {
+                console.error('Error saving notification settings:', error);
+                showToast('Gagal menyimpan pengaturan notifikasi', 'error');
+            })
+            .finally(function() {
+                saveBtn.disabled = false;
+                btnText.classList.remove('hidden');
+                btnLoading.classList.add('hidden');
+            });
     }
 
     // Change password
