@@ -66,7 +66,7 @@ class AuthController extends Controller {
             if (!empty($errors)) {
                 $frontendUrls = Config::getInstance()->get('frontend_urls');
                 if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
@@ -80,7 +80,7 @@ class AuthController extends Controller {
             if (strlen($email) > 255 || strlen($password) > 255) {
                 $frontendUrls = Config::getInstance()->get('frontend_urls');
                 if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
@@ -95,7 +95,7 @@ class AuthController extends Controller {
             if (!$user || !password_verify($password, $user['password'])) {
                 $frontendUrls = Config::getInstance()->get('frontend_urls');
                 if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
@@ -116,7 +116,7 @@ class AuthController extends Controller {
             // Redirect based on role
             $frontendUrls = Config::getInstance()->get('frontend_urls');
             if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                 $frontendUrls = [$fallback];
             }
             $base = rtrim($frontendUrls[0], '/');
@@ -131,7 +131,7 @@ class AuthController extends Controller {
             error_log("Login form error: " . $e->getMessage());
             $frontendUrls = Config::getInstance()->get('frontend_urls');
             if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                 $frontendUrls = [$fallback];
             }
             $base = rtrim($frontendUrls[0], '/');

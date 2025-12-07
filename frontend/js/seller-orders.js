@@ -152,7 +152,7 @@
         syncPerPageSelect();
         checkAuth().then(user => {
             if (!user) {
-                window.location.href = '/login';
+                window.location.href = '/login.html';
                 return;
             }
             if (user.role !== 'SELLER') {
@@ -163,7 +163,7 @@
             fetchStoreBalance();
             fetchOrders();
         }).catch(() => {
-            window.location.href = '/login';
+            window.location.href = '/login.html';
         });
     }
 

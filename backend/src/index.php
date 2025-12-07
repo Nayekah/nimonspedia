@@ -23,7 +23,7 @@ register_shutdown_function(function() {
 $config = Config::getInstance();
 $frontendUrls = $config->get('frontend_urls');
 if (!is_array($frontendUrls) || empty($frontendUrls)) {
-    $fallbackFrontend = $config->get('frontend_url') ?: 'http://localhost:3000';
+    $fallbackFrontend = $config->get('frontend_url') ?: 'http://localhost';
     $frontendUrls = [$fallbackFrontend];
 }
 

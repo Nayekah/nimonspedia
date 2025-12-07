@@ -9,12 +9,12 @@ class Config {
             $frontendUrlsEnv = $_ENV['FRONTEND_URL'] ?? getenv('FRONTEND_URL');
         }
         if (!$frontendUrlsEnv) {
-            $frontendUrlsEnv = 'http://localhost:3000';
+            $frontendUrlsEnv = 'http://localhost';
         }
 
         $frontendUrls = array_values(array_filter(array_map('trim', explode(',', $frontendUrlsEnv))));
         if (empty($frontendUrls)) {
-            $frontendUrls = ['http://localhost:3000'];
+            $frontendUrls = ['http://localhost'];
         }
 
         $this->config = [

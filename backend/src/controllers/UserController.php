@@ -264,7 +264,14 @@ class UserController extends Controller {
     public function updateProfileForm() {
         try {
             if (!isset($_SESSION['user_id'])) {
-                Response::redirect('/login.html');
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+                Response::redirect($base . '/login.html');
+                return;
             }
 
             $userId = $_SESSION['user_id'];
@@ -286,7 +293,7 @@ class UserController extends Controller {
                 $message = 'Validasi gagal';
                 $frontendUrls = Config::getInstance()->get('frontend_urls');
                 if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
@@ -306,7 +313,7 @@ class UserController extends Controller {
             if (!$updated) {
                 $frontendUrls = Config::getInstance()->get('frontend_urls');
                 if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
@@ -319,7 +326,7 @@ class UserController extends Controller {
             // Redirect back with success flag to frontend
             $frontendUrls = Config::getInstance()->get('frontend_urls');
             if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                 $frontendUrls = [$fallback];
             }
             $base = rtrim($frontendUrls[0], '/');
@@ -328,7 +335,7 @@ class UserController extends Controller {
         } catch (Exception $e) {
             $frontendUrls = Config::getInstance()->get('frontend_urls');
             if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                 $frontendUrls = [$fallback];
             }
             $base = rtrim($frontendUrls[0], '/');

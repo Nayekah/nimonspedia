@@ -21,7 +21,7 @@
         // Check authentication
         checkAuth().then(function(user) {
             if (!user) {
-                window.location.href = '/login';
+                window.location.href = '/login.html';
                 return;
             }
 
@@ -41,7 +41,7 @@
             loadUserProfile();
             setupEventListeners();
         }).catch(function() {
-            window.location.href = '/login';
+            window.location.href = '/login.html';
         });
     }
 
@@ -294,7 +294,7 @@
                 
                 // Redirect to login after 2 seconds
                 setTimeout(function() {
-                    window.location.href = '/login';
+                    window.location.href = '/login.html';
                 }, 2000);
             } else {
                 closeConfirmModal();

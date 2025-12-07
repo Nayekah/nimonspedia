@@ -3,8 +3,20 @@ require_once __DIR__ . '/vendor/autoload.php';
 
 use Dotenv\Dotenv;
 
-$dotenv = Dotenv::createImmutable(__DIR__);
-$dotenv->load();
+// Load .env from parent directory
+// In Docker: /var/www/html/.env (mounted from project root)
+// In local dev: project-root/.env
+$envPath = __DIR__;
+if (file_exists(__DIR__ . '/.env')) {
+    // Running in Docker container where .env is mounted to /var/www/html/
+    $envPath = __DIR__;
+} elseif (file_exists(dirname(dirname(__DIR__)) . '/.env')) {
+    // Running locally where .env is in project root
+    $envPath = dirname(dirname(__DIR__));
+}
+
+$dotenv = Dotenv::createImmutable($envPath);
+$dotenv->safeLoad(); // Use safeLoad to avoid errors if .env already loaded
 
 date_default_timezone_set('Asia/Jakarta');
 

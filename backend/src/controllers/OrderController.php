@@ -222,7 +222,7 @@ class OrderController extends Controller {
             if (!isset($_SESSION['user_id'])) {
                 $frontendUrls = Config::getInstance()->get('frontend_urls');
                 if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
@@ -247,7 +247,7 @@ class OrderController extends Controller {
             if (!empty($errors)) {
                 $frontendUrls = Config::getInstance()->get('frontend_urls');
                 if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
@@ -387,7 +387,7 @@ class OrderController extends Controller {
                 // Redirect to order history (frontend)
                 $frontendUrls = Config::getInstance()->get('frontend_urls');
                 if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                     $frontendUrls = [$fallback];
                 }
                 $base = rtrim($frontendUrls[0], '/');
@@ -401,7 +401,7 @@ class OrderController extends Controller {
         } catch (Exception $e) {
             $frontendUrls = Config::getInstance()->get('frontend_urls');
             if (!is_array($frontendUrls) || empty($frontendUrls)) {
-                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost:3000';
+                $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
                 $frontendUrls = [$fallback];
             }
             $base = rtrim($frontendUrls[0], '/');
