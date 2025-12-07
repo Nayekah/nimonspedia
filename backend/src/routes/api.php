@@ -49,6 +49,7 @@ $router->post('/api/seller/orders/{orderId}/ship', [SellerOrderController::class
 $router->get('/api/push-preferences', [PushPreferenceController::class, 'show'], [AuthMiddleware::class]);
 $router->put('/api/push-preferences', [PushPreferenceController::class, 'update'], [AuthMiddleware::class]);
 
+$router->get('/api/auctions', [AuctionController::class, 'index']);
 $router->post('/api/seller/auctions', [AuctionController::class, 'create'], [AuthMiddleware::class, SellerMiddleware::class]);
 $router->get('/api/auctions/product/{productId}', [AuctionController::class, 'getByProduct']);
 

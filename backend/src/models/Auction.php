@@ -88,4 +88,98 @@ class Auction {
             return false;
         }
     }
+
+    public function getAll($status = null, $search = null, $page = 1, $limit = 12) {
+        try {
+            $offset = ($page - 1) * $limit;
+            
+            $where = [];
+            $params = [];
+            
+            if ($status) {
+                $where[] = "a.status = :status";
+                $params[':status'] = $status;
+            } else {
+                $where[] = "a.status IN ('scheduled', 'active')";
+            }
+            
+            if ($search) {
+                $where[] = "(p.name LIKE :search OR s.name LIKE :search)";
+                $params[':search'] = '%' . $search . '%';
+            }
+            
+            $whereClause = implode(' AND ', $where);
+            
+            $countSql = "SELECT COUNT(*) as total 
+                        FROM auctions a
+                        INNER JOIN products p ON a.product_id = p.product_id
+                        INNER JOIN seller_stores s ON p.store_id = s.store_id
+                        WHERE $whereClause";
+            
+            $countStmt = $this->db->prepare($countSql);
+            $countStmt->execute($params);
+            $total = $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
+            
+            $sql = "SELECT 
+                        a.auction_id as id,
+                        a.product_id,
+                        a.starting_price,
+                        a.current_price,
+                        a.min_increment,
+                        a.quantity,
+                        a.start_time as \"startTime\",
+                        a.status,
+                        p.name as \"productName\",
+                        p.image as \"productImage\",
+                        s.store_id,
+                        s.name as \"storeName\",
+                        COALESCE(
+                            (SELECT COUNT(DISTINCT user_id) 
+                             FROM bids 
+                             WHERE auction_id = a.auction_id),
+                            0
+                        ) as \"bidderCount\",
+                        COALESCE(
+                            (SELECT MAX(bid_amount) 
+                             FROM bids 
+                             WHERE auction_id = a.auction_id),
+                            a.starting_price
+                        ) as \"currentBid\"
+                    FROM auctions a
+                    INNER JOIN products p ON a.product_id = p.product_id
+                    INNER JOIN seller_stores s ON p.store_id = s.store_id
+                    WHERE $whereClause
+                    ORDER BY 
+                        CASE WHEN a.status = 'active' THEN 1 ELSE 2 END,
+                        a.start_time ASC
+                    LIMIT :limit OFFSET :offset";
+            
+            $stmt = $this->db->prepare($sql);
+            
+            foreach ($params as $key => $value) {
+                $stmt->bindValue($key, $value);
+            }
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            
+            $stmt->execute();
+            $auctions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            
+            return [
+                'auctions' => $auctions,
+                'total' => $total,
+                'page' => $page,
+                'totalPages' => ceil($total / $limit)
+            ];
+
+        } catch (PDOException $e) {
+            error_log('Error getting auctions: ' . $e->getMessage());
+            return [
+                'auctions' => [],
+                'total' => 0,
+                'page' => 1,
+                'totalPages' => 0
+            ];
+        }
+    }
 }

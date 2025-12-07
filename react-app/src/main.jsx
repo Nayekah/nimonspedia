@@ -7,18 +7,14 @@ import './index.css'
 import AdminLogin from './pages/admin/AdminLogin'
 import AdminDashboard from './pages/admin/AdminDashboard'
 
-// Placeholder pages for Chat & Auction (to be implemented later)
+// Auction Pages
+import AuctionList from './pages/Auction/AuctionList'
+
+// Placeholder pages for Chat (to be implemented later)
 const ChatPage = () => (
   <div className="p-8">
     <h1 className="text-3xl font-bold">Chat Page</h1>
     <p className="mt-4">Chat functionality akan diimplementasikan di sini</p>
-  </div>
-)
-
-const AuctionPage = () => (
-  <div className="p-8">
-    <h1 className="text-3xl font-bold">Auction Page</h1>
-    <p className="mt-4">Auction functionality akan diimplementasikan di sini</p>
   </div>
 )
 
@@ -33,8 +29,9 @@ const App = () => {
         {/* Chat Routes (Placeholder) */}
         <Route path="/chat" element={<ChatPage />} />
 
-        {/* Auction Routes (Placeholder) */}
-        <Route path="/auction" element={<AuctionPage />} />
+        {/* Auction Routes */}
+        <Route path="/auctions" element={<AuctionList />} />
+        <Route path="/auction/:id" element={<div>Auction Detail Page</div>} />
 
         {/* Default redirect */}
         <Route path="*" element={<Navigate to="/admin/login" replace />} />

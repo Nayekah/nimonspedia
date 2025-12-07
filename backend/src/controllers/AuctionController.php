@@ -9,6 +9,29 @@ class AuctionController extends Controller {
         $this->productModel = new Product();
     }
 
+    public function index() {
+        try {
+          
+            $status = $_GET['status'] ?? null;
+            $search = $_GET['search'] ?? null;
+            $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+            $limit = isset($_GET['limit']) ? max(1, min(100, intval($_GET['limit']))) : 12;
+
+            if ($status && !in_array($status, ['active', 'scheduled', 'ended'])) {
+                Response::error('Invalid status parameter', 400);
+                return;
+            }
+
+            $result = $this->auctionModel->getAll($status, $search, $page, $limit);
+
+            Response::success('Auctions retrieved successfully', $result);
+
+        } catch (Exception $e) {
+            error_log('Error in AuctionController::index: ' . $e->getMessage());
+            Response::error('An error occurred while fetching auctions', 500);
+        }
+    }
+
     public function create() {
         try {
             $data = json_decode(file_get_contents('php://input'), true);
