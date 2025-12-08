@@ -1,0 +1,387 @@
+const pool = require('../config/database');
+
+class AuctionService {
+  /**
+   * Get auction by ID with product and store information
+   */
+  async getAuctionById(auctionId) {
+    const result = await pool.query(
+      `SELECT
+        a.*,
+        p.name as product_name,
+        p.description as product_description,
+        p.image_path as product_image,
+        p.price as product_price,
+        s.name as store_name,
+        s.store_id,
+        u.user_id as seller_id
+      FROM auctions a
+      JOIN products p ON a.product_id = p.product_id
+      JOIN stores s ON p.store_id = s.store_id
+      JOIN users u ON s.owner_id = u.user_id
+      WHERE a.auction_id = $1`,
+      [auctionId]
+    );
+
+    return result.rows[0] || null;
+  }
+
+  /**
+   * Get bid count for auction
+   */
+  async getBidCount(auctionId) {
+    const result = await pool.query(
+      'SELECT COUNT(DISTINCT bidder_id) as bid_count FROM auction_bids WHERE auction_id = $1',
+      [auctionId]
+    );
+    return parseInt(result.rows[0].bid_count);
+  }
+
+  /**
+   * Get latest bids for auction
+   */
+  async getLatestBids(auctionId, limit = 10, offset = 0) {
+    const result = await pool.query(
+      `SELECT
+        ab.bid_id,
+        ab.bidder_id,
+        ab.bid_amount,
+        ab.bid_time,
+        u.name as bidder_name
+      FROM auction_bids ab
+      JOIN users u ON ab.bidder_id = u.user_id
+      WHERE ab.auction_id = $1
+      ORDER BY ab.bid_time DESC
+      LIMIT $2 OFFSET $3`,
+      [auctionId, limit, offset]
+    );
+
+    return result.rows;
+  }
+
+  /**
+   * Place a bid
+   */
+  async placeBid(auctionId, bidderId, bidAmount) {
+    const client = await pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      // Get auction details with lock
+      const auctionResult = await client.query(
+        'SELECT * FROM auctions WHERE auction_id = $1 FOR UPDATE',
+        [auctionId]
+      );
+
+      const auction = auctionResult.rows[0];
+
+      if (!auction) {
+        throw new Error('Auction tidak ditemukan');
+      }
+
+      if (auction.status !== 'active') {
+        throw new Error('Auction tidak aktif');
+      }
+
+      // Check if bid meets minimum requirement
+      const minimumBid = auction.current_price + auction.min_increment;
+      if (bidAmount < minimumBid) {
+        throw new Error(`Bid minimal adalah ${minimumBid}`);
+      }
+
+      // Get seller ID to prevent self-bidding
+      const productResult = await client.query(
+        `SELECT s.owner_id
+         FROM products p
+         JOIN stores s ON p.store_id = s.store_id
+         WHERE p.product_id = $1`,
+        [auction.product_id]
+      );
+
+      if (productResult.rows[0].owner_id === bidderId) {
+        throw new Error('Tidak dapat melakukan bid pada lelang sendiri');
+      }
+
+      // Get buyer balance
+      const buyerResult = await client.query(
+        'SELECT balance FROM users WHERE user_id = $1',
+        [bidderId]
+      );
+
+      const buyer = buyerResult.rows[0];
+      if (!buyer || buyer.balance < bidAmount) {
+        throw new Error('Saldo tidak mencukupi');
+      }
+
+      // Get previous highest bidder
+      const previousBidderResult = await client.query(
+        `SELECT bidder_id, bid_amount
+         FROM auction_bids
+         WHERE auction_id = $1
+         ORDER BY bid_amount DESC
+         LIMIT 1`,
+        [auctionId]
+      );
+
+      const previousBidder = previousBidderResult.rows[0];
+
+      // Refund previous bidder if exists
+      if (previousBidder) {
+        await client.query(
+          'UPDATE users SET balance = balance + $1 WHERE user_id = $2',
+          [previousBidder.bid_amount, previousBidder.bidder_id]
+        );
+      }
+
+      // Deduct balance from new bidder
+      await client.query(
+        'UPDATE users SET balance = balance - $1 WHERE user_id = $2',
+        [bidAmount, bidderId]
+      );
+
+      // Insert new bid
+      const bidResult = await client.query(
+        `INSERT INTO auction_bids (auction_id, bidder_id, bid_amount, bid_time)
+         VALUES ($1, $2, $3, NOW())
+         RETURNING *`,
+        [auctionId, bidderId, bidAmount]
+      );
+
+      // Update auction current price
+      await client.query(
+        'UPDATE auctions SET current_price = $1 WHERE auction_id = $2',
+        [bidAmount, auctionId]
+      );
+
+      await client.query('COMMIT');
+
+      return {
+        bid: bidResult.rows[0],
+        previousBidder: previousBidder || null,
+      };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * End auction and determine winner
+   */
+  async endAuction(auctionId) {
+    const client = await pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      // Get highest bid
+      const bidResult = await client.query(
+        `SELECT bidder_id, bid_amount
+         FROM auction_bids
+         WHERE auction_id = $1
+         ORDER BY bid_amount DESC
+         LIMIT 1`,
+        [auctionId]
+      );
+
+      const highestBid = bidResult.rows[0];
+
+      if (!highestBid) {
+        // No bids, just mark as ended
+        await client.query(
+          "UPDATE auctions SET status = 'ended', end_time = NOW() WHERE auction_id = $1",
+          [auctionId]
+        );
+        await client.query('COMMIT');
+        return { hasWinner: false };
+      }
+
+      // Get auction details
+      const auctionResult = await client.query(
+        'SELECT * FROM auctions WHERE auction_id = $1',
+        [auctionId]
+      );
+
+      const auction = auctionResult.rows[0];
+
+      // Update auction with winner
+      await client.query(
+        `UPDATE auctions
+         SET status = 'ended',
+             winner_id = $1,
+             end_time = NOW()
+         WHERE auction_id = $2`,
+        [highestBid.bidder_id, auctionId]
+      );
+
+      // Create order automatically
+      // First, create order record
+      const orderResult = await client.query(
+        `INSERT INTO orders (buyer_id, store_id, status, total, created_at)
+         SELECT $1, p.store_id, 'approved', $2, NOW()
+         FROM products p
+         WHERE p.product_id = $3
+         RETURNING order_id`,
+        [highestBid.bidder_id, highestBid.bid_amount, auction.product_id]
+      );
+
+      const orderId = orderResult.rows[0].order_id;
+
+      // Create order item
+      await client.query(
+        `INSERT INTO order_items (order_id, product_id, quantity, price)
+         VALUES ($1, $2, $3, $4)`,
+        [orderId, auction.product_id, auction.quantity, highestBid.bid_amount]
+      );
+
+      // Update product stock
+      await client.query(
+        'UPDATE products SET stock = stock - $1 WHERE product_id = $2',
+        [auction.quantity, auction.product_id]
+      );
+
+      await client.query('COMMIT');
+
+      return {
+        hasWinner: true,
+        winnerId: highestBid.bidder_id,
+        winningBid: highestBid.bid_amount,
+        orderId: orderId,
+      };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Cancel auction (only if no bids)
+   */
+  async cancelAuction(auctionId, sellerId) {
+    const client = await pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      // Get auction with seller verification
+      const auctionResult = await client.query(
+        `SELECT a.*, s.owner_id
+         FROM auctions a
+         JOIN products p ON a.product_id = p.product_id
+         JOIN stores s ON p.store_id = s.store_id
+         WHERE a.auction_id = $1`,
+        [auctionId]
+      );
+
+      const auction = auctionResult.rows[0];
+
+      if (!auction) {
+        throw new Error('Auction tidak ditemukan');
+      }
+
+      if (auction.owner_id !== sellerId) {
+        throw new Error('Anda tidak memiliki akses untuk membatalkan auction ini');
+      }
+
+      if (auction.status === 'ended' || auction.status === 'cancelled') {
+        throw new Error('Auction sudah berakhir atau dibatalkan');
+      }
+
+      // Check if there are any bids
+      const bidResult = await client.query(
+        'SELECT COUNT(*) as count FROM auction_bids WHERE auction_id = $1',
+        [auctionId]
+      );
+
+      if (parseInt(bidResult.rows[0].count) > 0) {
+        throw new Error('Tidak dapat membatalkan auction yang sudah memiliki bid');
+      }
+
+      // Cancel auction
+      await client.query(
+        "UPDATE auctions SET status = 'cancelled' WHERE auction_id = $1",
+        [auctionId]
+      );
+
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Stop auction early (seller can stop even with bids)
+   */
+  async stopAuction(auctionId, sellerId) {
+    const client = await pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      // Get auction with seller verification
+      const auctionResult = await client.query(
+        `SELECT a.*, s.owner_id
+         FROM auctions a
+         JOIN products p ON a.product_id = p.product_id
+         JOIN stores s ON p.store_id = s.store_id
+         WHERE a.auction_id = $1`,
+        [auctionId]
+      );
+
+      const auction = auctionResult.rows[0];
+
+      if (!auction) {
+        throw new Error('Auction tidak ditemukan');
+      }
+
+      if (auction.owner_id !== sellerId) {
+        throw new Error('Anda tidak memiliki akses untuk menghentikan auction ini');
+      }
+
+      if (auction.status !== 'active') {
+        throw new Error('Hanya auction aktif yang dapat dihentikan');
+      }
+
+      await client.query('COMMIT');
+
+      // End the auction (will handle winner selection)
+      return await this.endAuction(auctionId);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Activate scheduled auctions
+   */
+  async activateScheduledAuctions() {
+    try {
+      const result = await pool.query(
+        `UPDATE auctions
+         SET status = 'active'
+         WHERE status = 'scheduled'
+         AND start_time <= NOW()
+         RETURNING auction_id`,
+      );
+
+      return result.rows.map(row => row.auction_id);
+    } catch (error) {
+      console.error('[AuctionService] Error activating scheduled auctions:', error);
+      return [];
+    }
+  }
+}
+
+module.exports = new AuctionService();

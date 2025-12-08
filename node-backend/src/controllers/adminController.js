@@ -15,12 +15,13 @@ const loginAdmin = async (req, res) => {
       });
     }
 
-    // Find admin user
+    // Find user by email first (don't filter by role yet)
     const result = await pool.query(
-      'SELECT user_id, email, password, role, name, address, created_at FROM users WHERE email = $1 AND role = $2',
-      [email, 'ADMIN']
+      'SELECT user_id, email, password, role, name, address, created_at FROM users WHERE email = $1',
+      [email]
     );
 
+    // If user not found, return generic error
     if (result.rows.length === 0) {
       return res.status(401).json({
         success: false,
@@ -28,10 +29,10 @@ const loginAdmin = async (req, res) => {
       });
     }
 
-    const admin = result.rows[0];
+    const user = result.rows[0];
 
-    // Verify password
-    const isPasswordValid = await bcrypt.compare(password, admin.password);
+    // Verify password first
+    const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
       return res.status(401).json({
@@ -39,6 +40,17 @@ const loginAdmin = async (req, res) => {
         message: 'Email atau password salah'
       });
     }
+
+    // SECURITY: Only allow ADMIN role to login via admin dashboard
+    // Return same generic error to not expose user's actual role
+    if (user.role !== 'ADMIN') {
+      return res.status(401).json({
+        success: false,
+        message: 'Email atau password salah'
+      });
+    }
+
+    const admin = user;
 
     // Generate JWT
     const jwtSecret = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-in-production';
@@ -106,46 +118,50 @@ const getUsers = async (req, res) => {
   try {
     const { page = 1, limit = 10, search = '', role = '' } = req.query;
 
-    const offset = (parseInt(page) - 1) * parseInt(limit);
+    const rawPage = parseInt(page, 10);
+    const rawLimit = parseInt(limit, 10);
+    const sanitizedPage = Number.isNaN(rawPage) || rawPage < 1 ? 1 : rawPage;
+    const sanitizedLimit = Number.isNaN(rawLimit) ? 10 : Math.min(50, Math.max(1, rawLimit));
+    const offset = (sanitizedPage - 1) * sanitizedLimit;
+    const sanitizedSearch = typeof search === 'string' ? search.trim() : '';
+    const sanitizedRole = typeof role === 'string' ? role.toUpperCase() : '';
 
-    // Build query
-    let query = 'SELECT user_id, email, role, name, address, balance, created_at, updated_at FROM users WHERE role != $1';
+    const selectColumns = 'user_id, email, role, name, address, balance, created_at, updated_at';
     const params = ['ADMIN'];
-    let paramCount = 1;
+    const whereConditions = ['role != $1'];
 
-    // Add search filter
-    if (search) {
-      paramCount++;
-      query += ` AND (name ILIKE $${paramCount} OR email ILIKE $${paramCount})`;
-      params.push(`%${search}%`);
+    if (sanitizedSearch) {
+      params.push(`%${sanitizedSearch}%`);
+      const placeholder = `$${params.length}`;
+      whereConditions.push(`(name ILIKE ${placeholder} OR email ILIKE ${placeholder})`);
     }
 
-    // Add role filter
-    if (role && (role === 'BUYER' || role === 'SELLER')) {
-      paramCount++;
-      query += ` AND role = $${paramCount}`;
-      params.push(role);
+    if (['BUYER', 'SELLER'].includes(sanitizedRole)) {
+      params.push(sanitizedRole);
+      const placeholder = `$${params.length}`;
+      whereConditions.push(`role = ${placeholder}`);
     }
 
-    // Get total count
-    const countResult = await pool.query(query.replace('SELECT user_id, email, role, name, address, balance, created_at, updated_at', 'SELECT COUNT(*)'), params);
-    const totalUsers = parseInt(countResult.rows[0].count);
+    const whereClause = `WHERE ${whereConditions.join(' AND ')}`;
+    const countQuery = `SELECT COUNT(*) FROM users ${whereClause}`;
+    const countResult = await pool.query(countQuery, params);
+    const totalUsers = parseInt(countResult.rows[0].count, 10) || 0;
 
-    // Add pagination
-    query += ` ORDER BY created_at DESC LIMIT $${paramCount + 1} OFFSET $${paramCount + 2}`;
-    params.push(parseInt(limit), offset);
+    const dataQuery = `SELECT ${selectColumns} FROM users ${whereClause} ORDER BY created_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+    const dataParams = [...params, sanitizedLimit, offset];
+    const result = await pool.query(dataQuery, dataParams);
 
-    const result = await pool.query(query, params);
+    const totalPages = Math.max(1, Math.ceil(totalUsers / sanitizedLimit) || 1);
 
     return res.status(200).json({
       success: true,
       data: {
         users: result.rows,
         pagination: {
-          currentPage: parseInt(page),
-          totalPages: Math.ceil(totalUsers / parseInt(limit)),
+          currentPage: sanitizedPage,
+          totalPages,
           totalUsers,
-          limit: parseInt(limit)
+          limit: sanitizedLimit
         }
       }
     });

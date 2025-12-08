@@ -27,6 +27,11 @@ class AuthController extends Controller {
             return;
         }
 
+        if ($user['role'] === 'ADMIN') {
+            Response::error('Invalid credentials', 401);
+            return;
+        }
+
         // Regenerate session ID for security
         SessionManager::regenerate();
 
@@ -101,6 +106,18 @@ class AuthController extends Controller {
                 $base = rtrim($frontendUrls[0], '/');
 
                 // Generic error - don't indicate whether email or password is wrong
+                Response::redirect($base . '/login?error=' . urlencode('Email atau password yang Anda masukkan salah'));
+                return;
+            }
+
+            if ($user['role'] === 'ADMIN') {
+                $frontendUrls = Config::getInstance()->get('frontend_urls');
+                if (!is_array($frontendUrls) || empty($frontendUrls)) {
+                    $fallback = Config::getInstance()->get('frontend_url') ?: 'http://localhost';
+                    $frontendUrls = [$fallback];
+                }
+                $base = rtrim($frontendUrls[0], '/');
+
                 Response::redirect($base . '/login?error=' . urlencode('Email atau password yang Anda masukkan salah'));
                 return;
             }

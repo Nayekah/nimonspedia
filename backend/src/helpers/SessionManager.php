@@ -11,6 +11,8 @@ class SessionManager {
      */
     public static function init() {
         if (session_status() !== PHP_SESSION_ACTIVE) {
+            $sessionName = $_ENV['SESSION_COOKIE_NAME'] ?? 'NIMONSPEDIA_SESSION';
+            session_name($sessionName);
             session_start();
         }
 
