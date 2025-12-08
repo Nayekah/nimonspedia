@@ -73,6 +73,15 @@ class SellerOrderController extends Controller {
 
             if ($result) {
                 error_log("Order #{$orderId} successfully approved by store #{$store['store_id']}");
+                
+                // Send push notification
+                PushNotificationHelper::sendOrderNotification(
+                    $orderId,
+                    'approved',
+                    $order['buyer_id'],
+                    $store['user_id']
+                );
+                
                 Response::success('Order approved');
             } else {
                 error_log("Failed to approve order #{$orderId} for store #{$store['store_id']}");
@@ -121,6 +130,15 @@ class SellerOrderController extends Controller {
 
             if ($success) {
                 error_log("Order #{$orderId} successfully rejected by store #{$store['store_id']}. Refunded {$order['total_price']} to buyer #{$order['buyer_id']}");
+                
+                // Send push notification
+                PushNotificationHelper::sendOrderNotification(
+                    $orderId,
+                    'rejected',
+                    $order['buyer_id'],
+                    $store['user_id']
+                );
+                
                 Response::success('Order rejected');
             } else {
                 error_log("Failed to reject order #{$orderId} for store #{$store['store_id']}");
@@ -177,6 +195,15 @@ class SellerOrderController extends Controller {
 
             if ($result) {
                 error_log("Order #{$orderId} successfully shipped by store #{$store['store_id']} with delivery time: {$deliveryTime}");
+                
+                // Send push notification
+                PushNotificationHelper::sendOrderNotification(
+                    $orderId,
+                    'on_delivery',
+                    $order['buyer_id'],
+                    $store['user_id']
+                );
+                
                 Response::success('Status order update ke on_delivery');
             } else {
                 error_log("Failed to ship order #{$orderId} for store #{$store['store_id']}");

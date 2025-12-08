@@ -1,0 +1,136 @@
+/**
+ * Push Toast Notification Styles
+ * Styles for in-page toast notifications from push notifications
+ */
+
+.push-toast-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  padding: 16px;
+  max-width: 350px;
+  min-width: 300px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  z-index: 10000;
+  cursor: pointer;
+  transform: translateX(400px);
+  opacity: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.push-toast-notification.show {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.push-toast-notification.hide {
+  transform: translateX(400px);
+  opacity: 0;
+}
+
+.push-toast-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.push-toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.push-toast-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #1a1a1a;
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+
+.push-toast-body {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+.push-toast-close {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #999;
+  cursor: pointer;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background-color 0.2s, color 0.2s;
+  flex-shrink: 0;
+}
+
+.push-toast-close:hover {
+  background-color: #f0f0f0;
+  color: #333;
+}
+
+.push-toast-notification:hover {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+/* Mobile responsive */
+@media (max-width: 480px) {
+  .push-toast-notification {
+    top: 10px;
+    right: 10px;
+    left: 10px;
+    max-width: none;
+    min-width: 0;
+  }
+  
+  .push-toast-notification {
+    transform: translateY(-100px);
+  }
+  
+  .push-toast-notification.show {
+    transform: translateY(0);
+  }
+  
+  .push-toast-notification.hide {
+    transform: translateY(-100px);
+  }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .push-toast-notification {
+    background: #2a2a2a;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+  
+  .push-toast-title {
+    color: #f0f0f0;
+  }
+  
+  .push-toast-body {
+    color: #b0b0b0;
+  }
+  
+  .push-toast-close {
+    color: #888;
+  }
+  
+  .push-toast-close:hover {
+    background-color: #3a3a3a;
+    color: #ddd;
+  }
+}

@@ -677,6 +677,14 @@ class OrderController extends Controller {
                 // Commit transaction
                 $db->commit();
                 
+                // Send push notification
+                PushNotificationHelper::sendOrderNotification(
+                    $id,
+                    'received',
+                    $order['buyer_id'],
+                    $order['seller_id']
+                );
+                
                 Response::json([
                     'success' => true,
                     'message' => 'Order confirmed as received'

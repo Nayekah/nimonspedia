@@ -659,4 +659,38 @@
     } else {
         tryInitialize();
     }
+
+    // Initialize push notifications globally
+    function initPushNotifications() {
+        // Load push notification scripts dynamically
+        const scripts = [
+            '/js/push-notification.js',
+            '/js/push-toast-handler.js',
+            '/js/push-init.js'
+        ];
+
+        let loadedCount = 0;
+
+        scripts.forEach(function(src) {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = function() {
+                loadedCount++;
+                if (loadedCount === scripts.length) {
+                    console.log('[Navbar] Push notification scripts loaded');
+                }
+            };
+            script.onerror = function() {
+                console.error('[Navbar] Failed to load:', src);
+            };
+            document.head.appendChild(script);
+        });
+    }
+
+    // Initialize push notifications after DOM is ready
+    if (!domReady) {
+        document.addEventListener('DOMContentLoaded', initPushNotifications);
+    } else {
+        initPushNotifications();
+    }
 })();
