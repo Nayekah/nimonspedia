@@ -16,6 +16,34 @@ const AuctionList = () => {
   const [itemsPerPage, setItemsPerPage] = useState(12);
   const [totalItems, setTotalItems] = useState(0);
   
+  // Check feature flag on mount
+  useEffect(() => {
+    const checkFeatureAccess = async () => {
+      try {
+        const response = await fetch('http://localhost/api/user/feature-flags', {
+          credentials: 'include'
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data && data.data.flags) {
+            const auctionFlag = data.data.flags.auction_enabled;
+            const isEnabled = typeof auctionFlag === 'object' ? auctionFlag.enabled : auctionFlag;
+            
+            if (isEnabled === false) {
+              navigate('/feature-disabled?feature=auction_enabled');
+              return;
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error checking feature access:', error);
+      }
+    };
+    
+    checkFeatureAccess();
+  }, [navigate]);
+  
   // WebSocket connection with auto-reconnect
   const { socket, isConnected } = useWebSocket();
 

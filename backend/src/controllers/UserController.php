@@ -342,5 +342,34 @@ class UserController extends Controller {
             Response::redirect($base . '/profile?profile=error&message=' . urlencode('Terjadi kesalahan'));
         }
     }
+
+    public function getFeatureFlags() {
+        try {
+            if (!isset($_SESSION['user_id'])) {
+                Response::json([
+                    'success' => false,
+                    'message' => 'Unauthorized'
+                ], 401);
+                return;
+            }
+
+            $userId = $_SESSION['user_id'];
+            $flags = FeatureFlag::getUserFlags($userId);
+
+            Response::json([
+                'success' => true,
+                'data' => [
+                    'flags' => $flags
+                ]
+            ]);
+
+        } catch (Exception $e) {
+            error_log('Get feature flags error: ' . $e->getMessage());
+            Response::json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mengambil feature flags'
+            ], 500);
+        }
+    }
 }
 ?>

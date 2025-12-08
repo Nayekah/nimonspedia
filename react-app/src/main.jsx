@@ -10,6 +10,9 @@ import AdminDashboard from './pages/admin/AdminDashboard'
 // Auction Pages
 import AuctionList from './pages/Auction/AuctionList'
 
+// Feature Disabled Page
+import FeatureDisabled from './pages/FeatureDisabled'
+
 // Placeholder pages for Chat (to be implemented later)
 const ChatPage = () => (
   <div className="p-8">
@@ -25,6 +28,9 @@ const App = () => {
         {/* Admin Routes */}
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminDashboard />} />
+
+        {/* Feature Disabled Route */}
+        <Route path="/feature-disabled" element={<FeatureDisabled />} />
 
         {/* Chat Routes (Placeholder) */}
         <Route path="/chat" element={<ChatPage />} />

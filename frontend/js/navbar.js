@@ -137,6 +137,55 @@
         });
     }
 
+    function getFeatureFlags() {
+        return AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+            credentials: true
+        })
+        .then(function(response) {
+            if (response.data.success && response.data.data) {
+                var rawFlags = response.data.data.flags;
+                var flags = {};
+                for (var key in rawFlags) {
+                    if (rawFlags.hasOwnProperty(key)) {
+                        flags[key] = typeof rawFlags[key] === 'object' ? rawFlags[key].enabled : rawFlags[key];
+                    }
+                }
+                return flags;
+            }
+            return {
+                checkout_enabled: true,
+                chat_enabled: true,
+                auction_enabled: true
+            };
+        })
+        .catch(function() {
+            return {
+                checkout_enabled: true,
+                chat_enabled: true,
+                auction_enabled: true
+            };
+        });
+    }
+
+    function enforcePageAccess(featureFlags) {
+        const pathname = window.location.pathname;
+        
+        if (!featureFlags.checkout_enabled && pathname === '/checkout') {
+            window.location.href = '/feature-disabled?feature=checkout_enabled';
+            return;
+        }
+        
+        if (!featureFlags.auction_enabled && (pathname === '/buyer-lelang' || pathname.startsWith('/auction'))) {
+            window.location.href = '/feature-disabled?feature=auction_enabled';
+            return;
+        }
+        
+        if (!featureFlags.chat_enabled && (pathname === '/buyer-chat' || pathname.startsWith('/chat'))) {
+            window.location.href = '/feature-disabled?feature=chat_enabled';
+            return;
+        }
+    }
+
     // Show toast notification for top-up success
     function showTopupToast(message, type = 'success') {
         const toast = document.createElement('div');
@@ -163,11 +212,28 @@
     }
 
     // Render Buyer Navbar
-    function renderBuyerNavbar(user, cartCount) {
+    function renderBuyerNavbar(user, cartCount, featureFlags) {
         const template = document.getElementById('buyerNavbarTemplate');
         if (!template) return;
         
         const clone = template.content.cloneNode(true);
+
+        if (featureFlags && !featureFlags.auction_enabled) {
+            const auctionLink = clone.querySelector('a[href="/buyer-lelang"]');
+            if (auctionLink) auctionLink.style.display = 'none';
+        }
+        
+        if (featureFlags && !featureFlags.chat_enabled) {
+            const chatLink = clone.querySelector('a[href="/buyer-chat"]');
+            if (chatLink) chatLink.style.display = 'none';
+        }
+        
+        if (featureFlags && !featureFlags.checkout_enabled) {
+            const checkoutLink = clone.querySelector('a[href="/checkout"]');
+            if (checkoutLink) checkoutLink.style.display = 'none';
+            const mobileCheckoutLink = clone.querySelector('.buyer-mobile-nav-item[data-nav-target="checkout"]');
+            if (mobileCheckoutLink) mobileCheckoutLink.style.display = 'none';
+        }
         
         // Set cart badge
         const cartBadge = clone.getElementById('cartBadge');
@@ -314,12 +380,23 @@
     }
 
     // Render Seller Navbar
-    function renderSellerNavbar(user) {
+    function renderSellerNavbar(user, featureFlags) {
         const template = document.getElementById('sellerNavbarTemplate');
         if (!template) return;
         
         const clone = template.content.cloneNode(true);
         
+        if (featureFlags && !featureFlags.auction_enabled) {
+            const auctionLink = clone.querySelector('a[href="/seller-lelang"]');
+            if (auctionLink) auctionLink.style.display = 'none';
+        }
+        
+        if (featureFlags && !featureFlags.chat_enabled) {
+            const chatLink = clone.querySelector('a[href="/seller-chat"]');
+            if (chatLink) chatLink.style.display = 'none';
+        }
+        
+        // Set balance
         // Set balance
         const balanceDisplay = clone.querySelector('[data-balance]');
         if (balanceDisplay) {
@@ -504,18 +581,24 @@
 
             if (user) {
                 if (user.role === 'BUYER') {
-                    getCartCount().then(function(count) {
-                        const navbar = renderBuyerNavbar(user, count);
+                    Promise.all([getCartCount(), getFeatureFlags()]).then(function(results) {
+                        const count = results[0];
+                        const featureFlags = results[1];
+                        const navbar = renderBuyerNavbar(user, count, featureFlags);
                         if (navbar) {
                             navbarContainer.appendChild(navbar);
                         }
                         setupBuyerMobileLayout(count);
+                        enforcePageAccess(featureFlags);
                     });
                 } else if (user.role === 'SELLER') {
-                    const navbar = renderSellerNavbar(user);
-                    if (navbar) {
-                        navbarContainer.appendChild(navbar);
-                    }
+                    getFeatureFlags().then(function(featureFlags) {
+                        const navbar = renderSellerNavbar(user, featureFlags);
+                        if (navbar) {
+                            navbarContainer.appendChild(navbar);
+                        }
+                        enforcePageAccess(featureFlags);
+                    });
                 }
             } else {
                 const navbar = renderGuestNavbar();
