@@ -32,6 +32,17 @@ class Product {
         return (int)$row['total'] > 0;
     }
 
+    public function hasActiveAuction($productId) {
+        $stmt = $this->db->prepare("
+            SELECT COUNT(*) AS total
+            FROM auctions
+            WHERE product_id = ? AND status IN ('scheduled', 'active')
+        ");
+        $stmt->execute([$productId]);
+        $row = $stmt->fetch();
+        return (int)$row['total'] > 0;
+    }
+
     public function softDelete($productId) {
         $stmt = $this->db->prepare("
             UPDATE products
@@ -87,7 +98,19 @@ class Product {
                 p.stock,
                 p.status,
                 p.main_image_path,
-                STRING_AGG(DISTINCT c.name, ', ') AS categories
+                STRING_AGG(DISTINCT c.name, ', ') AS categories,
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM auctions a 
+                    WHERE a.product_id = p.product_id 
+                    AND a.status IN ('scheduled', 'active')
+                ) THEN TRUE ELSE FALSE END AS has_active_auction,
+                (
+                    SELECT a.auction_id FROM auctions a 
+                    WHERE a.product_id = p.product_id 
+                    AND a.status IN ('scheduled', 'active')
+                    ORDER BY a.created_at DESC
+                    LIMIT 1
+                ) AS auction_id
             FROM products p
             LEFT JOIN category_items ci ON p.product_id = ci.product_id
             LEFT JOIN categories c ON ci.category_id = c.category_id

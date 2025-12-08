@@ -254,20 +254,20 @@ class PushNotificationService {
 
     const statusMessages = {
       approved: {
-        buyer: `Your order #${orderData.orderId} has been approved by the seller!`,
-        seller: `You have approved order #${orderData.orderId}`
+        buyer: `Order #${orderData.orderId} has been approved!`,
+        seller: `Order #${orderData.orderId} has been approved!`
       },
       rejected: {
-        buyer: `Your order #${orderData.orderId} has been rejected by the seller`,
-        seller: `You have rejected order #${orderData.orderId}`
+        buyer: `Order #${orderData.orderId} has been rejected`,
+        seller: `Order #${orderData.orderId} has been rejected`
       },
       on_delivery: {
-        buyer: `Your order #${orderData.orderId} is on delivery!`,
-        seller: `Order #${orderData.orderId} is now on delivery`
+        buyer: `Order #${orderData.orderId} is on delivery!`,
+        seller: `Order #${orderData.orderId} is on delivery!`
       },
       received: {
-        buyer: `You have received order #${orderData.orderId}. Thank you for shopping!`,
-        seller: `Order #${orderData.orderId} has been received by buyer`
+        buyer: `Order #${orderData.orderId} has been received`,
+        seller: `Order #${orderData.orderId} has been received`
       }
     };
 

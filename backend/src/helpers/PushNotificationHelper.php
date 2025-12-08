@@ -19,7 +19,7 @@ class PushNotificationHelper {
                     'orderData' => [
                         'orderId' => $orderId,
                         'status' => $status,
-                        'userRole' => 'seller'
+                        'userRole' => 'buyer'
                     ]
                 ];
             } else {
@@ -29,7 +29,7 @@ class PushNotificationHelper {
                     'orderData' => [
                         'orderId' => $orderId,
                         'status' => $status,
-                        'userRole' => 'buyer'
+                        'userRole' => 'seller'
                     ]
                 ];
             }
