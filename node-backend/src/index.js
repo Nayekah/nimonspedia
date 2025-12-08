@@ -7,6 +7,7 @@ const cookieParser = require('cookie-parser');
 // Import routes
 const adminRoutes = require('./routes/adminRoutes');
 const pushRoutes = require('./routes/pushRoutes');
+const internalPushRoutes = require('./routes/internalPushRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 
 // Import services
@@ -46,6 +47,8 @@ app.use('/api/admin', adminRoutes);
 
 // Push notification routes
 app.use('/api/node/push', pushRoutes);
+
+app.use('/api/push', internalPushRoutes);
 
 // Chat API Routes
 app.use('/api/node/chat', chatRoutes);

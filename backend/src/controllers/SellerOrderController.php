@@ -69,7 +69,7 @@ class SellerOrderController extends Controller {
             }
 
             // Update order status dengan transaction support
-            $result = $this->orderModel->updateOrderStatus((int)$orderId, 'approved');
+            $result = $this->orderModel->updateOrderStatus((int)$orderId, 'approved', null, $order['buyer_id']);
 
             if ($result) {
                 error_log("Order #{$orderId} successfully approved by store #{$store['store_id']}");
@@ -173,7 +173,7 @@ class SellerOrderController extends Controller {
             }
 
             // Update order status dengan transaction support
-            $result = $this->orderModel->updateOrderStatus((int)$orderId, 'on_delivery', $formattedDeliveryTime);
+            $result = $this->orderModel->updateOrderStatus((int)$orderId, 'on_delivery', $formattedDeliveryTime, $order['buyer_id']);
 
             if ($result) {
                 error_log("Order #{$orderId} successfully shipped by store #{$store['store_id']} with delivery time: {$deliveryTime}");

@@ -125,7 +125,7 @@ class Order {
         return $stmt->fetch();
     }
 
-    public function updateOrderStatus($orderId, $newStatus, $deliveryTime = null) {
+    public function updateOrderStatus($orderId, $newStatus, $deliveryTime = null, $buyerId = null) {
         try {
             error_log("updateOrderStatus called: orderId={$orderId}, newStatus={$newStatus}");
 
@@ -147,6 +147,12 @@ class Order {
 
                 $this->db->commit();
                 error_log("Transaction committed successfully for order {$orderId}");
+                
+                // Send push notification
+                if ($buyerId) {
+                    PushNotification::sendOrderNotification($buyerId, $orderId, 'approved');
+                }
+                
                 return true;
             }
 
@@ -165,6 +171,12 @@ class Order {
 
                 $this->db->commit();
                 error_log("Transaction committed successfully for order {$orderId}");
+                
+                // Send push notification
+                if ($buyerId) {
+                    PushNotification::sendOrderNotification($buyerId, $orderId, 'on_delivery');
+                }
+                
                 return true;
             }
 
@@ -232,6 +244,10 @@ class Order {
 
             $this->db->commit();
             error_log("Transaction committed successfully for reject order {$orderId}");
+            
+            // Send push notification
+            PushNotification::sendOrderNotification($buyerId, $orderId, 'rejected');
+            
             return true;
         } catch (Exception $e) {
             if ($this->db->inTransaction()) {
