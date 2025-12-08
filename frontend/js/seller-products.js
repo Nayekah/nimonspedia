@@ -397,63 +397,95 @@
             row.appendChild(stockCell);
 
             const statusCell = document.createElement('td');
-            const statusBadge = document.createElement('span');
-            let statusClass = 'seller-badge-success';
-            let statusText = 'Aman';
 
-            if (product.stock === 0) {
-                statusClass = 'seller-badge-danger';
-                statusText = 'Habis';
-            } else if (product.stock < 10) {
-                statusClass = 'seller-badge-warning';
-                statusText = 'Menipis';
+            // Check if product has active auction
+            if (product.has_auction || product.auction_id) {
+                const auctionBadge = document.createElement('span');
+                auctionBadge.className = 'seller-badge seller-badge-info';
+                auctionBadge.textContent = 'DALAM LELANG';
+                auctionBadge.style.backgroundColor = '#03ac0e';
+                auctionBadge.style.color = 'white';
+                statusCell.appendChild(auctionBadge);
+            } else {
+                const statusBadge = document.createElement('span');
+                let statusClass = 'seller-badge-success';
+                let statusText = 'Aman';
+
+                if (product.stock === 0) {
+                    statusClass = 'seller-badge-danger';
+                    statusText = 'Habis';
+                } else if (product.stock < 10) {
+                    statusClass = 'seller-badge-warning';
+                    statusText = 'Menipis';
+                }
+
+                statusBadge.className = 'seller-badge ' + statusClass;
+                statusBadge.textContent = statusText;
+                statusCell.appendChild(statusBadge);
             }
-
-            statusBadge.className = 'seller-badge ' + statusClass;
-            statusBadge.textContent = statusText;
-            statusCell.appendChild(statusBadge);
             row.appendChild(statusCell);
             const actionCell = document.createElement('td');
             const actionWrapper = document.createElement('div');
             actionWrapper.className = 'product-actions';
-            
+
+            const hasActiveAuction = product.has_auction || product.auction_id;
+
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
             editBtn.className = 'product-action-btn product-action-edit';
             editBtn.textContent = 'Edit';
-            editBtn.addEventListener('click', function() {
-                window.location.href = '/seller-edit-product?id=' + product.product_id;
-            });
+            if (hasActiveAuction) {
+                editBtn.disabled = true;
+                editBtn.title = 'Tidak dapat edit produk yang sedang dilelang';
+                editBtn.style.opacity = '0.5';
+                editBtn.style.cursor = 'not-allowed';
+            } else {
+                editBtn.addEventListener('click', function() {
+                    window.location.href = '/seller-edit-product?id=' + product.product_id;
+                });
+            }
 
             const deleteBtn = document.createElement('button');
             deleteBtn.type = 'button';
             deleteBtn.className = 'product-action-btn product-action-delete';
             deleteBtn.textContent = 'Hapus';
-            deleteBtn.addEventListener('click', function() {
-                openDeleteModal(product);
-            });
-        
-            const auctionBtn = document.createElement('button');
-            auctionBtn.type = 'button';
-            auctionBtn.className = 'product-action-btn product-action-auction';
-            auctionBtn.textContent = 'Lelang';
-            auctionBtn.addEventListener('click', function() {
-                openAuctionModal(product);
-            });
-            
-            if (product.has_auction || product.auction_id) {
+            if (hasActiveAuction) {
+                deleteBtn.disabled = true;
+                deleteBtn.title = 'Tidak dapat hapus produk yang sedang dilelang';
+                deleteBtn.style.opacity = '0.5';
+                deleteBtn.style.cursor = 'not-allowed';
+            } else {
+                deleteBtn.addEventListener('click', function() {
+                    openDeleteModal(product);
+                });
+            }
+
+            if (hasActiveAuction) {
+                // Show "Lihat Lelang" button instead of "Lelang"
                 const viewAuctionBtn = document.createElement('button');
                 viewAuctionBtn.type = 'button';
                 viewAuctionBtn.className = 'product-action-btn product-action-view-auction';
                 viewAuctionBtn.textContent = 'Lihat Lelang';
+                viewAuctionBtn.style.backgroundColor = '#03ac0e';
+                viewAuctionBtn.style.color = 'white';
                 viewAuctionBtn.addEventListener('click', function() {
-                    window.location.href = '/auction-results?product_id=' + product.product_id;
+                    // Redirect to React auction detail page
+                    window.location.href = '/auction/' + product.auction_id;
                 });
                 actionWrapper.appendChild(viewAuctionBtn);
+            } else {
+                // Show "Jadikan Lelang" button
+                const auctionBtn = document.createElement('button');
+                auctionBtn.type = 'button';
+                auctionBtn.className = 'product-action-btn product-action-auction';
+                auctionBtn.textContent = 'Jadikan Lelang';
+                auctionBtn.addEventListener('click', function() {
+                    openAuctionModal(product);
+                });
+                actionWrapper.appendChild(auctionBtn);
             }
 
             actionWrapper.appendChild(editBtn);
-            actionWrapper.appendChild(auctionBtn);
             actionWrapper.appendChild(deleteBtn);
             actionCell.appendChild(actionWrapper);
             row.appendChild(actionCell);
@@ -553,7 +585,8 @@
                 viewAuctionMobile.className = 'product-action-btn product-action-view-auction';
                 viewAuctionMobile.textContent = 'Lihat Lelang';
                 viewAuctionMobile.addEventListener('click', function() {
-                    window.location.href = '/auction-results?product_id=' + product.product_id;
+                    // Redirect to React auction detail page
+                    window.location.href = '/auction/' + product.auction_id;
                 });
                 cardActions.appendChild(viewAuctionMobile);
             }

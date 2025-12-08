@@ -377,7 +377,9 @@
         }
         
         if (modal) {
-            AjaxUtils.get(API_BASE_URL + '/push-preferences', {
+            // Load push notification preferences from Node.js backend
+            const nodeBackendUrl = (API_BASE_URL.replace(/\/api$/, '') || 'http://localhost:3000') + ':3111';
+            AjaxUtils.get(nodeBackendUrl + '/api/node/push/preferences', {
                 credentials: true
             })
             .then(function(response) {
@@ -426,23 +428,31 @@
             notif_auction: document.getElementById('sellerNotifAuction').checked,
             notif_order: document.getElementById('sellerNotifOrder').checked
         };
-        
+
         const saveBtn = document.getElementById('saveSellerNotificationBtn');
         const btnText = saveBtn.querySelector('.btn-text');
         const btnLoading = saveBtn.querySelector('.btn-loading');
-        
+
         saveBtn.disabled = true;
         btnText.classList.add('hidden');
         btnLoading.classList.remove('hidden');
-        
-        AjaxUtils.put(API_BASE_URL + '/push-preferences', {
+
+        // Save to Node.js backend
+        const nodeBackendUrl = (API_BASE_URL.replace(/\/api$/, '') || 'http://localhost:3000') + ':3111';
+        AjaxUtils.put(nodeBackendUrl + '/api/node/push/preferences', {
             chat_enabled: formData.notif_chat,
             auction_enabled: formData.notif_auction,
             order_enabled: formData.notif_order
+        }, {
+            credentials: true
         })
             .then(function(response) {
-                showTopupToast('Pengaturan notifikasi berhasil disimpan', 'success');
-                closeSellerNotificationModal();
+                if (response.data.success) {
+                    showTopupToast('Pengaturan notifikasi berhasil disimpan', 'success');
+                    closeSellerNotificationModal();
+                } else {
+                    showTopupToast(response.data.message || 'Gagal menyimpan pengaturan notifikasi', 'error');
+                }
             })
             .catch(function(error) {
                 showTopupToast('Gagal menyimpan pengaturan notifikasi', 'error');

@@ -5,6 +5,18 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    host: true
+    host: '0.0.0.0',
+    hmr: false,
+    proxy: {
+      '/api': {
+        target: 'http://nginx',
+        changeOrigin: true,
+      },
+      '/ws': {
+        target: 'http://nginx',
+        ws: true,
+        changeOrigin: true,
+      }
+    }
   }
 })
