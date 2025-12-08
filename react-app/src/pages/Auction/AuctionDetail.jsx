@@ -1,0 +1,639 @@
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useWebSocket, useSocketEvent } from '../../hooks/useWebSocket';
+import '../../styles/AuctionDetail.css';
+
+const AuctionDetail = () => {
+  const { auctionId } = useParams();
+  const navigate = useNavigate();
+
+  // State management
+  const [auction, setAuction] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [bidAmount, setBidAmount] = useState('');
+  const [bidHistory, setBidHistory] = useState([]);
+  const [bidHistoryLoading, setBidHistoryLoading] = useState(false);
+  const [bidHistoryPage, setBidHistoryPage] = useState(1);
+  const [hasMoreBids, setHasMoreBids] = useState(true);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(null);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+
+  // WebSocket connection
+  const { socket, isConnected } = useWebSocket();
+
+  // Fetch current user from session
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      try {
+        const response = await fetch('/api/auth/me', {
+          credentials: 'include'
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setCurrentUser(data.user);
+        }
+      } catch (error) {
+        console.error('Error fetching current user:', error);
+      }
+    };
+    fetchCurrentUser();
+  }, []);
+
+  // Fetch auction details
+  const fetchAuction = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await fetch(`/api/node/auctions/${auctionId}`, {
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error('Lelang tidak ditemukan');
+        }
+        throw new Error('Gagal mengambil data lelang');
+      }
+
+      const result = await response.json();
+      setAuction(result.data);
+      setRemainingSeconds(result.data.remainingSeconds);
+
+      // Set initial bid amount to minimum bid
+      const minBid = result.data.current_price + result.data.min_increment;
+      setBidAmount(minBid.toString());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [auctionId]);
+
+  // Fetch bid history
+  const fetchBidHistory = useCallback(async (page = 1, append = false) => {
+    try {
+      setBidHistoryLoading(true);
+      const limit = 10;
+      const offset = (page - 1) * limit;
+
+      const response = await fetch(
+        `/api/node/auctions/${auctionId}/bids?limit=${limit}&offset=${offset}`,
+        { credentials: 'include' }
+      );
+
+      if (response.ok) {
+        const result = await response.json();
+        const newBids = result.data;
+
+        if (append) {
+          setBidHistory(prev => [...prev, ...newBids]);
+        } else {
+          setBidHistory(newBids);
+        }
+
+        setHasMoreBids(newBids.length === limit);
+      }
+    } catch (error) {
+      console.error('Error fetching bid history:', error);
+    } finally {
+      setBidHistoryLoading(false);
+    }
+  }, [auctionId]);
+
+  // Load auction and bid history on mount
+  useEffect(() => {
+    fetchAuction();
+    fetchBidHistory();
+  }, [fetchAuction, fetchBidHistory]);
+
+  // Join auction room via WebSocket
+  useEffect(() => {
+    if (socket && isConnected) {
+      socket.emit('join-auction', { auctionId: parseInt(auctionId) });
+
+      return () => {
+        socket.emit('leave-auction', { auctionId: parseInt(auctionId) });
+      };
+    }
+  }, [socket, isConnected, auctionId]);
+
+  // Listen to auction state updates
+  useSocketEvent(socket, 'auction-state', (data) => {
+    setAuction(data.auction);
+    setRemainingSeconds(data.remainingSeconds);
+    setBidHistory([]); // Clear and reload
+    fetchBidHistory();
+  });
+
+  // Listen to new bids
+  useSocketEvent(socket, 'new-bid', (data) => {
+    if (data.auctionId === parseInt(auctionId)) {
+      setAuction(prev => ({
+        ...prev,
+        current_price: data.currentPrice,
+        bidCount: data.bidCount,
+      }));
+      setRemainingSeconds(data.remainingSeconds);
+
+      // Add bid to history
+      setBidHistory(prev => [{
+        bid_id: data.bidId,
+        bidder_id: data.bidderId,
+        bidder_name: data.bidderName,
+        bid_amount: data.bidAmount,
+        bid_time: data.bidTime,
+      }, ...prev]);
+
+      // Update minimum bid
+      const minBid = data.currentPrice + (auction?.min_increment || 0);
+      setBidAmount(minBid.toString());
+    }
+  });
+
+  // Listen to auction ended
+  useSocketEvent(socket, 'auction-ended', (data) => {
+    if (data.auctionId === parseInt(auctionId)) {
+      setAuction(prev => ({
+        ...prev,
+        status: 'ended',
+        winner_id: data.winnerId,
+        end_time: data.endTime,
+      }));
+      setRemainingSeconds(0);
+    }
+  });
+
+  // Listen to auction cancelled
+  useSocketEvent(socket, 'auction-cancelled', (data) => {
+    if (data.auctionId === parseInt(auctionId)) {
+      setAuction(prev => ({
+        ...prev,
+        status: 'cancelled',
+      }));
+    }
+  });
+
+  // Listen to outbid notification
+  useSocketEvent(socket, 'outbid', (data) => {
+    if (data.auctionId === parseInt(auctionId)) {
+      // Show toast notification
+      alert(`Anda telah di-outbid oleh ${data.bidderName}! Bid baru: ${formatPrice(data.newBid)}`);
+    }
+  });
+
+  // Countdown timer effect
+  useEffect(() => {
+    if (remainingSeconds === null || remainingSeconds <= 0) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setRemainingSeconds(prev => {
+        if (prev === null || prev <= 0) {
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [remainingSeconds]);
+
+  // Handle place bid
+  const handlePlaceBid = async (e) => {
+    e.preventDefault();
+
+    if (!currentUser || currentUser.role !== 'BUYER') {
+      alert('Hanya pembeli yang dapat melakukan bid');
+      return;
+    }
+
+    const amount = parseInt(bidAmount);
+    if (isNaN(amount) || amount <= 0) {
+      alert('Jumlah bid tidak valid');
+      return;
+    }
+
+    const minBid = auction.current_price + auction.min_increment;
+    if (amount < minBid) {
+      alert(`Bid minimal adalah ${formatPrice(minBid)}`);
+      return;
+    }
+
+    if (amount > currentUser.balance) {
+      alert('Saldo tidak mencukupi');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+
+      const response = await fetch(`/api/node/auctions/${auctionId}/bids`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ bidAmount: amount }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Gagal melakukan bid');
+      }
+
+      // Success - update user balance optimistically
+      setCurrentUser(prev => ({
+        ...prev,
+        balance: prev.balance - amount,
+      }));
+
+      alert('Bid berhasil ditempatkan!');
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Handle cancel auction
+  const handleCancelAuction = async () => {
+    try {
+      const response = await fetch(`/api/node/auctions/${auctionId}/cancel`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Gagal membatalkan lelang');
+      }
+
+      alert('Lelang berhasil dibatalkan');
+      setShowCancelModal(false);
+      navigate('/seller/products');
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // Handle stop auction
+  const handleStopAuction = async () => {
+    try {
+      const response = await fetch(`/api/node/auctions/${auctionId}/stop`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Gagal menghentikan lelang');
+      }
+
+      alert('Lelang berhasil dihentikan');
+      navigate('/seller/products');
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // Helper functions
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0,
+    }).format(price);
+  };
+
+  const formatTimeRemaining = (seconds) => {
+    if (seconds === null || seconds < 0) return '--:--';
+    if (seconds === 0) return 'Berakhir';
+
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const formatDateTime = (dateString) => {
+    return new Date(dateString).toLocaleString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const formatTimeAgo = (dateString) => {
+    const now = new Date();
+    const past = new Date(dateString);
+    const diffMs = now - past;
+    const diffSecs = Math.floor(diffMs / 1000);
+    const diffMins = Math.floor(diffSecs / 60);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffSecs < 60) return `${diffSecs} detik lalu`;
+    if (diffMins < 60) return `${diffMins} menit lalu`;
+    if (diffHours < 24) return `${diffHours} jam lalu`;
+    return `${diffDays} hari lalu`;
+  };
+
+  const isSeller = currentUser && auction && auction.seller_id === currentUser.user_id;
+  const canBid = currentUser && currentUser.role === 'BUYER' && auction?.status === 'active' && !isSeller;
+  const canCancel = isSeller && auction?.status !== 'ended' && auction?.status !== 'cancelled' && (auction?.bidCount || 0) === 0;
+  const canStop = isSeller && auction?.status === 'active';
+
+  // Render loading state
+  if (loading) {
+    return (
+      <div className="auction-detail-page">
+        <div className="container">
+          <div className="skeleton-detail">
+            <div className="skeleton skeleton-image"></div>
+            <div className="skeleton-info">
+              <div className="skeleton skeleton-text" style={{ width: '80%' }}></div>
+              <div className="skeleton skeleton-text" style={{ width: '60%' }}></div>
+              <div className="skeleton skeleton-text" style={{ width: '40%' }}></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Render error state
+  if (error) {
+    return (
+      <div className="auction-detail-page">
+        <div className="container">
+          <div className="error-state">
+            <h2>❌ {error}</h2>
+            <button onClick={() => navigate('/auction')} className="btn-primary">
+              Kembali ke Daftar Lelang
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!auction) {
+    return null;
+  }
+
+  return (
+    <div className="auction-detail-page">
+      <div className="container">
+        {/* Breadcrumb */}
+        <div className="breadcrumb">
+          <Link to="/auction">Lelang</Link>
+          <span> / </span>
+          <span>{auction.product_name}</span>
+        </div>
+
+        {/* Status Banner */}
+        {auction.status === 'scheduled' && (
+          <div className="status-banner scheduled">
+            ⏰ Lelang akan dimulai pada {formatDateTime(auction.start_time)}
+          </div>
+        )}
+        {auction.status === 'ended' && (
+          <div className="status-banner ended">
+            {auction.winner_id ? `🎉 Lelang telah berakhir. Pemenang: ${auction.winner_id === currentUser?.user_id ? 'Anda' : 'Pembeli lain'}` : '⏹️ Lelang telah berakhir tanpa pemenang'}
+          </div>
+        )}
+        {auction.status === 'cancelled' && (
+          <div className="status-banner cancelled">
+            ❌ Lelang telah dibatalkan
+          </div>
+        )}
+
+        <div className="auction-detail-grid">
+          {/* Left Column - Product Info */}
+          <div className="auction-detail-left">
+            {/* Product Image */}
+            <div className="product-image-section">
+              <img
+                src={auction.product_image || '/placeholder.jpg'}
+                alt={auction.product_name}
+              />
+            </div>
+
+            {/* Product Information */}
+            <div className="product-info-section">
+              <h1 className="product-title">{auction.product_name}</h1>
+
+              <Link to={`/store/${auction.store_id}`} className="store-link">
+                <div className="store-badge">
+                  <span className="store-icon">🏪</span>
+                  <span className="store-name">{auction.store_name}</span>
+                </div>
+              </Link>
+
+              <div className="info-grid">
+                <div className="info-item">
+                  <span className="info-label">Kuantitas</span>
+                  <span className="info-value">{auction.quantity} item</span>
+                </div>
+                <div className="info-item">
+                  <span className="info-label">Harga Awal</span>
+                  <span className="info-value">{formatPrice(auction.starting_price)}</span>
+                </div>
+                <div className="info-item">
+                  <span className="info-label">Min. Kenaikan</span>
+                  <span className="info-value">{formatPrice(auction.min_increment)}</span>
+                </div>
+                <div className="info-item">
+                  <span className="info-label">Total Bidder</span>
+                  <span className="info-value">{auction.bidCount || 0} orang</span>
+                </div>
+              </div>
+
+              <div className="product-description">
+                <h3>Deskripsi Produk</h3>
+                <div dangerouslySetInnerHTML={{ __html: auction.product_description }}></div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column - Auction Info & Bidding */}
+          <div className="auction-detail-right">
+            {/* Current Bid Section */}
+            <div className="auction-card-sticky">
+              <div className="current-bid-section">
+                <div className="bid-label">Bid Saat Ini</div>
+                <div className="bid-amount">{formatPrice(auction.current_price)}</div>
+
+                {auction.status === 'active' && (
+                  <div className="countdown-section">
+                    <div className="countdown-label">Waktu Tersisa</div>
+                    <div className={`countdown-value ${remainingSeconds && remainingSeconds <= 10 ? 'urgent' : ''}`}>
+                      {formatTimeRemaining(remainingSeconds)}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Bid Input Form (Buyer Only) */}
+              {canBid && (
+                <form className="bid-form" onSubmit={handlePlaceBid}>
+                  <div className="form-group">
+                    <label htmlFor="bidAmount">Jumlah Bid</label>
+                    <div className="input-with-currency">
+                      <span className="currency-prefix">Rp</span>
+                      <input
+                        type="number"
+                        id="bidAmount"
+                        value={bidAmount}
+                        onChange={(e) => setBidAmount(e.target.value)}
+                        min={auction.current_price + auction.min_increment}
+                        step={auction.min_increment}
+                        required
+                        disabled={submitting}
+                      />
+                    </div>
+                    <div className="input-hint">
+                      Minimum bid: {formatPrice(auction.current_price + auction.min_increment)}
+                    </div>
+                  </div>
+
+                  <div className="balance-info">
+                    <span>Saldo Anda:</span>
+                    <span className="balance-amount">{formatPrice(currentUser?.balance || 0)}</span>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="btn-bid"
+                    disabled={submitting || parseInt(bidAmount) < auction.current_price + auction.min_increment || parseInt(bidAmount) > currentUser?.balance}
+                  >
+                    {submitting ? 'Memproses...' : '🔨 Tempatkan Bid'}
+                  </button>
+                </form>
+              )}
+
+              {/* Seller Actions */}
+              {isSeller && (
+                <div className="seller-actions">
+                  {canCancel && (
+                    <button
+                      className="btn-cancel"
+                      onClick={() => setShowCancelModal(true)}
+                    >
+                      ❌ Batalkan Lelang
+                    </button>
+                  )}
+                  {canStop && (
+                    <button
+                      className="btn-stop"
+                      onClick={handleStopAuction}
+                    >
+                      ⏹️ Hentikan Lelang
+                    </button>
+                  )}
+                  {!canCancel && !canStop && (
+                    <div className="seller-info">
+                      <p>Anda adalah pemilik lelang ini</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Not Logged In */}
+              {!currentUser && (
+                <div className="login-prompt">
+                  <p>Silakan login untuk melakukan bid</p>
+                  <button onClick={() => navigate('/login')} className="btn-primary">
+                    Login
+                  </button>
+                </div>
+              )}
+
+              {/* Scheduled */}
+              {auction.status === 'scheduled' && (
+                <div className="scheduled-info">
+                  <p>Lelang belum dimulai</p>
+                  <p className="scheduled-time">Mulai: {formatDateTime(auction.start_time)}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Bid History */}
+            <div className="bid-history-section">
+              <h3>Riwayat Bid</h3>
+              {bidHistory.length === 0 ? (
+                <div className="empty-bids">
+                  <p>Belum ada bid untuk lelang ini</p>
+                </div>
+              ) : (
+                <>
+                  <div className="bid-history-list">
+                    {bidHistory.map((bid) => (
+                      <div
+                        key={bid.bid_id}
+                        className={`bid-item ${bid.bidder_id === currentUser?.user_id ? 'my-bid' : ''}`}
+                      >
+                        <div className="bid-bidder">
+                          {bid.bidder_id === currentUser?.user_id ? (
+                            <span className="bidder-name-highlight">Anda</span>
+                          ) : (
+                            <span className="bidder-name">Bidder#{bid.bidder_id}</span>
+                          )}
+                        </div>
+                        <div className="bid-amount">{formatPrice(bid.bid_amount)}</div>
+                        <div className="bid-time">{formatTimeAgo(bid.bid_time)}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {hasMoreBids && (
+                    <button
+                      className="btn-load-more"
+                      onClick={() => {
+                        const nextPage = bidHistoryPage + 1;
+                        setBidHistoryPage(nextPage);
+                        fetchBidHistory(nextPage, true);
+                      }}
+                      disabled={bidHistoryLoading}
+                    >
+                      {bidHistoryLoading ? 'Memuat...' : 'Muat Lebih Banyak'}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Cancel Modal */}
+      {showCancelModal && (
+        <div className="modal-overlay" onClick={() => setShowCancelModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>Batalkan Lelang?</h3>
+            <p>Apakah Anda yakin ingin membatalkan lelang ini? Tindakan ini tidak dapat dibatalkan.</p>
+            <div className="modal-actions">
+              <button className="btn-secondary" onClick={() => setShowCancelModal(false)}>
+                Batal
+              </button>
+              <button className="btn-danger" onClick={handleCancelAuction}>
+                Ya, Batalkan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AuctionDetail;

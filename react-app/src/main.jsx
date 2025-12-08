@@ -10,6 +10,7 @@ import AdminDashboard from './pages/admin/AdminDashboard'
 
 // Auction Pages
 import AuctionList from './pages/Auction/AuctionList'
+import AuctionDetail from './pages/Auction/AuctionDetail'
 
 // Placeholder pages for Chat (to be implemented later)
 const ChatPage = () => (
@@ -31,8 +32,9 @@ const App = () => {
         <Route path="/chat" element={<ChatPage />} />
 
         {/* Auction Routes */}
+        <Route path="/auction" element={<AuctionList />} />
         <Route path="/auctions" element={<AuctionList />} />
-        <Route path="/auction/:id" element={<div>Auction Detail Page</div>} />
+        <Route path="/auction/:auctionId" element={<AuctionDetail />} />
 
         {/* Default redirect */}
         <Route path="*" element={<Navigate to="/admin/login" replace />} />

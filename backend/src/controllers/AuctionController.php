@@ -168,23 +168,20 @@ class AuctionController extends Controller {
             $auction = $this->auctionModel->findByProductId($productId);
 
             if ($auction) {
-                $this->json([
-                    'success' => true,
-                    'data' => $auction
+                Response::success('Auction found', [
+                    'has_auction' => true,
+                    'auction' => $auction
                 ]);
             } else {
-                $this->json([
-                    'success' => false,
-                    'message' => 'No active auction found for this product'
-                ], 404);
+                Response::success('No auction found', [
+                    'has_auction' => false,
+                    'auction' => null
+                ]);
             }
 
         } catch (Exception $e) {
             error_log('Error in AuctionController::getByProduct: ' . $e->getMessage());
-            $this->json([
-                'success' => false,
-                'message' => 'An error occurred while fetching the auction'
-            ], 500);
+            Response::error('An error occurred while fetching the auction', 500);
         }
     }
 }
