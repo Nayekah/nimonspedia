@@ -202,26 +202,49 @@
     }
   }
 
+  let currentAuction = null;
+
   function checkProductAuction(productId) {
     const url = `${API_BASE_URL}/auctions/product/${productId}`;
-    
+
     AjaxUtils.get(url, { credentials: false })
       .then(response => {
         if (response.data && response.data.data) {
           const auctionData = response.data.data;
-          
+
           if (auctionData.has_auction && elements.auctionSection) {
+            currentAuction = auctionData.auction;
             elements.auctionSection.classList.remove('hidden');
+
+            // Update auction button text based on status
+            if (auctionData.auction.status === 'active') {
+              elements.goToAuctionBtn.innerHTML = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="margin-right: 8px;">
+                  <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Pergi ke Lelang (Aktif)
+              `;
+            } else if (auctionData.auction.status === 'scheduled') {
+              elements.goToAuctionBtn.innerHTML = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="margin-right: 8px;">
+                  <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Pergi ke Lelang (Segera)
+              `;
+            }
           } else if (elements.auctionSection) {
             elements.auctionSection.classList.add('hidden');
+            currentAuction = null;
           }
         } else if (elements.auctionSection) {
           elements.auctionSection.classList.add('hidden');
+          currentAuction = null;
         }
       })
       .catch(error => {
         if (elements.auctionSection) {
           elements.auctionSection.classList.add('hidden');
+          currentAuction = null;
         }
       });
   }
@@ -382,17 +405,18 @@
       elements.startChatBtn.addEventListener('click', () => {
         if (currentProduct && currentProduct.store) {
           const storeId = currentProduct.store.id || currentProduct.store.store_id;
-          // Redirect to chat page with store ID (TODO: Adjust URL as needed)
+          // Redirect to React chat page
           window.location.href = `/chat?store_id=${storeId}`;
         }
       });
     }
-    
+
     if (elements.goToAuctionBtn) {
       elements.goToAuctionBtn.addEventListener('click', () => {
-        if (currentProduct) {
-          const productId = currentProduct.id || currentProduct.product_id;
-          window.location.href = `/auction?product_id=${productId}`;
+        if (currentAuction) {
+          const auctionId = currentAuction.auction_id || currentAuction.id;
+          // Redirect to React auction detail page
+          window.location.href = `/auction/${auctionId}`;
         }
       });
     }

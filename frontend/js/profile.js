@@ -51,7 +51,9 @@
         document.getElementById('email').value = currentUser.email || '';
         document.getElementById('address').value = currentUser.address || '';
         
-        AjaxUtils.get(API_BASE_URL + '/push-preferences', {
+        // Load push notification preferences from Node.js backend
+        const nodeBackendUrl = (API_BASE_URL.replace(/\/api$/, '') || 'http://localhost:3000') + ':3111';
+        AjaxUtils.get(nodeBackendUrl + '/api/node/push/preferences', {
             credentials: true
         })
         .then(function(response) {
@@ -69,6 +71,7 @@
         })
         .catch(function(error) {
             console.error('Error loading push preferences:', error);
+            // Default to all enabled on error
             document.getElementById('notifChat').checked = true;
             document.getElementById('notifAuction').checked = true;
             document.getElementById('notifOrder').checked = true;
@@ -295,32 +298,40 @@
     
     function handleNotificationSubmit(e) {
         e.preventDefault();
-        
+
         const formData = {
             notif_chat: document.getElementById('notifChat').checked,
             notif_auction: document.getElementById('notifAuction').checked,
             notif_order: document.getElementById('notifOrder').checked
         };
-        
+
         const saveBtn = document.getElementById('saveNotificationBtn');
         const btnText = saveBtn.querySelector('.btn-text');
         const btnLoading = saveBtn.querySelector('.btn-loading');
-        
+
         saveBtn.disabled = true;
         btnText.classList.add('hidden');
         btnLoading.classList.remove('hidden');
 
-        AjaxUtils.put(API_BASE_URL + '/push-preferences', {
+        // Save to Node.js backend
+        const nodeBackendUrl = (API_BASE_URL.replace(/\/api$/, '') || 'http://localhost:3000') + ':3111';
+        AjaxUtils.put(nodeBackendUrl + '/api/node/push/preferences', {
             chat_enabled: formData.notif_chat,
             auction_enabled: formData.notif_auction,
             order_enabled: formData.notif_order
+        }, {
+            credentials: true
         })
             .then(function(response) {
-                currentUser.notif_chat = formData.notif_chat;
-                currentUser.notif_auction = formData.notif_auction;
-                currentUser.notif_order = formData.notif_order;
-                
-                showToast('Pengaturan notifikasi berhasil disimpan', 'success');
+                if (response.data.success) {
+                    currentUser.notif_chat = formData.notif_chat;
+                    currentUser.notif_auction = formData.notif_auction;
+                    currentUser.notif_order = formData.notif_order;
+
+                    showToast('Pengaturan notifikasi berhasil disimpan', 'success');
+                } else {
+                    showToast(response.data.message || 'Gagal menyimpan pengaturan notifikasi', 'error');
+                }
             })
             .catch(function(error) {
                 console.error('Error saving notification settings:', error);

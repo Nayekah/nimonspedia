@@ -15,11 +15,16 @@ RUN apk add --no-cache \
     libpng-dev \
     libwebp-dev \
     zlib-dev \
+    autoconf \
+    g++ \
+    make \
     && docker-php-ext-configure gd \
         --with-freetype \
         --with-jpeg \
         --with-webp \
     && docker-php-ext-install -j$(nproc) pdo pdo_pgsql gd \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
     && apk del .build-deps \
     && rm -rf /tmp/* /var/cache/apk/*
 

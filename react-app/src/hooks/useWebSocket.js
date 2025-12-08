@@ -1,23 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 
-export const useWebSocket = (url, options = {}) => {
+export const useWebSocket = (options = {}) => {
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef(null);
 
   useEffect(() => {
-    // WebSocket connects via /ws path proxied by nginx to node backend
-    // In production, this will be same origin. In dev, use env variable
-    const wsUrl = url || import.meta.env.VITE_WS_URL || window.location.origin;
-    
+    // Prevent double connection in development (StrictMode)
+    if (socketRef.current) {
+      return;
+    }
+
+    // WebSocket connects through nginx reverse proxy to node backend
+    // Uses window.location.origin to connect to same host (through nginx)
+    const wsUrl = window.location.origin;
+
     // Create socket connection
     socketRef.current = io(wsUrl, {
-      path: '/ws/socket.io',
+      path: '/ws',
       autoConnect: true,
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
       reconnectionAttempts: 5,
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
       ...options,
     });
 
@@ -43,9 +50,10 @@ export const useWebSocket = (url, options = {}) => {
     return () => {
       if (socket) {
         socket.disconnect();
+        socketRef.current = null;
       }
     };
-  }, [url, options]);
+  }, []); // Empty dependency array - only run once
 
   return {
     socket: socketRef.current,

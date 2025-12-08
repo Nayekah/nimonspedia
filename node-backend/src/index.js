@@ -10,10 +10,18 @@ const pushNotificationRoutes = require('./routes/pushNotificationRoutes');
 
 // Import services
 const PushNotificationService = require('./services/pushNotificationService');
+const pushRoutes = require('./routes/pushRoutes');
+
+// Import services
+const auctionService = require('./services/auctionService');
+const AuctionScheduler = require('./services/auctionScheduler');
+const pushService = require('./services/pushService');
+const { verifySession, extractSessionCookie } = require('./utils/sessionVerifier');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
+  path: '/ws',
   cors: {
     origin: process.env.FRONTEND_URL || 'http://localhost',
     credentials: true
@@ -39,169 +47,337 @@ app.get('/api', (req, res) => {
 app.use('/api/admin', adminRoutes);
 
 // Push notification routes
-app.use('/api/push', pushNotificationRoutes);
+app.use('/api/node/push', pushRoutes);
 
-// WebSocket
-const connectedUsers = new Map(); // userId -> socketId mapping
+// Auction API Routes
+app.post('/api/auctions/:auctionId/bids', async (req, res) => {
+  try {
+    const { auctionId } = req.params;
+    const { bidAmount } = req.body;
 
-io.on('connection', (socket) => {
+    // Verify session from cookie
+    const sessionCookie = req.cookies[process.env.SESSION_COOKIE_NAME || 'NIMONSPEDIA_SESSION'];
+    const user = await verifySession(sessionCookie);
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized. Please login.'
+      });
+    }
+
+    if (user.role !== 'BUYER') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only buyers can place bids'
+      });
+    }
+
+    // Validate bid amount
+    if (!bidAmount || bidAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid bid amount'
+      });
+    }
+
+    // Place bid
+    const result = await auctionService.placeBid(
+      parseInt(auctionId),
+      user.user_id,
+      parseInt(bidAmount)
+    );
+
+    // Reset auction timer (15 seconds from now)
+    auctionScheduler.resetAuctionTimer(parseInt(auctionId));
+
+    // Get auction details
+    const auction = await auctionService.getAuctionById(parseInt(auctionId));
+    const bidCount = await auctionService.getBidCount(parseInt(auctionId));
+
+    // Get remaining time
+    const remainingSeconds = auctionScheduler.getRemainingTime(parseInt(auctionId));
+
+    // Broadcast new bid to all clients
+    io.emit('new-bid', {
+      auctionId: parseInt(auctionId),
+      bidId: result.bid.bid_id,
+      bidderId: user.user_id,
+      bidderName: user.name,
+      bidAmount: parseInt(bidAmount),
+      bidTime: result.bid.bid_time,
+      currentPrice: parseInt(bidAmount),
+      bidCount: bidCount,
+      remainingSeconds: remainingSeconds,
+    });
+
+    // Notify previous bidder they were outbid
+    if (result.previousBidder) {
+      const outbidData = {
+        auctionId: parseInt(auctionId),
+        productName: auction.product_name,
+        previousBid: result.previousBidder.bid_amount,
+        newBid: parseInt(bidAmount),
+        bidderName: user.name,
+      };
+
+      // WebSocket notification
+      io.to(`user-${result.previousBidder.bidder_id}`).emit('outbid', outbidData);
+
+      // Push notification
+      pushService.sendAuctionNotification(
+        result.previousBidder.bidder_id,
+        'outbid',
+        outbidData
+      ).catch(err => console.error('[Bid] Error sending push notification:', err));
+    }
+
+    res.json({
+      success: true,
+      message: 'Bid placed successfully',
+      data: {
+        bid: result.bid,
+        currentPrice: parseInt(bidAmount),
+        remainingSeconds: remainingSeconds,
+      }
+    });
+  } catch (error) {
+    console.error('[API] Error placing bid:', error);
+    res.status(400).json({
+      success: false,
+      message: error.message || 'Failed to place bid'
+    });
+  }
+});
+
+// Get auction details
+app.get('/api/auctions/:auctionId', async (req, res) => {
+  try {
+    const { auctionId } = req.params;
+    const auction = await auctionService.getAuctionById(parseInt(auctionId));
+
+    if (!auction) {
+      return res.status(404).json({
+        success: false,
+        message: 'Auction not found'
+      });
+    }
+
+    const bidCount = await auctionService.getBidCount(parseInt(auctionId));
+    const remainingSeconds = auctionScheduler.getRemainingTime(parseInt(auctionId));
+
+    res.json({
+      success: true,
+      data: {
+        ...auction,
+        bidCount,
+        remainingSeconds,
+      }
+    });
+  } catch (error) {
+    console.error('[API] Error getting auction:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get auction details'
+    });
+  }
+});
+
+// Get auction bid history
+app.get('/api/auctions/:auctionId/bids', async (req, res) => {
+  try {
+    const { auctionId } = req.params;
+    const { limit = 10, offset = 0 } = req.query;
+
+    const bids = await auctionService.getLatestBids(
+      parseInt(auctionId),
+      parseInt(limit),
+      parseInt(offset)
+    );
+
+    res.json({
+      success: true,
+      data: bids
+    });
+  } catch (error) {
+    console.error('[API] Error getting bids:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to get bid history'
+    });
+  }
+});
+
+// Cancel auction (seller only, no bids)
+app.post('/api/auctions/:auctionId/cancel', async (req, res) => {
+  try {
+    const { auctionId } = req.params;
+
+    // Verify session
+    const sessionCookie = req.cookies[process.env.SESSION_COOKIE_NAME || 'NIMONSPEDIA_SESSION'];
+    const user = await verifySession(sessionCookie);
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized. Please login.'
+      });
+    }
+
+    if (user.role !== 'SELLER') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only sellers can cancel auctions'
+      });
+    }
+
+    await auctionService.cancelAuction(parseInt(auctionId), user.user_id);
+
+    // Clear auction timer
+    auctionScheduler.clearAuctionTimer(parseInt(auctionId));
+
+    // Get auction details
+    const auction = await auctionService.getAuctionById(parseInt(auctionId));
+
+    // Broadcast cancellation
+    io.emit('auction-cancelled', {
+      auctionId: parseInt(auctionId),
+      productId: auction.product_id,
+      productName: auction.product_name,
+    });
+
+    res.json({
+      success: true,
+      message: 'Auction cancelled successfully'
+    });
+  } catch (error) {
+    console.error('[API] Error cancelling auction:', error);
+    res.status(400).json({
+      success: false,
+      message: error.message || 'Failed to cancel auction'
+    });
+  }
+});
+
+// Stop auction early (seller only)
+app.post('/api/auctions/:auctionId/stop', async (req, res) => {
+  try {
+    const { auctionId } = req.params;
+
+    // Verify session
+    const sessionCookie = req.cookies[process.env.SESSION_COOKIE_NAME || 'NIMONSPEDIA_SESSION'];
+    const user = await verifySession(sessionCookie);
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized. Please login.'
+      });
+    }
+
+    if (user.role !== 'SELLER') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only sellers can stop auctions'
+      });
+    }
+
+    const result = await auctionService.stopAuction(parseInt(auctionId), user.user_id);
+
+    // Clear auction timer
+    auctionScheduler.clearAuctionTimer(parseInt(auctionId));
+
+    // Get auction details
+    const auction = await auctionService.getAuctionById(parseInt(auctionId));
+
+    // Broadcast auction ended
+    io.emit('auction-ended', {
+      auctionId: parseInt(auctionId),
+      productId: auction.product_id,
+      productName: auction.product_name,
+      storeName: auction.store_name,
+      hasWinner: result.hasWinner,
+      winnerId: result.winnerId || null,
+      winningBid: result.winningBid || null,
+      orderId: result.orderId || null,
+      endTime: auction.end_time,
+    });
+
+    res.json({
+      success: true,
+      message: 'Auction stopped successfully',
+      data: result
+    });
+  } catch (error) {
+    console.error('[API] Error stopping auction:', error);
+    res.status(400).json({
+      success: false,
+      message: error.message || 'Failed to stop auction'
+    });
+  }
+});
+
+// Initialize auction scheduler
+const auctionScheduler = new AuctionScheduler(io);
+
+// WebSocket connection handling
+io.on('connection', async (socket) => {
   console.log(`[WebSocket] Client connected: ${socket.id}`);
+  console.log(`[WebSocket] Headers:`, socket.handshake.headers.cookie);
 
-  // User authentication and registration
-  socket.on('register', (userId) => {
-    connectedUsers.set(userId, socket.id);
-    socket.userId = userId;
-    console.log(`[WebSocket] User ${userId} registered with socket ${socket.id}`);
-  });
+  // Verify session
+  const sessionCookie = extractSessionCookie(socket);
+  console.log(`[WebSocket] Extracted session cookie:`, sessionCookie);
 
-  // Chat message handler
-  socket.on('chat_message', async (data) => {
+  const user = await verifySession(sessionCookie);
+
+  if (!user) {
+    console.log(`[WebSocket] Unauthorized connection: ${socket.id} - No valid session found`);
+    socket.emit('error', { message: 'Unauthorized. Please login.' });
+    socket.disconnect(true);
+    return;
+  }
+
+  // Store user data in socket
+  socket.user = user;
+
+  // Join user-specific room for notifications
+  socket.join(`user-${user.user_id}`);
+
+  console.log(`[WebSocket] User ${user.name} (${user.role}) authenticated: ${socket.id}`);
+
+  // Handle join auction room
+  socket.on('join-auction', async (data) => {
+    const { auctionId } = data;
+    socket.join(`auction-${auctionId}`);
+    console.log(`[WebSocket] User ${user.name} joined auction ${auctionId}`);
+
+    // Send current auction state
     try {
-      const { recipientId, senderId, senderName, message, messageId, timestamp } = data;
-      
-      console.log(`[WebSocket] Chat message from ${senderId} to ${recipientId}`);
+      const auction = await auctionService.getAuctionById(auctionId);
+      const bidCount = await auctionService.getBidCount(auctionId);
+      const remainingSeconds = auctionScheduler.getRemainingTime(auctionId);
 
-      // Send message to recipient via WebSocket if they're online
-      const recipientSocketId = connectedUsers.get(recipientId);
-      if (recipientSocketId) {
-        io.to(recipientSocketId).emit('chat_message', data);
-      }
-
-      // Send push notification if recipient is offline or in background
-      try {
-        await PushNotificationService.sendChatNotification(recipientId, {
-          senderName,
-          senderId,
-          message,
-          messageId,
-          timestamp
-        });
-      } catch (error) {
-        console.error('[WebSocket] Error sending chat push notification:', error);
-      }
-
-      // Acknowledge message sent
-      socket.emit('chat_message_sent', { messageId, success: true });
-    } catch (error) {
-      console.error('[WebSocket] Chat message error:', error);
-      socket.emit('chat_message_sent', { messageId: data.messageId, success: false, error: error.message });
-    }
-  });
-
-  // Auction bid handler
-  socket.on('auction_bid', async (data) => {
-    try {
-      const { auctionId, productId, productName, productImage, bidderId, bidderName, bidAmount, previousBidderId } = data;
-
-      console.log(`[WebSocket] New bid on auction ${auctionId}: ${bidAmount} by ${bidderId}`);
-
-      // Broadcast bid to all users watching this auction
-      io.emit('auction_bid_update', {
-        auctionId,
-        productId,
-        currentBid: bidAmount,
-        currentBidder: bidderName,
-        timestamp: new Date().toISOString()
+      socket.emit('auction-state', {
+        auction,
+        bidCount,
+        remainingSeconds,
       });
-
-      // Send outbid notification to previous bidder
-      if (previousBidderId && previousBidderId !== bidderId) {
-        try {
-          await PushNotificationService.sendOutbidNotification(previousBidderId, {
-            productName,
-            productId,
-            productImage,
-            currentBid: bidAmount,
-            auctionId
-          });
-        } catch (error) {
-          console.error('[WebSocket] Error sending outbid notification:', error);
-        }
-      }
-
-      socket.emit('auction_bid_success', { auctionId, success: true });
     } catch (error) {
-      console.error('[WebSocket] Auction bid error:', error);
-      socket.emit('auction_bid_error', { auctionId: data.auctionId, error: error.message });
+      console.error('[WebSocket] Error getting auction state:', error);
     }
   });
 
-  // Auction end handler
-  socket.on('auction_ended', async (data) => {
-    try {
-      const { auctionId, productId, productName, productImage, winnerId, winningBid } = data;
-
-      console.log(`[WebSocket] Auction ${auctionId} ended. Winner: ${winnerId}`);
-
-      // Broadcast auction end to all users
-      io.emit('auction_ended', {
-        auctionId,
-        productId,
-        winnerId,
-        winningBid
-      });
-
-      // Send win notification to winner
-      if (winnerId) {
-        try {
-          await PushNotificationService.sendAuctionWinNotification(winnerId, {
-            productName,
-            productId,
-            productImage,
-            winningBid,
-            auctionId
-          });
-        } catch (error) {
-          console.error('[WebSocket] Error sending auction win notification:', error);
-        }
-      }
-    } catch (error) {
-      console.error('[WebSocket] Auction ended handler error:', error);
-    }
+  // Handle leave auction room
+  socket.on('leave-auction', (data) => {
+    const { auctionId } = data;
+    socket.leave(`auction-${auctionId}`);
+    console.log(`[WebSocket] User ${user.name} left auction ${auctionId}`);
   });
 
-  // Auction ending soon notification (triggered by server-side timer)
-  socket.on('auction_ending_soon', async (data) => {
-    try {
-      const { auctionId, productId, productName, productImage, currentBid, endsAt, bidderIds } = data;
-
-      console.log(`[WebSocket] Auction ${auctionId} ending soon`);
-
-      // Broadcast to all connected users
-      io.emit('auction_ending_soon', {
-        auctionId,
-        productId,
-        productName,
-        timeRemaining: data.timeRemaining
-      });
-
-      // Send push notifications to all bidders
-      if (bidderIds && bidderIds.length > 0) {
-        try {
-          await PushNotificationService.sendAuctionEndingSoonNotification(bidderIds, {
-            productName,
-            productId,
-            productImage,
-            currentBid,
-            auctionId,
-            endsAt,
-            timeRemaining: data.timeRemaining
-          });
-        } catch (error) {
-          console.error('[WebSocket] Error sending ending soon notifications:', error);
-        }
-      }
-    } catch (error) {
-      console.error('[WebSocket] Auction ending soon handler error:', error);
-    }
-  });
-
+  // Handle disconnect
   socket.on('disconnect', () => {
-    if (socket.userId) {
-      connectedUsers.delete(socket.userId);
-      console.log(`[WebSocket] User ${socket.userId} disconnected`);
-    }
-    console.log(`[WebSocket] Client disconnected: ${socket.id}`);
+    console.log(`[WebSocket] User ${user.name} disconnected: ${socket.id}`);
   });
 });
 
@@ -222,4 +398,16 @@ const PORT = process.env.PORT || 3111;
 server.listen(PORT, () => {
   console.log(`Node.js backend running on port ${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+
+  // Start auction scheduler
+  auctionScheduler.start();
+});
+
+// Graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('SIGTERM signal received: closing HTTP server');
+  auctionScheduler.stop();
+  server.close(() => {
+    console.log('HTTP server closed');
+  });
 });

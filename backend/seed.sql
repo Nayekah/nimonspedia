@@ -117,7 +117,7 @@ INSERT INTO categories (name) VALUES
 -- Email: admin@nimonspedia.com
 -- Password: Admin123@ (hashed with bcrypt)
 INSERT INTO users (email, password, role, name, address, balance) VALUES
-('admin@nimonspedia.com', '$2b$10$4kZx7X5YvVXJZvZX5YvVXeMJy8E9Zh9Zh9Zh9Zh9Zh9Zh9Zh9Zh9.', 'ADMIN', 'Admin Nimonspedia', 'Kantor Pusat Nimonspedia, Jakarta', 0);
+('admin@nimonspedia.com', '$2b$10$uOBc3aXUapqESMypIwzbfe6gO748u7N2P8JED2W.zVPw9Nu.jx1c.', 'ADMIN', 'Admin Nimonspedia', 'Kantor Pusat Nimonspedia, Jakarta', 0);
 
 -- Insert Buyers (10 buyers)
 -- Password is "Password123@" (without quotes)
@@ -148,18 +148,18 @@ INSERT INTO users (email, password, role, name, address, balance) VALUES
 ('seller10@example.com', '$2y$10$5aTXzxCQZdnmkdaSrI2X3.5TdgRHt1HdI7B0E9EXeBSAZdKaYZCa.', 'SELLER', 'Seller Sepuluh', 'Jl. Toko No. 10, Malang', 0);
 
 -- Insert Stores
--- Stores start from user_id 11
+-- Stores for Sellers (user_id 12-21)
 INSERT INTO stores (user_id, store_name, store_description, store_logo_path, balance) VALUES
-(11, 'Toko Elektronik Jaya', '<p>Menjual berbagai produk elektronik berkualitas dengan harga terbaik.</p>', '/uploads/stores/profile.webp', 0),
-(12, 'Fashion Store Premium', '<p>Toko fashion terlengkap untuk pria dan wanita.</p>', '/uploads/stores/profile.webp', 0),
-(13, 'Gadget Paradise', '<p>Surga gadget dengan produk terbaru dan terpercaya.</p>', '/uploads/stores/profile.webp', 0),
-(14, 'Health & Beauty Shop', '<p>Produk kesehatan dan kecantikan pilihan.</p>', '/uploads/stores/profile.webp', 0),
-(15, 'Home Living Store', '<p>Peralatan rumah tangga modern dan berkualitas.</p>', '/uploads/stores/profile.webp', 0),
-(16, 'Sport Gear Indonesia', '<p>Perlengkapan olahraga untuk atlet dan pecinta fitness.</p>', '/uploads/stores/profile.webp', 0),
-(17, 'Baby & Kids Corner', '<p>Segala kebutuhan bayi dan anak-anak terlengkap.</p>', '/uploads/stores/profile.webp', 0),
-(18, 'Food & Beverage Hub', '<p>Makanan dan minuman berkualitas untuk keluarga Indonesia.</p>', '/uploads/stores/profile.webp', 0),
-(19, 'Hobby Collection Shop', '<p>Koleksi hobi dan mainan untuk semua usia.</p>', '/uploads/stores/profile.webp', 0),
-(20, 'Fashion Trends', '<p>Mengikuti tren fashion terkini dengan harga terjangkau.</p>', '/uploads/stores/profile.webp', 0);
+(12, 'Toko Elektronik Jaya', '<p>Menjual berbagai produk elektronik berkualitas dengan harga terbaik.</p>', '/uploads/stores/profile.webp', 0),
+(13, 'Fashion Store Premium', '<p>Toko fashion terlengkap untuk pria dan wanita.</p>', '/uploads/stores/profile.webp', 0),
+(14, 'Gadget Paradise', '<p>Surga gadget dengan produk terbaru dan terpercaya.</p>', '/uploads/stores/profile.webp', 0),
+(15, 'Health & Beauty Shop', '<p>Produk kesehatan dan kecantikan pilihan.</p>', '/uploads/stores/profile.webp', 0),
+(16, 'Home Living Store', '<p>Peralatan rumah tangga modern dan berkualitas.</p>', '/uploads/stores/profile.webp', 0),
+(17, 'Sport Gear Indonesia', '<p>Perlengkapan olahraga untuk atlet dan pecinta fitness.</p>', '/uploads/stores/profile.webp', 0),
+(18, 'Baby & Kids Corner', '<p>Segala kebutuhan bayi dan anak-anak terlengkap.</p>', '/uploads/stores/profile.webp', 0),
+(19, 'Food & Beverage Hub', '<p>Makanan dan minuman berkualitas untuk keluarga Indonesia.</p>', '/uploads/stores/profile.webp', 0),
+(20, 'Hobby Collection Shop', '<p>Koleksi hobi dan mainan untuk semua usia.</p>', '/uploads/stores/profile.webp', 0),
+(21, 'Fashion Trends', '<p>Mengikuti tren fashion terkini dengan harga terjangkau.</p>', '/uploads/stores/profile.webp', 0);
 
 -- Generate products
 DO $$
@@ -176,7 +176,7 @@ DECLARE
 BEGIN
     products_per_store := total_products / 10; -- 1000 products per store
 
-    FOR store_counter IN 1..10 LOOP
+    FOR store_counter IN 1..10 LOOP -- Stores have store_id 1-10
         FOR product_counter IN 1..products_per_store LOOP
             category_id_var := (RANDOM() * 9 + 1)::INT;
 
