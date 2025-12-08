@@ -117,7 +117,7 @@ INSERT INTO categories (name) VALUES
 -- Email: admin@nimonspedia.com
 -- Password: Admin123@ (hashed with bcrypt)
 INSERT INTO users (email, password, role, name, address, balance) VALUES
-('admin@nimonspedia.com', '$2b$10$4kZx7X5YvVXJZvZX5YvVXeMJy8E9Zh9Zh9Zh9Zh9Zh9Zh9Zh9Zh9.', 'ADMIN', 'Admin Nimonspedia', 'Kantor Pusat Nimonspedia, Jakarta', 0);
+('admin@nimonspedia.com', '$2b$10$uOBc3aXUapqESMypIwzbfe6gO748u7N2P8JED2W.zVPw9Nu.jx1c.', 'ADMIN', 'Admin Nimonspedia', 'Kantor Pusat Nimonspedia, Jakarta', 0);
 
 -- Insert Buyers (10 buyers)
 -- Password is "Password123@" (without quotes)

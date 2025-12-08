@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import './index.css'
+import './styles/fonts.css'
 
 // Admin Pages
 import AdminLogin from './pages/admin/AdminLogin'

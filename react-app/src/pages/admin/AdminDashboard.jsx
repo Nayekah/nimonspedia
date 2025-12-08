@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useDebounce } from '../../hooks/useDebounce';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -26,6 +27,7 @@ const AdminDashboard = () => {
   const [pendingGlobalFlags, setPendingGlobalFlags] = useState({});
 
   const itemsPerPage = 10;
+  const debouncedSearch = useDebounce(searchQuery, 300);
 
   useEffect(() => {
     verifyAuth();
@@ -33,10 +35,19 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     if (adminInfo) {
-      fetchUsers();
       fetchGlobalFlags();
     }
-  }, [adminInfo, searchQuery, roleFilter, currentPage]);
+  }, [adminInfo]);
+
+  useEffect(() => {
+    if (adminInfo) {
+      fetchUsers({
+        page: currentPage,
+        search: debouncedSearch,
+        role: roleFilter
+      });
+    }
+  }, [adminInfo, debouncedSearch, roleFilter, currentPage]);
 
   const verifyAuth = async () => {
     const token = localStorage.getItem('adminToken');
@@ -63,24 +74,35 @@ const AdminDashboard = () => {
     }
   };
 
-  const fetchUsers = async () => {
+  const fetchUsers = async ({
+    page = currentPage,
+    search = debouncedSearch,
+    role = roleFilter
+  } = {}) => {
     setIsLoading(true);
     try {
       const token = localStorage.getItem('adminToken');
-      const params = new URLSearchParams({
-        page: currentPage,
-        limit: itemsPerPage,
-        search: searchQuery,
-        role: roleFilter !== 'all' ? roleFilter : ''
-      });
+      const params = new URLSearchParams();
+      params.set('page', page);
+      params.set('limit', itemsPerPage);
 
-      const response = await axios.get(`/api/node/admin/users?${params}`, {
+      const trimmedSearch = search?.trim();
+      if (trimmedSearch) {
+        params.set('search', trimmedSearch);
+      }
+
+      if (role && role !== 'all') {
+        params.set('role', role);
+      }
+
+      const response = await axios.get(`/api/node/admin/users?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
       if (response.data.success) {
-        setUsers(response.data.data.users);
-        setTotalPages(response.data.data.pagination.totalPages);
+        setUsers(response.data.data.users || []);
+        const total = response.data.data?.pagination?.totalPages ?? 1;
+        setTotalPages(Math.max(1, total));
       }
     } catch (error) {
       console.error('Fetch users error:', error);
@@ -133,12 +155,11 @@ const AdminDashboard = () => {
     setToast({ show: true, message, type });
     setTimeout(() => {
       setToast({ show: false, message: '', type: '' });
-    }, 5000);
+    }, 4500);
   };
 
   const handleSearchChange = (e) => {
-    const value = e.target.value;
-    setSearchQuery(value);
+    setSearchQuery(e.target.value);
     setCurrentPage(1);
   };
 
@@ -152,7 +173,6 @@ const AdminDashboard = () => {
   const handleSaveUserFlags = async () => {
     if (!selectedUser) return;
 
-    // Check if any flag is being disabled
     const hasDisabledFlag = Object.values(userFlags).some(flag => !flag);
     if (hasDisabledFlag && flagReason.length < 10) {
       showToast('Alasan wajib diisi minimal 10 karakter saat menonaktifkan fitur', 'error');
@@ -184,10 +204,16 @@ const AdminDashboard = () => {
   };
 
   const handleGlobalFlagToggle = (flagName) => {
-    setPendingGlobalFlags(prev => ({
-      ...prev,
-      [flagName]: !globalFlags[flagName]
-    }));
+    setPendingGlobalFlags(prev => {
+      const nextValue = Object.prototype.hasOwnProperty.call(prev, flagName)
+        ? !prev[flagName]
+        : !globalFlags[flagName];
+      return {
+        ...prev,
+        [flagName]: nextValue
+      };
+    });
+    setGlobalReason('');
     setShowGlobalModal(true);
   };
 
@@ -225,6 +251,7 @@ const AdminDashboard = () => {
   };
 
   const formatDate = (dateString) => {
+    if (!dateString) return '-';
     const date = new Date(dateString);
     return date.toLocaleDateString('id-ID', {
       year: 'numeric',
@@ -237,7 +264,7 @@ const AdminDashboard = () => {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+          <div className="inline-block h-12 w-12 rounded-full border-4 border-gray-200 border-t-green-600 animate-spin"></div>
           <p className="mt-4 text-gray-600">Memverifikasi akses...</p>
         </div>
       </div>
@@ -247,16 +274,16 @@ const AdminDashboard = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow">
+      <header className="bg-white shadow-sm border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
-              <p className="text-sm text-gray-600">Selamat datang, {adminInfo.name}</p>
+              <p className="text-sm text-gray-600">Selamat datang kembali, {adminInfo.name}</p>
             </div>
             <button
               onClick={handleLogout}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-200"
             >
               Logout
             </button>
@@ -264,35 +291,43 @@ const AdminDashboard = () => {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Global Feature Flags Section */}
-        <section className="mb-8 bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Global Feature Flags</h2>
-          <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4">
-            <p className="text-sm text-yellow-700">
-              ⚠️ Perubahan global flags akan mempengaruhi semua pengguna
+        <section className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-xl font-semibold text-gray-900">Global Feature Flags</h2>
+              <p className="text-sm text-gray-600">Pengaturan ini berlaku untuk seluruh pengguna.</p>
+            </div>
+          </div>
+          <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4">
+            <p className="text-sm text-yellow-800">
+              Perubahan pada flag global akan mempengaruhi semua pengguna, pastikan alasannya jelas.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {Object.entries(globalFlags).map(([key, value]) => (
-              <div key={key} className="border rounded-lg p-4">
-                <div className="flex items-center justify-between mb-2">
+              <div key={key} className="border border-gray-200 rounded-lg p-4">
+                <div className="flex items-center justify-between">
                   <span className="font-medium text-gray-900 capitalize">
                     {key.replace('_enabled', '').replace('_', ' ')}
                   </span>
-                  <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                    value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                  }`}>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                      value ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}
+                  >
                     {value ? 'Aktif' : 'Nonaktif'}
                   </span>
                 </div>
+                <p className="text-sm text-gray-600 mt-2">Status akan diterapkan ke seluruh pengguna.</p>
                 <button
                   onClick={() => handleGlobalFlagToggle(key)}
-                  className={`w-full px-4 py-2 rounded-lg font-medium transition-colors ${
+                  className={`mt-4 w-full px-4 py-2 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 ${
                     value
-                      ? 'bg-red-100 text-red-700 hover:bg-red-200'
-                      : 'bg-green-100 text-green-700 hover:bg-green-200'
+                      ? 'bg-red-100 text-red-700 hover:bg-red-200 focus:ring-red-200'
+                      : 'bg-green-100 text-green-700 hover:bg-green-200 focus:ring-green-200'
                   }`}
                 >
                   {value ? 'Nonaktifkan' : 'Aktifkan'}
@@ -303,13 +338,18 @@ const AdminDashboard = () => {
         </section>
 
         {/* User Management Section */}
-        <section className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">User Management</h2>
+        <section className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
+          <div className="mb-4">
+            <h2 className="text-xl font-semibold text-gray-900">User Management</h2>
+            <p className="text-sm text-gray-600">Cari pengguna dan kelola feature flags secara individual.</p>
+          </div>
 
           {/* Search and Filter */}
           <div className="mb-4 flex flex-col md:flex-row gap-4">
             <div className="flex-1">
+              <label htmlFor="userSearch" className="sr-only">Cari berdasarkan nama atau email</label>
               <input
+                id="userSearch"
                 type="text"
                 placeholder="Cari berdasarkan nama atau email..."
                 value={searchQuery}
@@ -318,7 +358,9 @@ const AdminDashboard = () => {
               />
             </div>
             <div>
+              <label htmlFor="roleFilter" className="sr-only">Filter role</label>
               <select
+                id="roleFilter"
                 value={roleFilter}
                 onChange={(e) => {
                   setRoleFilter(e.target.value);
@@ -335,9 +377,9 @@ const AdminDashboard = () => {
 
           {/* User Table */}
           {isLoading ? (
-            <div className="text-center py-8">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
-              <p className="mt-2 text-gray-600">Memuat data...</p>
+            <div className="text-center py-8 text-green-700">
+              <div className="inline-block h-8 w-8 rounded-full border-4 border-green-200 border-t-green-600 animate-spin"></div>
+              <p className="mt-2">Memuat data pengguna...</p>
             </div>
           ) : users.length === 0 ? (
             <div className="text-center py-8 text-gray-600">
@@ -359,53 +401,62 @@ const AdminDashboard = () => {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {users.map((user) => (
-                      <tr key={user.user_id}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.user_id}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.name}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.email}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                            user.role === 'BUYER' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'
-                          }`}>
-                            {user.role}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          Rp {user.balance?.toLocaleString('id-ID') || '0'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{formatDate(user.created_at)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm">
-                          <button
-                            onClick={() => handleManageFlags(user)}
-                            className="px-3 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-                          >
-                            Kelola Flags
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {users.map((user) => {
+                      const balance = Number(user.balance) || 0;
+                      return (
+                        <tr key={user.user_id}>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{user.user_id}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.name}</td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.email}</td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span
+                              className={`px-2 py-1 text-xs font-medium rounded-full ${
+                                user.role === 'BUYER' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'
+                              }`}
+                            >
+                              {user.role}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                            Rp {balance.toLocaleString('id-ID')}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                            {formatDate(user.created_at)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm">
+                            <button
+                              onClick={() => handleManageFlags(user)}
+                              className="px-3 py-1 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                            >
+                              Kelola Flags
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="mt-4 flex justify-center gap-2">
+                <div className="mt-4 flex justify-center gap-2 text-gray-700">
                   <button
                     onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                     disabled={currentPage === 1}
                     className="px-4 py-2 border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    aria-label="Halaman sebelumnya"
                   >
                     Previous
                   </button>
-                  <span className="px-4 py-2">
-                    Page {currentPage} of {totalPages}
+                  <span className="px-4 py-2 text-sm font-medium">
+                    Halaman {currentPage} dari {totalPages}
                   </span>
                   <button
                     onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                     disabled={currentPage === totalPages}
                     className="px-4 py-2 border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    aria-label="Halaman berikutnya"
                   >
                     Next
                   </button>
@@ -419,15 +470,20 @@ const AdminDashboard = () => {
       {/* User Flags Modal */}
       {showModal && selectedUser && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full p-6">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">
+          <div
+            className="bg-white rounded-lg max-w-md w-full p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="user-flag-modal-title"
+          >
+            <h3 id="user-flag-modal-title" className="text-xl font-bold text-gray-900 mb-4">
               Kelola Feature Flags - {selectedUser.name}
             </h3>
 
             <div className="space-y-4 mb-4">
               {Object.entries(userFlags).map(([key, value]) => (
                 <div key={key} className="flex items-center justify-between p-3 border rounded-lg">
-                  <span className="font-medium capitalize">
+                  <span className="font-medium capitalize text-gray-800">
                     {key.replace('_enabled', '').replace('_', ' ')}
                   </span>
                   <label className="relative inline-flex items-center cursor-pointer">
@@ -479,14 +535,19 @@ const AdminDashboard = () => {
       {/* Global Flags Confirmation Modal */}
       {showGlobalModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full p-6">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">
+          <div
+            className="bg-white rounded-lg max-w-md w-full p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="global-flag-modal-title"
+          >
+            <h3 id="global-flag-modal-title" className="text-xl font-bold text-gray-900 mb-4">
               Konfirmasi Perubahan Global Flags
             </h3>
 
             <div className="bg-red-50 border-l-4 border-red-400 p-4 mb-4">
               <p className="text-sm text-red-700">
-                ⚠️ Perubahan ini akan mempengaruhi SEMUA pengguna!
+                Perubahan ini akan mempengaruhi SEMUA pengguna!
               </p>
             </div>
 
@@ -529,10 +590,12 @@ const AdminDashboard = () => {
 
       {/* Toast Notification */}
       {toast.show && (
-        <div className="fixed top-4 right-4 z-50 animate-fade-in">
-          <div className={`px-6 py-4 rounded-lg shadow-lg ${
-            toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'
-          } text-white max-w-md`}>
+        <div className="fixed top-4 right-4 z-50 animate-fade-in" role="alert" aria-live="assertive">
+          <div
+            className={`px-6 py-4 rounded-lg shadow-lg ${
+              toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'
+            } text-white max-w-md`}
+          >
             {toast.message}
           </div>
         </div>
