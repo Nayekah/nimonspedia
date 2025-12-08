@@ -7,11 +7,13 @@ const cookieParser = require('cookie-parser');
 // Import routes
 const adminRoutes = require('./routes/adminRoutes');
 const pushRoutes = require('./routes/pushRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 
 // Import services
 const auctionService = require('./services/auctionService');
 const AuctionScheduler = require('./services/auctionScheduler');
 const pushService = require('./services/pushService');
+const chatService = require('./services/chatService');
 const { verifySession, extractSessionCookie } = require('./utils/sessionVerifier');
 
 const app = express();
@@ -44,6 +46,9 @@ app.use('/api/admin', adminRoutes);
 
 // Push notification routes
 app.use('/api/node/push', pushRoutes);
+
+// Chat API Routes
+app.use('/api/node/chat', chatRoutes);
 
 // Auction API Routes
 app.post('/api/auctions/:auctionId/bids', async (req, res) => {
@@ -339,6 +344,83 @@ io.on('connection', async (socket) => {
 
   // Join user-specific room for notifications
   socket.join(`user-${user.user_id}`);
+
+  socket.on('join-chat-room', async (data) => {
+    const { storeId, buyerId } = data;
+    const roomId = `${storeId}:${buyerId}`;
+    socket.join(roomId);
+    try {
+      const readerId = socket.user.user_id;
+      const readCount = await chatService.markMessagesAsRead(storeId, buyerId, readerId);
+      if (readCount > 0) {
+        io.to(roomId).emit('messages-read', { storeId, buyerId, readerId });
+      }
+    } catch (error) {
+      console.error('[WebSocket] Error marking messages as read:', error);
+    }
+  });
+
+  socket.on('send-message', async (data) => {
+    const { storeId, buyerId, messageType, content, productId } = data;
+    const roomId = `${storeId}:${buyerId}`;
+    if (!storeId || !buyerId || !content || !['text', 'image', 'item_preview'].includes(messageType)) {
+      socket.emit('error', { message: 'Invalid message data' });
+      return;
+    }
+    try {
+      const newMessage = await chatService.createMessage(
+        storeId, buyerId, socket.user.user_id, messageType, content, productId
+      );
+      const messageData = {
+        ...newMessage,
+        senderName: socket.user.name,
+        storeId,
+        buyerId,
+      };
+      io.to(roomId).emit('new-message', messageData);
+      const receiverId = socket.user.role === 'BUYER' ? storeId : buyerId; 
+      let targetUserId = null;
+      if (socket.user.role === 'BUYER') {
+          const storeInfo = await chatService.getStoreInfo(storeId); // Asumsi fungsi ini ada
+          targetUserId = storeInfo?.user_id;
+
+      } else if (socket.user.role === 'SELLER') {
+          targetUserId = buyerId;
+      }
+      if (targetUserId) {
+          pushService.sendChatNotification(
+              targetUserId,
+              {
+                  senderName: socket.user.name,
+                  message: content, 
+                  storeId: storeId,
+                  buyerId: buyerId
+              }
+          ).catch(err => console.error('[Chat] Error sending chat notification:', err));
+      }
+    } catch (error) {
+      console.error('[WebSocket] Error sending message:', error);
+      socket.emit('error', { message: error.message || 'Failed to send message' });
+    }
+  });
+
+  socket.on('typing', (data) => {
+    const { storeId, buyerId, isTyping } = data;
+    const roomId = `${storeId}:${buyerId}`;
+    socket.to(roomId).emit('typing-status', {
+      senderId: socket.user.user_id,
+      senderName: socket.user.name,
+      isTyping: isTyping,
+      storeId,
+      buyerId,
+    });
+  });
+
+  socket.on('leave-chat-room', (data) => {
+    const { storeId, buyerId } = data;
+    const roomId = `${storeId}:${buyerId}`;
+    socket.leave(roomId);
+  });
 
   console.log(`[WebSocket] User ${user.name} (${user.role}) authenticated: ${socket.id}`);
 
