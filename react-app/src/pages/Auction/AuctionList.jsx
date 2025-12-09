@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDebounce } from '../../hooks/useDebounce';
-import { useWebSocket, useSocketEvent } from '../../hooks/useWebSocket';
+import useWebSocket, { useSocketEvent } from '../../hooks/useWebSocket';
+import Navbar from '../../components/Navbar';
 import '../../styles/AuctionList.css';
 
 const AuctionList = () => {
@@ -15,6 +16,79 @@ const AuctionList = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(12);
   const [totalItems, setTotalItems] = useState(0);
+  const [user, setUser] = useState(null);
+  const [cartCount, setCartCount] = useState(0);
+  const [balance, setBalance] = useState(0);
+  
+  // Check feature flag on mount and fetch user data
+  useEffect(() => {
+    const checkFeatureAccess = async () => {
+      try {
+        const response = await fetch('http://localhost/api/user/feature-flags', {
+          credentials: 'include'
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data && data.data.flags) {
+            const auctionFlag = data.data.flags.auction_enabled;
+            const isEnabled = typeof auctionFlag === 'object' ? auctionFlag.enabled : auctionFlag;
+            
+            if (isEnabled === false) {
+              navigate('/feature-disabled?feature=auction_enabled');
+              return;
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error checking feature access:', error);
+      }
+    };
+
+    const fetchUserData = async () => {
+      try {
+        const response = await fetch('http://localhost/api/user/profile', {
+          credentials: 'include'
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data) {
+            setUser(data.data.user);
+            setBalance(data.data.user.balance || 0);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+      }
+    };
+
+    const fetchCartCount = async () => {
+      try {
+        const response = await fetch('http://localhost/api/cart', {
+          credentials: 'include'
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data) {
+            const stores = data.data.stores || [];
+            let count = 0;
+            stores.forEach(store => {
+              count += store.items.length;
+            });
+            setCartCount(count);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching cart:', error);
+      }
+    };
+    
+    checkFeatureAccess();
+    fetchUserData();
+    fetchCartCount();
+  }, [navigate]);
   
   // WebSocket connection with auto-reconnect
   const { socket, isConnected } = useWebSocket();
@@ -323,9 +397,33 @@ const AuctionList = () => {
     );
   };
 
+  const handleLogout = async () => {
+    try {
+      const response = await fetch('http://localhost/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        navigate('/login');
+      }
+    } catch (error) {
+      console.error('Logout error:', error);
+      navigate('/login');
+    }
+  };
+
   return (
-    <div className="auction-list-page">
-      <div className="container">
+    <>
+      <Navbar 
+        userRole={user?.role || 'BUYER'} 
+        user={user}
+        cartCount={cartCount}
+        balance={balance}
+        onLogout={handleLogout}
+      />
+      <div className="auction-list-page">
+        <div className="container">
         {/* Tabs */}
         <section className="auction-tabs">
           <button
@@ -436,6 +534,7 @@ const AuctionList = () => {
         </section>
       </div>
     </div>
+    </>
   );
 };
 

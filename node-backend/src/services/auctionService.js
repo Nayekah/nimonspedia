@@ -18,7 +18,7 @@ class AuctionService {
       FROM auctions a
       JOIN products p ON a.product_id = p.product_id
       JOIN stores s ON p.store_id = s.store_id
-      JOIN users u ON s.owner_id = u.user_id
+      JOIN users u ON s.user_id = u.user_id
       WHERE a.auction_id = $1`,
       [auctionId]
     );
@@ -92,14 +92,14 @@ class AuctionService {
 
       // Get seller ID to prevent self-bidding
       const productResult = await client.query(
-        `SELECT s.owner_id
+        `SELECT s.user_id
          FROM products p
          JOIN stores s ON p.store_id = s.store_id
          WHERE p.product_id = $1`,
         [auction.product_id]
       );
 
-      if (productResult.rows[0].owner_id === bidderId) {
+      if (productResult.rows[0].user_id === bidderId) {
         throw new Error('Tidak dapat melakukan bid pada lelang sendiri');
       }
 
@@ -270,7 +270,7 @@ class AuctionService {
 
       // Get auction with seller verification
       const auctionResult = await client.query(
-        `SELECT a.*, s.owner_id
+        `SELECT a.*, s.user_id
          FROM auctions a
          JOIN products p ON a.product_id = p.product_id
          JOIN stores s ON p.store_id = s.store_id
@@ -284,7 +284,7 @@ class AuctionService {
         throw new Error('Auction tidak ditemukan');
       }
 
-      if (auction.owner_id !== sellerId) {
+      if (auction.user_id !== sellerId) {
         throw new Error('Anda tidak memiliki akses untuk membatalkan auction ini');
       }
 
@@ -329,7 +329,7 @@ class AuctionService {
 
       // Get auction with seller verification
       const auctionResult = await client.query(
-        `SELECT a.*, s.owner_id
+        `SELECT a.*, s.user_id
          FROM auctions a
          JOIN products p ON a.product_id = p.product_id
          JOIN stores s ON p.store_id = s.store_id
@@ -343,7 +343,7 @@ class AuctionService {
         throw new Error('Auction tidak ditemukan');
       }
 
-      if (auction.owner_id !== sellerId) {
+      if (auction.user_id !== sellerId) {
         throw new Error('Anda tidak memiliki akses untuk menghentikan auction ini');
       }
 
