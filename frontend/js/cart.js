@@ -425,7 +425,7 @@
     }
     
     // Redirect to checkout page
-    window.location.href = '/checkout.html';
+    window.location.href = '/checkout';
   }
 
   // Modal event listeners
