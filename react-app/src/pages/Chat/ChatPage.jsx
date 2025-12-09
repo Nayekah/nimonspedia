@@ -58,6 +58,22 @@ const ChatPage = () => {
         fetchUser();
     }, []);
 
+    const handleLogout = async () => {
+        try {
+            const response = await fetch('/api/auth/logout', {
+                method: 'POST',
+                credentials: 'include'
+            });
+            
+            if (response.ok) {
+                window.location.href = '/login';
+            }
+        } catch (error) {
+            console.error('Logout error:', error);
+            window.location.href = '/login';
+        }
+    };
+
     const fetchRooms = useCallback(async () => {
         if (!user) return;
         try {
@@ -205,6 +221,7 @@ const ChatPage = () => {
                 user={user}
                 cartCount={cartCount}
                 balance={balance}
+                onLogout={handleLogout}
             />
             <div className="chat-page">
             {!isConnected && (

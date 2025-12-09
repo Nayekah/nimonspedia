@@ -365,6 +365,11 @@ class AuctionService {
         [auctionId]
       );
 
+      console.log(`[endAuction] Auction ${auctionId} - Found ${bidResult.rows.length} bids`);
+      if (bidResult.rows.length > 0) {
+        console.log(`[endAuction] Highest bid: ${bidResult.rows[0].bid_amount} by user ${bidResult.rows[0].bidder_id}`);
+      }
+
       const highestBid = bidResult.rows[0];
 
       if (!highestBid) {
@@ -398,21 +403,21 @@ class AuctionService {
       // Create order automatically
       // First, create order record
       const orderResult = await client.query(
-        `INSERT INTO orders (buyer_id, store_id, status, total, created_at)
-         SELECT $1, p.store_id, 'approved', $2, NOW()
+        `INSERT INTO orders (buyer_id, store_id, status, total_price, shipping_address, created_at)
+         SELECT $1, p.store_id, 'approved', $2, $3, NOW()
          FROM products p
-         WHERE p.product_id = $3
+         WHERE p.product_id = $4
          RETURNING order_id`,
-        [highestBid.bidder_id, highestBid.bid_amount, auction.product_id]
+        [highestBid.bidder_id, highestBid.bid_amount, 'Auction Winner - Digital Delivery', auction.product_id]
       );
 
       const orderId = orderResult.rows[0].order_id;
 
       // Create order item
       await client.query(
-        `INSERT INTO order_items (order_id, product_id, quantity, price)
-         VALUES ($1, $2, $3, $4)`,
-        [orderId, auction.product_id, auction.quantity, highestBid.bid_amount]
+        `INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [orderId, auction.product_id, auction.quantity, highestBid.bid_amount, highestBid.bid_amount]
       );
 
       // Update product stock

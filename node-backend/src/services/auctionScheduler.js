@@ -159,6 +159,20 @@ class AuctionScheduler {
       // End auction and get result
       const result = await auctionService.endAuction(auctionId);
 
+      console.log(`[AuctionScheduler] endAuction result for ${auctionId}:`, {
+        hasWinner: result.hasWinner,
+        winnerId: result.winnerId,
+        winningBid: result.winningBid,
+        orderId: result.orderId
+      });
+
+      console.log(`[AuctionScheduler] endAuction result for ${auctionId}:`, {
+        hasWinner: result.hasWinner,
+        winnerId: result.winnerId,
+        winningBid: result.winningBid,
+        orderId: result.orderId
+      });
+
       // Get auction details
       const auction = await auctionService.getAuctionById(auctionId);
 
@@ -180,6 +194,7 @@ class AuctionScheduler {
         endTime: auction.endTime,
       };
 
+      console.log(`[AuctionScheduler] Broadcasting auction-ended for ${auctionId}:`, endedData);
       this.io.emit('auction-ended', endedData);
 
       // Send push notification to winner

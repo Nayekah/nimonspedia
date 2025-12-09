@@ -82,6 +82,39 @@ router.get('/:auctionId', async (req, res) => {
     }
 });
 
+// GET /api/node/auctions/:auctionId/remaining-time - Get remaining time for auction
+router.get('/:auctionId/remaining-time', async (req, res) => {
+    try {
+        const { auctionId } = req.params;
+
+        // Check if auction exists
+        const auction = await auctionService.getAuctionById(parseInt(auctionId));
+        if (!auction) {
+            return res.status(404).json({
+                success: false,
+                message: 'Auction not found'
+            });
+        }
+
+        // Get remaining time from auction scheduler
+        const auctionScheduler = req.app.get('auctionScheduler');
+        const remainingSeconds = auctionScheduler.getRemainingTime(parseInt(auctionId));
+
+        res.json({
+            success: true,
+            data: {
+                remainingSeconds: remainingSeconds || 0,
+            }
+        });
+    } catch (error) {
+        console.error('[AuctionRoutes] Error getting remaining time:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to get remaining time'
+        });
+    }
+});
+
 // GET /api/node/auctions/:auctionId/bids - Get auction bid history
 router.get('/:auctionId/bids', async (req, res) => {
     try {
@@ -411,7 +444,7 @@ router.post('/:auctionId/stop', async (req, res) => {
         const io = req.app.get('io');
 
         // Broadcast auction ended
-        io.emit('auction-ended', {
+        const endedData = {
             auctionId: parseInt(auctionId),
             productId: auction.product_id,
             productName: auction.productName,
@@ -421,7 +454,10 @@ router.post('/:auctionId/stop', async (req, res) => {
             winningBid: result.winningBid || null,
             orderId: result.orderId || null,
             endTime: auction.endTime,
-        });
+        };
+
+        console.log(`[StopAuction] Broadcasting auction-ended for ${auctionId}:`, endedData);
+        io.emit('auction-ended', endedData);
 
         res.json({
             success: true,

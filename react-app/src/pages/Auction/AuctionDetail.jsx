@@ -27,6 +27,15 @@ const AuctionDetail = () => {
   // WebSocket connection
   const { socket, isConnected } = useWebSocket();
 
+  // Helper function to calculate minimum bid
+  const getMinBid = (auction) => {
+    if (!auction) return 0;
+    const hasBids = (auction.bidCount || 0) > 0;
+    return hasBids 
+      ? (auction.currentPrice || 0) + (auction.minIncrement || 0)
+      : (auction.startingPrice || 0);
+  };
+
   // Fetch current user from session
   useEffect(() => {
     const fetchCurrentUser = async () => {
@@ -99,7 +108,7 @@ const AuctionDetail = () => {
       setRemainingSeconds(result.data.remainingSeconds);
 
       // Set initial bid amount to minimum bid
-      const minBid = result.data.currentPrice + result.data.minIncrement;
+      const minBid = getMinBid(result.data);
       setBidAmount(minBid.toString());
     } catch (err) {
       setError(err.message);
@@ -183,14 +192,15 @@ const AuctionDetail = () => {
         bid_time: data.bidTime,
       }, ...prev]);
 
-      // Update minimum bid
-      const minBid = data.currentPrice + (auction?.minIncrement || 0);
+      // Update minimum bid (since there are now bids, use current price + increment)
+      const minBid = (data.currentPrice || 0) + (auction?.minIncrement || 0);
       setBidAmount(minBid.toString());
     }
   });
 
   // Listen to auction ended
   useSocketEvent(socket, 'auction-ended', (data) => {
+    console.log('[AuctionDetail] Received auction-ended event:', data);
     if (data.auctionId === parseInt(auctionId)) {
       setAuction(prev => ({
         ...prev,
@@ -215,6 +225,12 @@ const AuctionDetail = () => {
   // Listen to outbid notification
   useSocketEvent(socket, 'outbid', (data) => {
     if (data.auctionId === parseInt(auctionId)) {
+      // Update balance - refund the previous bid amount
+      setCurrentUser(prev => ({
+        ...prev,
+        balance: prev.balance + data.previousBid,
+      }));
+      
       // Show toast notification
       alert(`Anda telah di-outbid oleh ${data.bidderName}! Bid baru: ${formatPrice(data.newBid)}`);
     }
@@ -228,15 +244,40 @@ const AuctionDetail = () => {
 
     const timer = setInterval(() => {
       setRemainingSeconds(prev => {
-        if (prev === null || prev <= 0) {
-          return 0;
-        }
-        return prev - 1;
+        const newValue = prev - 1;
+        // Don't immediately change status - wait for server confirmation via WebSocket
+        return Math.max(0, newValue);
       });
     }, 1000);
 
     return () => clearInterval(timer);
   }, [remainingSeconds]);
+
+  // Server synchronization effect (every 30 seconds)
+  useEffect(() => {
+    if (!auction || auction.status !== 'active') {
+      return;
+    }
+
+    const syncTimer = setInterval(async () => {
+      try {
+        const response = await fetch(`/api/node/auctions/${auctionId}/remaining-time`, {
+          credentials: 'include'
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && result.data.remainingSeconds !== undefined) {
+            setRemainingSeconds(result.data.remainingSeconds);
+          }
+        }
+      } catch (error) {
+        console.error('Error syncing remaining time:', error);
+      }
+    }, 30000); // Sync every 30 seconds
+
+    return () => clearInterval(syncTimer);
+  }, [auction, auctionId]);
 
   // Handle place bid
   const handlePlaceBid = async (e) => {
@@ -253,7 +294,12 @@ const AuctionDetail = () => {
       return;
     }
 
-    const minBid = auction.current_price + auction.min_increment;
+    // Calculate minimum bid: if no bids yet, use starting price; otherwise current price + increment
+    const hasBids = (auction?.bidCount || 0) > 0;
+    const minBid = hasBids 
+      ? (auction?.currentPrice || 0) + (auction?.minIncrement || 0)
+      : (auction?.startingPrice || 0);
+    
     if (amount < minBid) {
       alert(`Bid minimal adalah ${formatPrice(minBid)}`);
       return;
@@ -431,7 +477,7 @@ const AuctionDetail = () => {
         userRole={currentUser?.role || 'BUYER'} 
         user={currentUser}
         cartCount={cartCount}
-        balance={balance}
+        balance={currentUser?.balance || 0}
       />
       <div className="auction-detail-page">
         <div className="container">
@@ -455,7 +501,7 @@ const AuctionDetail = () => {
         )}
         {auction.status === 'cancelled' && (
           <div className="status-banner cancelled">
-            ❌ Lelang telah dibatalkan
+            Lelang telah dibatalkan
           </div>
         )}
 
@@ -537,14 +583,14 @@ const AuctionDetail = () => {
                         id="bidAmount"
                         value={bidAmount}
                         onChange={(e) => setBidAmount(e.target.value)}
-                        min={auction.current_price + auction.min_increment}
-                        step={auction.min_increment}
+                        min={getMinBid(auction)}
+                        step={auction?.minIncrement || 1}
                         required
                         disabled={submitting}
                       />
                     </div>
                     <div className="input-hint">
-                      Minimum bid: {formatPrice(auction.currentPrice + auction.minIncrement)}
+                      Minimum bid: {formatPrice(getMinBid(auction))}
                     </div>
                   </div>
 
@@ -556,9 +602,9 @@ const AuctionDetail = () => {
                   <button
                     type="submit"
                     className="btn-bid"
-                    disabled={submitting || parseInt(bidAmount) < auction.currentPrice + auction.minIncrement || parseInt(bidAmount) > currentUser?.balance}
+                    disabled={submitting || parseInt(bidAmount) < getMinBid(auction) || parseInt(bidAmount) > currentUser?.balance}
                   >
-                    {submitting ? 'Memproses...' : '🔨 Tempatkan Bid'}
+                    {submitting ? 'Memproses...' : 'Tempatkan Bid'}
                   </button>
                 </form>
               )}
@@ -571,7 +617,7 @@ const AuctionDetail = () => {
                       className="btn-cancel"
                       onClick={() => setShowCancelModal(true)}
                     >
-                      ❌ Batalkan Lelang
+                      Batalkan Lelang
                     </button>
                   )}
                   {canStop && (
@@ -579,7 +625,7 @@ const AuctionDetail = () => {
                       className="btn-stop"
                       onClick={handleStopAuction}
                     >
-                      ⏹️ Hentikan Lelang
+                      Hentikan Lelang
                     </button>
                   )}
                   {!canCancel && !canStop && (
