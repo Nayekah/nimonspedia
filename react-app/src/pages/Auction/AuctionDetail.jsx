@@ -28,7 +28,7 @@ const AuctionDetail = () => {
   useEffect(() => {
     const fetchCurrentUser = async () => {
       try {
-        const response = await fetch('/api/auth/me', {
+        const response = await fetch('/api/user/me', {
           credentials: 'include'
         });
         if (response.ok) {
@@ -64,7 +64,7 @@ const AuctionDetail = () => {
       setRemainingSeconds(result.data.remainingSeconds);
 
       // Set initial bid amount to minimum bid
-      const minBid = result.data.current_price + result.data.min_increment;
+      const minBid = result.data.currentPrice + result.data.minIncrement;
       setBidAmount(minBid.toString());
     } catch (err) {
       setError(err.message);
@@ -134,7 +134,7 @@ const AuctionDetail = () => {
     if (data.auctionId === parseInt(auctionId)) {
       setAuction(prev => ({
         ...prev,
-        current_price: data.currentPrice,
+        currentPrice: data.currentPrice,
         bidCount: data.bidCount,
       }));
       setRemainingSeconds(data.remainingSeconds);
@@ -149,7 +149,7 @@ const AuctionDetail = () => {
       }, ...prev]);
 
       // Update minimum bid
-      const minBid = data.currentPrice + (auction?.min_increment || 0);
+      const minBid = data.currentPrice + (auction?.minIncrement || 0);
       setBidAmount(minBid.toString());
     }
   });
@@ -160,8 +160,8 @@ const AuctionDetail = () => {
       setAuction(prev => ({
         ...prev,
         status: 'ended',
-        winner_id: data.winnerId,
-        end_time: data.endTime,
+        winnerId: data.winnerId,
+        endTime: data.endTime,
       }));
       setRemainingSeconds(0);
     }
@@ -347,7 +347,7 @@ const AuctionDetail = () => {
     return `${diffDays} hari lalu`;
   };
 
-  const isSeller = currentUser && auction && auction.seller_id === currentUser.user_id;
+  const isSeller = currentUser && auction && auction.sellerId === currentUser.user_id;
   const canBid = currentUser && currentUser.role === 'BUYER' && auction?.status === 'active' && !isSeller;
   const canCancel = isSeller && auction?.status !== 'ended' && auction?.status !== 'cancelled' && (auction?.bidCount || 0) === 0;
   const canStop = isSeller && auction?.status === 'active';
@@ -397,18 +397,18 @@ const AuctionDetail = () => {
         <div className="breadcrumb">
           <Link to="/auction">Lelang</Link>
           <span> / </span>
-          <span>{auction.product_name}</span>
+          <span>{auction.productName}</span>
         </div>
 
         {/* Status Banner */}
         {auction.status === 'scheduled' && (
           <div className="status-banner scheduled">
-            ⏰ Lelang akan dimulai pada {formatDateTime(auction.start_time)}
+            ⏰ Lelang akan dimulai pada {formatDateTime(auction.startTime)}
           </div>
         )}
         {auction.status === 'ended' && (
           <div className="status-banner ended">
-            {auction.winner_id ? `🎉 Lelang telah berakhir. Pemenang: ${auction.winner_id === currentUser?.user_id ? 'Anda' : 'Pembeli lain'}` : '⏹️ Lelang telah berakhir tanpa pemenang'}
+            {auction.winnerId ? `🎉 Lelang telah berakhir. Pemenang: ${auction.winnerId === currentUser?.user_id ? 'Anda' : 'Pembeli lain'}` : '⏹️ Lelang telah berakhir tanpa pemenang'}
           </div>
         )}
         {auction.status === 'cancelled' && (
@@ -423,19 +423,19 @@ const AuctionDetail = () => {
             {/* Product Image */}
             <div className="product-image-section">
               <img
-                src={auction.product_image || '/placeholder.jpg'}
-                alt={auction.product_name}
+                src={auction.productImage || '/placeholder.jpg'}
+                alt={auction.productName}
               />
             </div>
 
             {/* Product Information */}
             <div className="product-info-section">
-              <h1 className="product-title">{auction.product_name}</h1>
+              <h1 className="product-title">{auction.productName}</h1>
 
               <Link to={`/store/${auction.store_id}`} className="store-link">
                 <div className="store-badge">
                   <span className="store-icon">🏪</span>
-                  <span className="store-name">{auction.store_name}</span>
+                  <span className="store-name">{auction.storeName}</span>
                 </div>
               </Link>
 
@@ -446,11 +446,11 @@ const AuctionDetail = () => {
                 </div>
                 <div className="info-item">
                   <span className="info-label">Harga Awal</span>
-                  <span className="info-value">{formatPrice(auction.starting_price)}</span>
+                  <span className="info-value">{formatPrice(auction.startingPrice)}</span>
                 </div>
                 <div className="info-item">
                   <span className="info-label">Min. Kenaikan</span>
-                  <span className="info-value">{formatPrice(auction.min_increment)}</span>
+                  <span className="info-value">{formatPrice(auction.minIncrement)}</span>
                 </div>
                 <div className="info-item">
                   <span className="info-label">Total Bidder</span>
@@ -460,7 +460,7 @@ const AuctionDetail = () => {
 
               <div className="product-description">
                 <h3>Deskripsi Produk</h3>
-                <div dangerouslySetInnerHTML={{ __html: auction.product_description }}></div>
+                <div dangerouslySetInnerHTML={{ __html: auction.productDescription }}></div>
               </div>
             </div>
           </div>
@@ -471,7 +471,7 @@ const AuctionDetail = () => {
             <div className="auction-card-sticky">
               <div className="current-bid-section">
                 <div className="bid-label">Bid Saat Ini</div>
-                <div className="bid-amount">{formatPrice(auction.current_price)}</div>
+                <div className="bid-amount">{formatPrice(auction.currentPrice)}</div>
 
                 {auction.status === 'active' && (
                   <div className="countdown-section">
@@ -502,7 +502,7 @@ const AuctionDetail = () => {
                       />
                     </div>
                     <div className="input-hint">
-                      Minimum bid: {formatPrice(auction.current_price + auction.min_increment)}
+                      Minimum bid: {formatPrice(auction.currentPrice + auction.minIncrement)}
                     </div>
                   </div>
 
@@ -514,7 +514,7 @@ const AuctionDetail = () => {
                   <button
                     type="submit"
                     className="btn-bid"
-                    disabled={submitting || parseInt(bidAmount) < auction.current_price + auction.min_increment || parseInt(bidAmount) > currentUser?.balance}
+                    disabled={submitting || parseInt(bidAmount) < auction.currentPrice + auction.minIncrement || parseInt(bidAmount) > currentUser?.balance}
                   >
                     {submitting ? 'Memproses...' : '🔨 Tempatkan Bid'}
                   </button>

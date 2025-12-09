@@ -170,9 +170,9 @@ const AuctionList = () => {
       if (!response.ok) throw new Error('Failed to fetch auctions');
 
       const data = await response.json();
-      setAuctions(Array.isArray(data.auctions) ? data.auctions : []);
-      setTotalPages(data.totalPages || 1);
-      setTotalItems(data.total || 0);
+      setAuctions(Array.isArray(data.data.auctions) ? data.data.auctions : []);
+      setTotalPages(data.data.totalPages || 1);
+      setTotalItems(data.data.total || 0);
     } catch (error) {
       console.error('Error fetching auctions:', error);
       setAuctions([]);

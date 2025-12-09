@@ -7,14 +7,23 @@ class AuctionService {
   async getAuctionById(auctionId) {
     const result = await pool.query(
       `SELECT
-        a.*,
-        p.name as product_name,
-        p.description as product_description,
-        p.image_path as product_image,
-        p.price as product_price,
-        s.name as store_name,
+        a.auction_id as id,
+        a.product_id,
+        a.starting_price as "startingPrice",
+        a.current_price as "currentPrice",
+        a.min_increment as "minIncrement",
+        a.quantity,
+        a.start_time as "startTime",
+        a.end_time as "endTime",
+        a.status,
+        a.winner_id as "winnerId",
+        p.product_name as "productName",
+        p.description as "productDescription",
+        p.main_image_path as "productImage",
+        p.price as "productPrice",
+        s.store_name as "storeName",
         s.store_id,
-        u.user_id as seller_id
+        u.user_id as "sellerId"
       FROM auctions a
       JOIN products p ON a.product_id = p.product_id
       JOIN stores s ON p.store_id = s.store_id
