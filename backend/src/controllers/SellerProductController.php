@@ -76,7 +76,10 @@ class SellerProductController extends Controller {
                 'stock' => (int)$product['stock'],
                 'status' => $product['status'],
                 'main_image_path' => $product['main_image_path'],
-                'categories' => $categoryNames
+                'categories' => $categoryNames,
+                'has_auction' => (bool)$product['has_auction'],
+                'has_active_auction' => (bool)$product['has_active_auction'],
+                'auction_id' => $product['auction_id'] ? (int)$product['auction_id'] : null
             ];
         }, $result['products']);
 
@@ -263,6 +266,11 @@ class SellerProductController extends Controller {
             return;
         }
 
+        if ($this->productModel->hasActiveAuction($productId)) {
+            Response::error('Product has active auction and cannot be deleted', 409);
+            return;
+        }
+
         $deleted = $this->productModel->softDelete($productId);
         if (!$deleted) {
             Response::error('Failed to delete product', 500);
@@ -295,6 +303,11 @@ class SellerProductController extends Controller {
         $oldProduct = $this->productModel->findByIdAndStore($store['store_id'], $productId);
         if (!$oldProduct) {
             Response::error('Produk tidak ditemukan', 404);
+            return;
+        }
+
+        if ($this->productModel->hasActiveAuction($productId)) {
+            Response::error('Product has active auction and cannot be edited', 409);
             return;
         }
         $data = $_POST;

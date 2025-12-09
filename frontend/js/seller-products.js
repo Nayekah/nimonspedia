@@ -399,7 +399,7 @@
             const statusCell = document.createElement('td');
 
             // Check if product has active auction
-            if (product.has_auction || product.auction_id) {
+            if (product.has_active_auction) {
                 const auctionBadge = document.createElement('span');
                 auctionBadge.className = 'seller-badge seller-badge-info';
                 auctionBadge.textContent = 'DALAM LELANG';
@@ -428,7 +428,7 @@
             const actionWrapper = document.createElement('div');
             actionWrapper.className = 'product-actions';
 
-            const hasActiveAuction = product.has_auction || product.auction_id;
+            const hasActiveAuction = product.has_active_auction;
 
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
@@ -460,8 +460,8 @@
                 });
             }
 
-            if (hasActiveAuction) {
-                // Show "Lihat Lelang" button instead of "Lelang"
+            if (product.has_auction) {
+                // Show "Lihat Lelang" button if product has any auction (past or present)
                 const viewAuctionBtn = document.createElement('button');
                 viewAuctionBtn.type = 'button';
                 viewAuctionBtn.className = 'product-action-btn product-action-view-auction';
@@ -559,27 +559,48 @@
             editMobile.type = 'button';
             editMobile.className = 'product-action-btn product-action-edit';
             editMobile.textContent = 'Edit';
-            editMobile.addEventListener('click', function() {
-                window.location.href = '/seller-edit-product?id=' + product.product_id;
-            });
+            if (product.has_active_auction) {
+                editMobile.disabled = true;
+                editMobile.title = 'Tidak dapat edit produk yang sedang dilelang';
+                editMobile.style.opacity = '0.5';
+                editMobile.style.cursor = 'not-allowed';
+            } else {
+                editMobile.addEventListener('click', function() {
+                    window.location.href = '/seller-edit-product?id=' + product.product_id;
+                });
+            }
 
             const deleteMobile = document.createElement('button');
             deleteMobile.type = 'button';
             deleteMobile.className = 'product-action-btn product-action-delete';
             deleteMobile.textContent = 'Hapus';
-            deleteMobile.addEventListener('click', function() {
-                openDeleteModal(product);
-            });
+            if (product.has_active_auction) {
+                deleteMobile.disabled = true;
+                deleteMobile.title = 'Tidak dapat hapus produk yang sedang dilelang';
+                deleteMobile.style.opacity = '0.5';
+                deleteMobile.style.cursor = 'not-allowed';
+            } else {
+                deleteMobile.addEventListener('click', function() {
+                    openDeleteModal(product);
+                });
+            }
             
             const auctionMobile = document.createElement('button');
             auctionMobile.type = 'button';
             auctionMobile.className = 'product-action-btn product-action-auction';
-            auctionMobile.textContent = 'Lelang';
-            auctionMobile.addEventListener('click', function() {
-                openAuctionModal(product);
-            });
+            auctionMobile.textContent = 'Jadikan Lelang';
+            if (product.has_active_auction) {
+                auctionMobile.disabled = true;
+                auctionMobile.title = 'Produk sudah memiliki lelang aktif';
+                auctionMobile.style.opacity = '0.5';
+                auctionMobile.style.cursor = 'not-allowed';
+            } else {
+                auctionMobile.addEventListener('click', function() {
+                    openAuctionModal(product);
+                });
+            }
             
-            if (product.has_auction || product.auction_id) {
+            if (product.has_auction) {
                 const viewAuctionMobile = document.createElement('button');
                 viewAuctionMobile.type = 'button';
                 viewAuctionMobile.className = 'product-action-btn product-action-view-auction';
