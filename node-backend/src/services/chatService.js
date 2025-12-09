@@ -169,15 +169,31 @@ class ChatService {
         try {
             // Mark all messages as read that were NOT sent by the readerId
             const result = await pool.query(
-                `UPDATE chat_messages 
-                 SET is_read = TRUE 
-                 WHERE store_id = $1 AND buyer_id = $2 
+                `UPDATE chat_messages
+                 SET is_read = TRUE
+                 WHERE store_id = $1 AND buyer_id = $2
                  AND sender_id != $3 AND is_read = FALSE`,
                 [storeId, buyerId, readerId]
             );
             return result.rowCount;
         } catch (error) {
             console.error('[ChatService] Error marking messages as read:', error);
+            throw error;
+        }
+    }
+
+    /* Get store information by store ID */
+    async getStoreInfo(storeId) {
+        try {
+            const result = await pool.query(
+                `SELECT store_id, store_name, store_logo_path, user_id
+                 FROM stores
+                 WHERE store_id = $1`,
+                [storeId]
+            );
+            return result.rows[0] || null;
+        } catch (error) {
+            console.error('[ChatService] Error getting store info:', error);
             throw error;
         }
     }

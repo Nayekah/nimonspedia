@@ -12,16 +12,11 @@ import AdminDashboard from './pages/admin/AdminDashboard'
 import AuctionList from './pages/Auction/AuctionList'
 import AuctionDetail from './pages/Auction/AuctionDetail'
 
+// Chat Page
+import ChatPage from './pages/Chat/ChatPage'
+
 // Feature Disabled Page
 import FeatureDisabled from './pages/FeatureDisabled'
-
-// Placeholder pages for Chat (to be implemented later)
-const ChatPage = () => (
-  <div className="p-8">
-    <h1 className="text-3xl font-bold">Chat Page</h1>
-    <p className="mt-4">Chat functionality akan diimplementasikan di sini</p>
-  </div>
-)
 
 const App = () => {
   return (

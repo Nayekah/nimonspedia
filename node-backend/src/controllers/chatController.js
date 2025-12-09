@@ -66,8 +66,52 @@ const getHistory = async (req, res) => {
     }
 };
 
+/* Create a new chat room (Buyer only) */
+const createRoom = async (req, res) => {
+    try {
+        const user = req.user;
+        const { storeId } = req.body;
+
+        if (user.role !== 'BUYER') {
+            return res.status(403).json({
+                success: false,
+                message: 'Only buyers can create chat rooms'
+            });
+        }
+
+        if (!storeId) {
+            return res.status(400).json({
+                success: false,
+                message: 'Store ID is required'
+            });
+        }
+
+        // Create the room
+        await chatService.createRoom(parseInt(storeId), user.user_id);
+
+        // Get store info
+        const storeInfo = await chatService.getStoreInfo(parseInt(storeId));
+
+        return res.status(200).json({
+            success: true,
+            message: 'Chat room created successfully',
+            data: {
+                storeName: storeInfo?.store_name || 'Toko',
+                storeLogo: storeInfo?.store_logo_path || null
+            }
+        });
+    } catch (error) {
+        console.error('Chat controller error (createRoom):', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to create chat room'
+        });
+    }
+};
+
 
 module.exports = {
     getRooms,
     getHistory,
+    createRoom,
 };
