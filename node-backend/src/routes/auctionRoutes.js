@@ -19,6 +19,34 @@ router.use(async (req, res, next) => {
     next();
 });
 
+// GET /api/node/auctions - Get auctions with filters and pagination
+router.get('/', async (req, res) => {
+    try {
+        const { status, search, page = 1, limit = 12 } = req.query;
+
+        // Validate status
+        if (status && !['active', 'scheduled', 'ended'].includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid status parameter'
+            });
+        }
+
+        const result = await auctionService.getAuctions(status, search, parseInt(page), parseInt(limit));
+
+        res.json({
+            success: true,
+            data: result
+        });
+    } catch (error) {
+        console.error('[AuctionRoutes] Error getting auctions:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to get auctions'
+        });
+    }
+});
+
 // GET /api/node/auctions/:auctionId - Get auction details
 router.get('/:auctionId', async (req, res) => {
     try {
@@ -75,6 +103,143 @@ router.get('/:auctionId/bids', async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Failed to get bid history'
+        });
+    }
+});
+
+// POST /api/node/auctions - Create a new auction
+router.post('/', async (req, res) => {
+    try {
+        const user = req.user;
+        const {
+            product_id,
+            starting_price,
+            min_increment,
+            quantity,
+            start_time
+        } = req.body;
+
+        // Validate required fields
+        if (!product_id || !starting_price || !min_increment || !quantity || !start_time) {
+            return res.status(400).json({
+                success: false,
+                message: 'All fields are required'
+            });
+        }
+
+        // Only sellers can create auctions
+        if (user.role !== 'SELLER') {
+            return res.status(403).json({
+                success: false,
+                message: 'Only sellers can create auctions'
+            });
+        }
+
+        // Validate data types and ranges
+        const startingPrice = parseFloat(starting_price);
+        const minIncrement = parseFloat(min_increment);
+        const auctionQuantity = parseInt(quantity);
+
+        if (startingPrice <= 0 || minIncrement <= 0 || auctionQuantity <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid price, increment, or quantity values'
+            });
+        }
+
+        // Create auction
+        const auctionId = await auctionService.createAuction(
+            parseInt(product_id),
+            startingPrice,
+            minIncrement,
+            auctionQuantity,
+            start_time,
+            user.user_id
+        );
+
+        if (!auctionId) {
+            return res.status(500).json({
+                success: false,
+                message: 'Failed to create auction'
+            });
+        }
+
+        // Get the created auction details
+        const auction = await auctionService.getAuctionById(auctionId);
+
+        // Emit WebSocket event to all connected clients
+        const io = req.app.get('io');
+        const bidderCount = await auctionService.getBidCount(auctionId);
+
+        console.log('Emitting auction-created:', {
+            auction: {
+                id: auction.id,
+                product_id: auction.product_id,
+                startingPrice: auction.startingPrice,
+                currentPrice: auction.currentPrice,
+                minIncrement: auction.minIncrement,
+                quantity: auction.quantity,
+                startTime: auction.startTime,
+                endTime: auction.endTime,
+                status: auction.status,
+                productName: auction.productName,
+                productImage: auction.productImage,
+                store_id: auction.store_id,
+                storeName: auction.storeName,
+                bidderCount: bidderCount,
+                currentBid: auction.currentPrice
+            }
+        });
+
+        io.emit('auction-created', {
+            auction: {
+                id: auction.id,
+                product_id: auction.product_id,
+                startingPrice: auction.startingPrice,
+                currentPrice: auction.currentPrice,
+                minIncrement: auction.minIncrement,
+                quantity: auction.quantity,
+                startTime: auction.startTime,
+                endTime: auction.endTime,
+                status: auction.status,
+                productName: auction.productName,
+                productImage: auction.productImage,
+                store_id: auction.store_id,
+                storeName: auction.storeName,
+                bidderCount: bidderCount,
+                currentBid: auction.currentPrice
+            }
+        });
+
+        res.status(201).json({
+            success: true,
+            message: 'Auction created successfully',
+            data: {
+                auction_id: auctionId,
+                auction: {
+                    id: auction.auction_id,
+                    product_id: auction.product_id,
+                    startingPrice: auction.startingPrice,
+                    currentPrice: auction.currentPrice,
+                    minIncrement: auction.minIncrement,
+                    quantity: auction.quantity,
+                    startTime: auction.startTime,
+                    endTime: auction.endTime,
+                    status: auction.status,
+                    productName: auction.productName,
+                    productImage: auction.productImage,
+                    store_id: auction.store_id,
+                    storeName: auction.storeName,
+                    bidderCount: bidderCount,
+                    currentBid: auction.currentPrice
+                }
+            }
+        });
+    } catch (error) {
+        console.error('[AuctionRoutes] Error creating auction:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to create auction'
         });
     }
 });

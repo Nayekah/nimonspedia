@@ -47,7 +47,7 @@ const AuctionList = () => {
 
     const fetchUserData = async () => {
       try {
-        const response = await fetch('http://localhost/api/user/profile', {
+        const response = await fetch('http://localhost/api/user/me', {
           credentials: 'include'
         });
         
@@ -95,23 +95,38 @@ const AuctionList = () => {
 
   // Handle auction created event
   useSocketEvent(socket, 'auction-created', (data) => {
-    setAuctions(prevAuctions => [data.auction, ...prevAuctions]);
-    setTotalItems(prev => prev + 1);
+    console.log('auction-created received:', data);
+    // Only add the auction if it matches the current tab status
+    if (data.auction.status === activeTab) {
+      setAuctions(prevAuctions => [data.auction, ...prevAuctions]);
+      setTotalItems(prev => prev + 1);
+    }
   });
 
   // Handle auction started event - auto-transition from scheduled to active
   useSocketEvent(socket, 'auction-started', (data) => {
     setAuctions(prevAuctions => {
-      const updated = prevAuctions.map(auction => {
-        if (auction.id === data.auctionId) {
-          return { ...auction, status: 'active', startTime: data.startTime };
-        }
-        return auction;
-      });
-      return updated;
+      const existingIndex = prevAuctions.findIndex(auction => auction.id === data.auctionId);
+      
+      if (existingIndex >= 0) {
+        // Update existing auction
+        const updated = [...prevAuctions];
+        updated[existingIndex] = { ...updated[existingIndex], status: 'active', startTime: data.startTime };
+        return updated;
+      } else if (activeTab === 'active') {
+        // Add new active auction if we're on active tab
+        return [data.auction, ...prevAuctions];
+      }
+      
+      return prevAuctions;
     });
     
-    // If we're on scheduled tab and auction started, remove it from view
+    // Update total items
+    if (activeTab === 'active') {
+      setTotalItems(prev => prev + 1);
+    }
+    
+    // If we're on scheduled tab and auction started, remove it if it exists
     if (activeTab === 'scheduled') {
       setAuctions(prevAuctions => 
         prevAuctions.filter(auction => auction.id !== data.auctionId)
@@ -159,9 +174,9 @@ const AuctionList = () => {
         search: debouncedSearch
       });
 
-      // API goes through nginx to PHP backend
+      // API goes through nginx to Node.js backend
       const response = await fetch(
-        `/api/auctions?${params}`,
+        `/api/node/auctions?${params}`,
         {
           credentials: 'include'
         }
@@ -524,7 +539,7 @@ const AuctionList = () => {
             <>
               <div className="auctions-grid">
                 {auctions.map(auction => (
-                  <AuctionCard key={auction.id} auction={auction} />
+                  <AuctionCard key={`auction-${auction.id}`} auction={auction} />
                 ))}
               </div>
               

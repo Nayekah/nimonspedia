@@ -928,7 +928,7 @@
             elements.confirmAuctionButton.textContent = 'Memproses...';
         }
         
-        AjaxUtils.post(API_BASE_URL + '/seller/auctions', formData)
+        AjaxUtils.post(API_BASE_URL + '/node/auctions', formData)
             .then(function(response) {
                 console.log('Auction created successfully:', response);
                 showAlert('Lelang berhasil dibuat!', true);
