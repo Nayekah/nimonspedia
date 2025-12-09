@@ -6,18 +6,20 @@ export const useWebSocket = (url, options = {}) => {
   const socketRef = useRef(null);
 
   useEffect(() => {
-    // WebSocket connects via /ws path proxied by nginx to node backend
-    // In production, this will be same origin. In dev, use env variable
-    const wsUrl = url || import.meta.env.VITE_WS_URL || window.location.origin;
+    // WebSocket connects to Node.js backend
+    // In dev: use localhost:3000 (Node.js server port from .env)
+    // In production: will be proxied by nginx
+    const wsUrl = url || import.meta.env.VITE_WS_URL || 'http://localhost:3000';
     
     // Create socket connection
     socketRef.current = io(wsUrl, {
-      path: '/ws/socket.io',
+      path: '/socket.io', // Default Socket.io path
       autoConnect: true,
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
       reconnectionAttempts: 5,
+      withCredentials: true, // Send cookies for session verification
       ...options,
     });
 
