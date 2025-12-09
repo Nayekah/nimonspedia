@@ -1,0 +1,369 @@
+/* AuctionDetail.css */
+.auction-detail-page {
+  min-height: 100vh;
+  background: #f8f9fa;
+  padding: 24px;
+}
+
+.connection-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 12px;
+  text-align: center;
+  font-weight: 600;
+  z-index: 1000;
+  animation: slideDown 0.3s ease-out;
+}
+
+.connection-banner.warning {
+  background: #fff3cd;
+  color: #856404;
+  border-bottom: 2px solid #ffeaa7;
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.auction-detail-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 500px;
+  gap: 24px;
+}
+
+/* LEFT COLUMN */
+.auction-left {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.product-image-container {
+  position: relative;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.product-image {
+  width: 100%;
+  height: 500px;
+  object-fit: cover;
+}
+
+.status-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 14px;
+  text-transform: uppercase;
+  backdrop-filter: blur(10px);
+}
+
+.status-badge.status-scheduled {
+  background: rgba(108, 117, 125, 0.9);
+  color: white;
+}
+
+.status-badge.status-active {
+  background: rgba(40, 167, 69, 0.9);
+  color: white;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.status-badge.status-ended {
+  background: rgba(220, 53, 69, 0.9);
+  color: white;
+}
+
+.status-badge.status-cancelled {
+  background: rgba(255, 193, 7, 0.9);
+  color: #333;
+}
+
+.product-info {
+  background: white;
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.product-info h1 {
+  font-size: 32px;
+  font-weight: 700;
+  color: #333;
+  margin: 0 0 16px 0;
+}
+
+.product-description {
+  font-size: 16px;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.seller-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.seller-name {
+  color: #667eea;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auction-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-label {
+  font-size: 13px;
+  color: #999;
+  font-weight: 500;
+}
+
+.detail-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #333;
+}
+
+.detail-value.current-price {
+  font-size: 24px;
+  color: #667eea;
+}
+
+/* RIGHT COLUMN */
+.auction-right {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.countdown-section {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  display: flex;
+  justify-content: center;
+}
+
+.winner-announcement {
+  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+  animation: fadeIn 0.5s ease-out;
+}
+
+.winner-announcement h3 {
+  font-size: 24px;
+  margin: 0 0 12px 0;
+  color: #333;
+}
+
+.winner-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #333;
+  margin: 8px 0;
+}
+
+.winner-price {
+  font-size: 16px;
+  color: #666;
+  margin: 8px 0 0 0;
+}
+
+.seller-actions {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.seller-actions h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 16px 0;
+}
+
+.btn-stop-auction {
+  width: 100%;
+  padding: 14px;
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-stop-auction:hover {
+  background: #c82333;
+  transform: translateY(-1px);
+}
+
+.login-cta {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.login-cta p {
+  margin: 0 0 16px 0;
+  color: #666;
+}
+
+.login-cta button {
+  padding: 12px 32px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.login-cta button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+/* LOADING & ERROR STATES */
+.auction-detail-loading {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.spinner-large {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #667eea;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.auction-detail-error {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+}
+
+.auction-detail-error h2 {
+  font-size: 32px;
+  color: #333;
+  margin-bottom: 16px;
+}
+
+.auction-detail-error p {
+  font-size: 16px;
+  color: #666;
+  margin-bottom: 24px;
+}
+
+.auction-detail-error button {
+  padding: 12px 32px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1200px) {
+  .auction-detail-container {
+    grid-template-columns: 1fr;
+    max-width: 800px;
+  }
+
+  .auction-right {
+    max-width: 600px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .auction-detail-page {
+    padding: 16px;
+  }
+
+  .product-image {
+    height: 300px;
+  }
+
+  .product-info {
+    padding: 20px;
+  }
+
+  .product-info h1 {
+    font-size: 24px;
+  }
+
+  .auction-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-value.current-price {
+    font-size: 20px;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
