@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDebounce } from '../../hooks/useDebounce';
-import { useWebSocket, useSocketEvent } from '../../hooks/useWebSocket';
 import '../../styles/AuctionList.css';
 
 const AuctionList = () => {
@@ -16,59 +15,8 @@ const AuctionList = () => {
   const [itemsPerPage, setItemsPerPage] = useState(12);
   const [totalItems, setTotalItems] = useState(0);
   
-  // WebSocket connection with auto-reconnect
-  const { socket, isConnected } = useWebSocket();
-
-  // Handle auction created event
-  useSocketEvent(socket, 'auction-created', (data) => {
-    setAuctions(prevAuctions => [data.auction, ...prevAuctions]);
-    setTotalItems(prev => prev + 1);
-  });
-
-  // Handle auction started event - auto-transition from scheduled to active
-  useSocketEvent(socket, 'auction-started', (data) => {
-    setAuctions(prevAuctions => {
-      const updated = prevAuctions.map(auction => {
-        if (auction.id === data.auctionId) {
-          return { ...auction, status: 'active', startTime: data.startTime };
-        }
-        return auction;
-      });
-      return updated;
-    });
-    
-    // If we're on scheduled tab and auction started, remove it from view
-    if (activeTab === 'scheduled') {
-      setAuctions(prevAuctions => 
-        prevAuctions.filter(auction => auction.id !== data.auctionId)
-      );
-      setTotalItems(prev => Math.max(0, prev - 1));
-    }
-  });
-
-  // Handle auction ended event
-  useSocketEvent(socket, 'auction-ended', (data) => {
-    setAuctions(prevAuctions => 
-      prevAuctions.filter(auction => auction.id !== data.auctionId)
-    );
-    setTotalItems(prev => Math.max(0, prev - 1));
-  });
-
-  // Handle new bid event
-  useSocketEvent(socket, 'new-bid', (data) => {
-    setAuctions(prevAuctions => 
-      prevAuctions.map(auction => {
-        if (auction.id === data.auctionId) {
-          return {
-            ...auction,
-            currentBid: data.amount,
-            bidderCount: data.bidderCount
-          };
-        }
-        return auction;
-      })
-    );
-  });
+  // WebSocket removed - list page doesn't need real-time updates
+  // Real-time updates only needed in detail page
 
   // Reset to page 1 when search term changes
   useEffect(() => {
@@ -85,15 +33,26 @@ const AuctionList = () => {
         search: debouncedSearch
       });
 
-      // API goes through nginx to PHP backend
+      // Use Node.js backend auction API
       const response = await fetch(
-        `/api/auctions?${params}`,
+        `http://localhost:3000/api/node/auctions/active?${params}`,
         {
           credentials: 'include'
         }
       );
 
-      if (!response.ok) throw new Error('Failed to fetch auctions');
+      if (!response.ok) {
+        console.warn('Auctions API returned', response.status);
+        // If 404, just show empty state
+        if (response.status === 404) {
+          setAuctions([]);
+          setTotalPages(1);
+          setTotalItems(0);
+          setLoading(false);
+          return;
+        }
+        throw new Error('Failed to fetch auctions');
+      }
 
       const data = await response.json();
       setAuctions(Array.isArray(data.auctions) ? data.auctions : []);
@@ -204,7 +163,7 @@ const AuctionList = () => {
     return (
       <div 
         className="auction-card"
-        onClick={() => navigate(`/auction/${auction.id}`)}
+        onClick={() => navigate(`/auction/${auction.auction_id}`)}
       >
         <div className="auction-card-image">
           <img 
@@ -426,7 +385,7 @@ const AuctionList = () => {
             <>
               <div className="auctions-grid">
                 {auctions.map(auction => (
-                  <AuctionCard key={auction.id} auction={auction} />
+                  <AuctionCard key={auction.auction_id} auction={auction} />
                 ))}
               </div>
               
