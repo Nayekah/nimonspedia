@@ -282,7 +282,7 @@ router.post('/:auctionId/bids', async (req, res) => {
         const bidCount = await auctionService.getBidCount(parseInt(auctionId));
 
         // Get remaining time
-        const remainingSeconds = AuctionScheduler.getRemainingTime(parseInt(auctionId));
+        const remainingSeconds = auctionScheduler.getRemainingTime(parseInt(auctionId));
 
         // Get io instance for broadcasting
         const io = req.app.get('io');

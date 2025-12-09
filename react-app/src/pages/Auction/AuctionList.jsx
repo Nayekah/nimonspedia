@@ -235,18 +235,35 @@ const AuctionList = () => {
 
     useEffect(() => {
       const calculateTimeLeft = () => {
+        if (status === 'active') {
+          // For active auctions, if no endTime (no bids yet), show "Aktif"
+          if (!endTime) {
+            setTimeLeft('Aktif');
+            return;
+          }
+          const targetTime = new Date(endTime);
+          const now = new Date();
+          const difference = targetTime - now;
+
+          if (difference <= 0) {
+            setTimeLeft('Berakhir');
+            return;
+          }
+        } else {
+          // For scheduled auctions
+          const targetTime = new Date(startTime);
+          const now = new Date();
+          const difference = targetTime - now;
+
+          if (difference <= 0) {
+            setTimeLeft('Dimulai');
+            return;
+          }
+        }
+
         const targetTime = status === 'active' ? new Date(endTime) : new Date(startTime);
         const now = new Date();
         const difference = targetTime - now;
-
-        if (difference <= 0) {
-          if (status === 'active') {
-            setTimeLeft('Berakhir');
-          } else {
-            setTimeLeft('Dimulai');
-          }
-          return;
-        }
 
         const days = Math.floor(difference / (1000 * 60 * 60 * 24));
         const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);

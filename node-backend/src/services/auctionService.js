@@ -59,7 +59,7 @@ class AuctionService {
       const result = await client.query(
         `INSERT INTO auctions
          (product_id, starting_price, current_price, min_increment, quantity, start_time, status, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, (NOW() AT TIME ZONE 'Asia/Jakarta')::timestamp)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
          RETURNING auction_id`,
         [productId, startingPrice, startingPrice, minIncrement, quantity, startDateTime, status]
       );
@@ -548,7 +548,7 @@ class AuctionService {
     try {
       const result = await pool.query(
         `UPDATE auctions
-         SET status = 'active', end_time = start_time + interval '1 hour'
+         SET status = 'active'
          WHERE status = 'scheduled'
          AND start_time <= NOW()
          RETURNING auction_id`,

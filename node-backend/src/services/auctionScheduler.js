@@ -81,8 +81,7 @@ class AuctionScheduler {
             }
           });
 
-          // Schedule initial auto-end (15 seconds from activation)
-          this.scheduleAutoEnd(auctionId, 15);
+          // Do not schedule auto-end until first bid is placed
         }
       }
     } catch (error) {
