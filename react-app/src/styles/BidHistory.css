@@ -1,0 +1,246 @@
+/* BidHistory.css */
+.bid-history {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.bid-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid #e0e0e0;
+  background: linear-gradient(to right, #f8f9fa, #ffffff);
+}
+
+.bid-history-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #333;
+}
+
+.bid-count {
+  font-size: 14px;
+  color: #666;
+  background: #e9ecef;
+  padding: 4px 12px;
+  border-radius: 12px;
+}
+
+.bid-list {
+  max-height: 500px;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.bid-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  transition: background-color 0.2s;
+  animation: fadeIn 0.3s ease-in;
+}
+
+.bid-item:hover {
+  background-color: #f8f9fa;
+}
+
+.bid-item.highest-bid {
+  background: linear-gradient(135deg, #fff5e1 0%, #ffe4b5 100%);
+  border: 2px solid #ffd700;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bid-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.bid-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.bid-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.bid-username {
+  font-weight: 600;
+  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge-highest {
+  background: #ffd700;
+  color: #333;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.bid-time {
+  font-size: 12px;
+  color: #999;
+}
+
+.bid-amount {
+  font-size: 18px;
+  font-weight: 700;
+  color: #2c3e50;
+}
+
+.bid-loader {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  min-height: 60px;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #667eea;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.bid-history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.bid-history-empty svg {
+  color: #ccc;
+  margin-bottom: 16px;
+}
+
+.bid-history-empty p {
+  font-size: 18px;
+  font-weight: 600;
+  color: #666;
+  margin: 0 0 8px 0;
+}
+
+.bid-history-empty span {
+  font-size: 14px;
+  color: #999;
+}
+
+.bid-history-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.bid-history-error p {
+  color: #dc3545;
+  margin-bottom: 16px;
+}
+
+.bid-history-error button {
+  background: #667eea;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.bid-history-error button:hover {
+  background: #5568d3;
+}
+
+/* Scrollbar styling */
+.bid-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.bid-list::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.bid-list::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 10px;
+}
+
+.bid-list::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .bid-history-header {
+    padding: 16px;
+  }
+
+  .bid-history-header h3 {
+    font-size: 16px;
+  }
+
+  .bid-list {
+    max-height: 400px;
+    padding: 8px;
+  }
+
+  .bid-item {
+    padding: 10px;
+  }
+
+  .bid-avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .bid-amount {
+    font-size: 16px;
+  }
+}
