@@ -302,11 +302,14 @@ CREATE TABLE push_preferences (
 
 CREATE INDEX idx_push_subscriptions_user ON push_subscriptions(user_id);
 
+-- Feature Flags Type
+CREATE TYPE feature_flag_type AS ENUM ('checkout_enabled', 'chat_enabled', 'auction_enabled');
+
 -- Feature Access Table
 CREATE TABLE user_feature_access (
     access_id SERIAL PRIMARY KEY,
     user_id INTEGER REFERENCES users(user_id) ON DELETE CASCADE,
-    feature_name VARCHAR(50) NOT NULL,
+    feature_name feature_flag_type NOT NULL,
     is_enabled BOOLEAN DEFAULT TRUE,
     reason TEXT,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
