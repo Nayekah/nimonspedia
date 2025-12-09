@@ -24,7 +24,7 @@ const AuctionList = () => {
   useEffect(() => {
     const checkFeatureAccess = async () => {
       try {
-        const response = await fetch('http://localhost/api/user/feature-flags', {
+        const response = await fetch('/api/user/feature-flags', {
           credentials: 'include'
         });
         
@@ -47,7 +47,7 @@ const AuctionList = () => {
 
     const fetchUserData = async () => {
       try {
-        const response = await fetch('http://localhost/api/user/me', {
+        const response = await fetch('/api/user/me', {
           credentials: 'include'
         });
         
@@ -56,16 +56,21 @@ const AuctionList = () => {
           if (data.success && data.data) {
             setUser(data.data.user);
             setBalance(data.data.user.balance || 0);
+          } else {
+            window.location.href = '/login';
           }
+        } else {
+          window.location.href = '/login';
         }
       } catch (error) {
         console.error('Error fetching user data:', error);
+        window.location.href = '/login';
       }
     };
 
     const fetchCartCount = async () => {
       try {
-        const response = await fetch('http://localhost/api/cart', {
+        const response = await fetch('/api/cart', {
           credentials: 'include'
         });
         
@@ -431,17 +436,17 @@ const AuctionList = () => {
 
   const handleLogout = async () => {
     try {
-      const response = await fetch('http://localhost/api/auth/logout', {
+      const response = await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'include'
       });
       
       if (response.ok) {
-        navigate('/login');
+        window.location.href = '/login';
       }
     } catch (error) {
       console.error('Logout error:', error);
-      navigate('/login');
+      window.location.href = '/login';
     }
   };
 

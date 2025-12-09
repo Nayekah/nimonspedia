@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import useWebSocket, { useSocketEvent } from '../../hooks/useWebSocket';
+import Navbar from '../../components/Navbar';
 import '../../styles/AuctionDetail.css';
 
 const AuctionDetail = () => {
@@ -20,6 +21,8 @@ const AuctionDetail = () => {
   const [submitting, setSubmitting] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(null);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+  const [balance, setBalance] = useState(0);
 
   // WebSocket connection
   const { socket, isConnected } = useWebSocket();
@@ -33,14 +36,46 @@ const AuctionDetail = () => {
         });
         if (response.ok) {
           const data = await response.json();
-          setCurrentUser(data.user);
+          if (data.success && data.data) {
+            setCurrentUser(data.data.user);
+            setBalance(data.data.user.balance || 0);
+            // Fetch cart count after user is loaded
+            fetchCartCount();
+          } else {
+            window.location.href = '/login';
+          }
+        } else {
+          window.location.href = '/login';
         }
       } catch (error) {
         console.error('Error fetching current user:', error);
+        window.location.href = '/login';
       }
     };
+
+    const fetchCartCount = async () => {
+      try {
+        const response = await fetch('/api/cart', {
+          credentials: 'include'
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data) {
+            const stores = data.data.stores || [];
+            let uniqueItems = 0;
+            stores.forEach(store => {
+              uniqueItems += store.items.length;
+            });
+            setCartCount(uniqueItems);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching cart count:', error);
+      }
+    };
+
     fetchCurrentUser();
-  }, []);
+  }, [navigate]);
 
   // Fetch auction details
   const fetchAuction = useCallback(async () => {
@@ -391,8 +426,15 @@ const AuctionDetail = () => {
   }
 
   return (
-    <div className="auction-detail-page">
-      <div className="container">
+    <>
+      <Navbar 
+        userRole={currentUser?.role || 'BUYER'} 
+        user={currentUser}
+        cartCount={cartCount}
+        balance={balance}
+      />
+      <div className="auction-detail-page">
+        <div className="container">
         {/* Breadcrumb */}
         <div className="breadcrumb">
           <Link to="/auction">Lelang</Link>
@@ -552,7 +594,7 @@ const AuctionDetail = () => {
               {!currentUser && (
                 <div className="login-prompt">
                   <p>Silakan login untuk melakukan bid</p>
-                  <button onClick={() => navigate('/login')} className="btn-primary">
+                  <button onClick={() => window.location.href = '/login'} className="btn-primary">
                     Login
                   </button>
                 </div>
@@ -633,6 +675,7 @@ const AuctionDetail = () => {
         </div>
       )}
     </div>
+    </>
   );
 };
 

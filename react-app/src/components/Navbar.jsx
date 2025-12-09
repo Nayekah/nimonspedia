@@ -27,14 +27,24 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
   }, []);
 
   useEffect(() => {
-    if (userRole !== 'guest') {
-      fetchFeatureFlags();
+    if (userRole !== 'guest' && featureFlags.auction_enabled !== undefined) {
+      // Check if user is on auction pages and auction is disabled
+      if (!featureFlags.auction_enabled && (location.pathname === '/auctions' || location.pathname.startsWith('/auction'))) {
+        window.location.href = '/feature-disabled?feature=auction_enabled';
+        return;
+      }
+      
+      // Check if user is on chat pages and chat is disabled
+      if (!featureFlags.chat_enabled && location.pathname.startsWith('/chat')) {
+        window.location.href = '/feature-disabled?feature=chat_enabled';
+        return;
+      }
     }
-  }, [userRole]);
+  }, [userRole, featureFlags, location.pathname]);
 
   const fetchFeatureFlags = async () => {
     try {
-      const response = await fetch('http://localhost/api/user/feature-flags', {
+      const response = await fetch('/api/user/feature-flags', {
         credentials: 'include'
       });
       
@@ -49,10 +59,30 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
             }
           }
           setFeatureFlags(flags);
+        } else {
+          // If no flags returned from DB, enable all features by default
+          setFeatureFlags({
+            checkout_enabled: true,
+            chat_enabled: true,
+            auction_enabled: true
+          });
         }
+      } else {
+        // If API fails, enable all features by default
+        setFeatureFlags({
+          checkout_enabled: true,
+          chat_enabled: true,
+          auction_enabled: true
+        });
       }
     } catch (error) {
       console.error('Error fetching feature flags:', error);
+      // If error occurs, enable all features by default
+      setFeatureFlags({
+        checkout_enabled: true,
+        chat_enabled: true,
+        auction_enabled: true
+      });
     }
   };
 
@@ -72,7 +102,7 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
     }
 
     try {
-      const response = await fetch('http://localhost/api/user/topup', {
+      const response = await fetch('/api/user/topup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -97,7 +127,7 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
     if (onLogout) {
       onLogout();
     } else {
-      navigate('/login');
+      window.location.href = '/login';
     }
   };
 
@@ -114,8 +144,8 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
             </div>
             
             <div className="header-actions">
-              <Link to="/login" className="btn-secondary">Login</Link>
-              <Link to="/register" className="btn-primary">Daftar</Link>
+              <a href="/login" className="btn-secondary">Login</a>
+              <a href="/register" className="btn-primary">Daftar</a>
             </div>
           </div>
         </div>
@@ -131,9 +161,9 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
           <div className="container">
             <div className="header-content">
               <div className="brand-logo">
-                <Link to="/products" aria-label="Nimonspedia Home">
+                <a href="/products" aria-label="Nimonspedia Home">
                   <h1>Nimonspedia</h1>
-                </Link>
+                </a>
               </div>
               
               <div className="header-actions">
@@ -144,14 +174,14 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
                   <Link to="/chat" className="nav-link">Chat</Link>
                 )}
                 
-                <Link to="/cart" className="cart-link" aria-label="Keranjang Belanja">
+                <a href="/cart" className="cart-link" aria-label="Keranjang Belanja">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                     <path d="M3 3H5L5.4 5M7 13H17L21 5H5.4M7 13L5.4 5M7 13L4.7 15.3C4.3 15.7 4.6 16.4 5.2 16.4H17M17 13V16.4M9 19C9 19.6 8.6 20 8 20C7.4 20 7 19.6 7 19C7 18.4 7.4 18 8 18C8.6 18 9 18.4 9 19ZM17 19C17 19.6 16.6 20 16 20C15.4 20 15 19.6 15 19C15 18.4 15.4 18 16 18C16.6 18 17 18.4 17 19Z" stroke="currentColor" strokeWidth="2"/>
                   </svg>
                   {cartCount > 0 && (
                     <span className="cart-badge show">{cartCount > 99 ? '99+' : cartCount}</span>
                   )}
-                </Link>
+                </a>
                 
                 <div className="balance-display" onClick={() => setIsTopupModalOpen(true)}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -175,8 +205,8 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
                     </svg>
                   </button>
                   <div className={`user-menu-dropdown ${isMenuOpen ? 'show' : ''}`}>
-                    <Link to="/profile">Profil Saya</Link>
-                    <Link to="/order-history">Riwayat Pesanan</Link>
+                    <a href="/profile">Profil Saya</a>
+                    <a href="/order-history">Riwayat Pesanan</a>
                     <button onClick={handleLogout}>Logout</button>
                   </div>
                 </div>
@@ -240,22 +270,22 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
             </div>
 
             <nav className="nav-menu">
-              <Link to="/seller-dashboard" className={`nav-link ${location.pathname === '/seller-dashboard' ? 'active' : ''}`}>
+              <a href="/seller-dashboard" className={`nav-link ${location.pathname === '/seller-dashboard' ? 'active' : ''}`}>
                 Dashboard
-              </Link>
-              <Link to="/seller-products" className={`nav-link ${location.pathname === '/seller-products' ? 'active' : ''}`}>
+              </a>
+              <a href="/seller-products" className={`nav-link ${location.pathname === '/seller-products' ? 'active' : ''}`}>
                 Produk
-              </Link>
-              <Link to="/seller-orders" className={`nav-link ${location.pathname === '/seller-orders' ? 'active' : ''}`}>
+              </a>
+              <a href="/seller-orders" className={`nav-link ${location.pathname === '/seller-orders' ? 'active' : ''}`}>
                 Orders
-              </Link>
+              </a>
               {featureFlags.auction_enabled && (
-                <Link to="/seller-lelang" className={`nav-link ${location.pathname === '/seller-lelang' ? 'active' : ''}`}>
+                <Link to="/auctions" className={`nav-link ${location.pathname === '/auctions' || location.pathname.startsWith('/auction') ? 'active' : ''}`}>
                   Lelang
                 </Link>
               )}
               {featureFlags.chat_enabled && (
-                <Link to="/seller-chat" className={`nav-link ${location.pathname === '/seller-chat' ? 'active' : ''}`}>
+                <Link to="/chat" className={`nav-link ${location.pathname === '/chat' ? 'active' : ''}`}>
                   Chat
                 </Link>
               )}
