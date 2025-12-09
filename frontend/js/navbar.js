@@ -142,23 +142,29 @@
             credentials: true
         })
         .then(function(response) {
+            console.log('[Feature Flags] Raw response:', response);
             if (response.data.success && response.data.data) {
                 var rawFlags = response.data.data.flags;
+                console.log('[Feature Flags] Raw flags:', rawFlags);
                 var flags = {};
                 for (var key in rawFlags) {
                     if (rawFlags.hasOwnProperty(key)) {
                         flags[key] = typeof rawFlags[key] === 'object' ? rawFlags[key].enabled : rawFlags[key];
+                        console.log('[Feature Flags] ' + key + ':', rawFlags[key], '->', flags[key]);
                     }
                 }
+                console.log('[Feature Flags] Processed flags:', flags);
                 return flags;
             }
+            console.log('[Feature Flags] No data, returning defaults');
             return {
                 checkout_enabled: true,
                 chat_enabled: true,
                 auction_enabled: true
             };
         })
-        .catch(function() {
+        .catch(function(error) {
+            console.error('[Feature Flags] Error:', error);
             return {
                 checkout_enabled: true,
                 chat_enabled: true,
@@ -169,18 +175,23 @@
 
     function enforcePageAccess(featureFlags) {
         const pathname = window.location.pathname;
-        
+
+        console.log('[Page Access] Checking access for:', pathname, 'with flags:', featureFlags);
+
         if (!featureFlags.checkout_enabled && pathname === '/checkout') {
+            console.log('[Page Access] Blocking checkout page access');
             window.location.href = '/feature-disabled?feature=checkout_enabled';
             return;
         }
-        
-        if (!featureFlags.auction_enabled && (pathname === '/buyer-lelang' || pathname.startsWith('/auction'))) {
+
+        if (!featureFlags.auction_enabled && (pathname === '/auctions' || pathname.startsWith('/auction'))) {
+            console.log('[Page Access] Blocking auction page access');
             window.location.href = '/feature-disabled?feature=auction_enabled';
             return;
         }
-        
-        if (!featureFlags.chat_enabled && (pathname === '/buyer-chat' || pathname.startsWith('/chat'))) {
+
+        if (!featureFlags.chat_enabled && pathname.startsWith('/chat')) {
+            console.log('[Page Access] Blocking chat page access');
             window.location.href = '/feature-disabled?feature=chat_enabled';
             return;
         }
@@ -215,20 +226,35 @@
     function renderBuyerNavbar(user, cartCount, featureFlags) {
         const template = document.getElementById('buyerNavbarTemplate');
         if (!template) return;
-        
+
         const clone = template.content.cloneNode(true);
 
+        console.log('[Buyer Navbar] Feature flags received:', featureFlags);
+
         if (featureFlags && !featureFlags.auction_enabled) {
-            const auctionLink = clone.querySelector('a[href="/buyer-lelang"]');
-            if (auctionLink) auctionLink.style.display = 'none';
+            console.log('[Buyer Navbar] Hiding auction link');
+            const auctionLink = clone.querySelector('a[href="/auctions"]');
+            if (auctionLink) {
+                auctionLink.style.display = 'none';
+                console.log('[Buyer Navbar] Auction link hidden successfully');
+            } else {
+                console.warn('[Buyer Navbar] Auction link not found in template');
+            }
         }
-        
+
         if (featureFlags && !featureFlags.chat_enabled) {
-            const chatLink = clone.querySelector('a[href="/buyer-chat"]');
-            if (chatLink) chatLink.style.display = 'none';
+            console.log('[Buyer Navbar] Hiding chat link');
+            const chatLink = clone.querySelector('a[href="/chat"]');
+            if (chatLink) {
+                chatLink.style.display = 'none';
+                console.log('[Buyer Navbar] Chat link hidden successfully');
+            } else {
+                console.warn('[Buyer Navbar] Chat link not found in template');
+            }
         }
-        
+
         if (featureFlags && !featureFlags.checkout_enabled) {
+            console.log('[Buyer Navbar] Hiding checkout link');
             const checkoutLink = clone.querySelector('a[href="/checkout"]');
             if (checkoutLink) checkoutLink.style.display = 'none';
             const mobileCheckoutLink = clone.querySelector('.buyer-mobile-nav-item[data-nav-target="checkout"]');
@@ -383,17 +409,31 @@
     function renderSellerNavbar(user, featureFlags) {
         const template = document.getElementById('sellerNavbarTemplate');
         if (!template) return;
-        
+
         const clone = template.content.cloneNode(true);
-        
+
+        console.log('[Seller Navbar] Feature flags received:', featureFlags);
+
         if (featureFlags && !featureFlags.auction_enabled) {
-            const auctionLink = clone.querySelector('a[href="/seller-lelang"]');
-            if (auctionLink) auctionLink.style.display = 'none';
+            console.log('[Seller Navbar] Hiding auction link');
+            const auctionLink = clone.querySelector('a[href="/auctions"]');
+            if (auctionLink) {
+                auctionLink.style.display = 'none';
+                console.log('[Seller Navbar] Auction link hidden successfully');
+            } else {
+                console.warn('[Seller Navbar] Auction link not found in template');
+            }
         }
-        
+
         if (featureFlags && !featureFlags.chat_enabled) {
-            const chatLink = clone.querySelector('a[href="/seller-chat"]');
-            if (chatLink) chatLink.style.display = 'none';
+            console.log('[Seller Navbar] Hiding chat link');
+            const chatLink = clone.querySelector('a[href="/chat"]');
+            if (chatLink) {
+                chatLink.style.display = 'none';
+                console.log('[Seller Navbar] Chat link hidden successfully');
+            } else {
+                console.warn('[Seller Navbar] Chat link not found in template');
+            }
         }
         
         // Set balance

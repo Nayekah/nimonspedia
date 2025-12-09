@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDebounce } from '../../hooks/useDebounce';
-import { useWebSocket, useSocketEvent } from '../../hooks/useWebSocket';
+import useWebSocket, { useSocketEvent } from '../../hooks/useWebSocket';
 import Navbar from '../../components/Navbar';
 import '../../styles/AuctionList.css';
 

@@ -1,84 +1,94 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { io } from 'socket.io-client';
 
-export const useWebSocket = (options = {}) => {
-  const [isConnected, setIsConnected] = useState(false);
-  const socketRef = useRef(null);
+const resolveSocketConfig = () => {
+    const raw = import.meta.env.VITE_WS_URL;
+    const defaultPath = '/ws';
 
-  useEffect(() => {
-    // Prevent double connection in development (StrictMode)
-    if (socketRef.current) {
-      return;
+    if (raw) {
+        const trimmed = raw.trim();
+        const isAbsolute = trimmed.startsWith('http://') || trimmed.startsWith('https://');
+        if (isAbsolute) {
+            return { url: trimmed, path: defaultPath };
+        }
+        return { url: undefined, path: trimmed.startsWith('/') ? trimmed : defaultPath };
     }
 
-    // WebSocket connects through nginx reverse proxy to node backend
-    // Uses window.location.origin to connect to same host (through nginx)
-    const wsUrl = window.location.origin;
-
-    // Create socket connection
-    socketRef.current = io(wsUrl, {
-      path: '/ws',
-      autoConnect: true,
-      reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
-      reconnectionAttempts: 5,
-      withCredentials: true,
-      transports: ['websocket', 'polling'],
-      ...options,
-    });
-
-    const socket = socketRef.current;
-
-    // Connection event handlers
-    socket.on('connect', () => {
-      console.log('WebSocket connected');
-      setIsConnected(true);
-    });
-
-    socket.on('disconnect', () => {
-      console.log('WebSocket disconnected');
-      setIsConnected(false);
-    });
-
-    socket.on('connect_error', (error) => {
-      console.error('WebSocket connection error:', error);
-      setIsConnected(false);
-    });
-
-    // Cleanup on unmount
-    return () => {
-      if (socket) {
-        socket.disconnect();
-        socketRef.current = null;
-      }
-    };
-  }, []); // Empty dependency array - only run once
-
-  return {
-    socket: socketRef.current,
-    isConnected,
-  };
-};
-
-export const useSocketEvent = (socket, event, handler) => {
-  useEffect(() => {
-    if (!socket || !event || !handler) return;
-
-    socket.on(event, handler);
-
-    return () => {
-      socket.off(event, handler);
-    };
-  }, [socket, event, handler]);
-};
-
-export const useSocketEmit = (socket) => {
-  return (event, data) => {
-    if (socket && socket.connected) {
-      socket.emit(event, data);
-    } else {
-      console.warn('Socket not connected. Cannot emit event:', event);
+    if (typeof window !== 'undefined') {
+        const { protocol, hostname, port } = window.location;
+        const isStandardPort = !port || port === '80' || port === '443';
+        if (!isStandardPort) {
+            return { url: `${protocol}//${hostname}`, path: defaultPath };
+        }
     }
-  };
+
+    return { url: undefined, path: defaultPath };
 };
+
+const useWebSocket = () => {
+    const [connected, setConnected] = useState(false);
+    const [socket, setSocket] = useState(null);
+    const socketRef = useRef(null);
+
+    useEffect(() => {
+        const { url, path } = resolveSocketConfig();
+        console.log('[useWebSocket] Connecting to:', url || 'current origin', 'path:', path);
+
+        const socketConfig = {
+            path,
+            withCredentials: true,
+            transports: ['websocket', 'polling'],
+        };
+
+        const socketInstance = url ? io(url, socketConfig) : io(socketConfig);
+
+        socketRef.current = socketInstance;
+        setSocket(socketInstance);
+
+        const handleConnect = () => {
+            console.log('[useWebSocket] Connected:', socketInstance.id);
+            setConnected(true);
+        };
+
+        const handleDisconnect = (reason) => {
+            console.log('[useWebSocket] Disconnected:', reason);
+            setConnected(false);
+        };
+
+        socketInstance.on('connect', handleConnect);
+        socketInstance.on('disconnect', handleDisconnect);
+        socketInstance.on('connect_error', (error) => {
+            console.error('[useWebSocket] Connection error:', error.message);
+            setConnected(false);
+        });
+
+        return () => {
+            socketInstance.off('connect', handleConnect);
+            socketInstance.off('disconnect', handleDisconnect);
+            socketInstance.off('connect_error');
+            socketInstance.disconnect();
+            socketRef.current = null;
+            setSocket(null);
+            setConnected(false);
+        };
+    }, []);
+
+    return { socket, isConnected: connected };
+};
+
+// Hook to listen to socket events
+export const useSocketEvent = (socket, eventName, callback) => {
+    useEffect(() => {
+        if (!socket) return;
+
+        console.log(`[useSocketEvent] Listening to event: ${eventName}`);
+        socket.on(eventName, callback);
+
+        return () => {
+            console.log(`[useSocketEvent] Removing listener: ${eventName}`);
+            socket.off(eventName, callback);
+        };
+    }, [socket, eventName, callback]);
+};
+
+export default useWebSocket;

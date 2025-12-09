@@ -17,18 +17,38 @@ const pushService = require('./services/pushService');
 const chatService = require('./services/chatService');
 const { verifySession, extractSessionCookie } = require('./utils/sessionVerifier');
 
+const allowedOrigins = Array.from(
+  new Set(
+    [
+      process.env.FRONTEND_URL || 'http://localhost',
+      'http://localhost',
+      'http://127.0.0.1',
+      process.env.FRONTEND_DEV_URL,
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+    ].filter(Boolean)
+  )
+);
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  },
+  credentials: true,
+};
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   path: '/ws',
-  cors: {
-    origin: process.env.FRONTEND_URL || 'http://localhost',
-    credentials: true
-  }
+  cors: corsOptions,
 });
 
 // Middleware
-app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost', credentials: true }));
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
 
@@ -50,8 +70,9 @@ app.use('/api/node/push', pushRoutes);
 
 app.use('/api/push', internalPushRoutes);
 
-// Chat API Routes
+// Chat API Routes (support both /api/node/chat and /api/chat to match nginx rewrite)
 app.use('/api/node/chat', chatRoutes);
+app.use('/api/chat', chatRoutes);
 
 // Auction API Routes
 app.post('/api/auctions/:auctionId/bids', async (req, res) => {
@@ -364,7 +385,7 @@ io.on('connection', async (socket) => {
   });
 
   socket.on('send-message', async (data) => {
-    const { storeId, buyerId, messageType, content, productId } = data;
+    const { storeId, buyerId, messageType, content, productId, clientMessageId } = data;
     const roomId = `${storeId}:${buyerId}`;
     if (!storeId || !buyerId || !content || !['text', 'image', 'item_preview'].includes(messageType)) {
       socket.emit('error', { message: 'Invalid message data' });
@@ -379,6 +400,7 @@ io.on('connection', async (socket) => {
         senderName: socket.user.name,
         storeId,
         buyerId,
+        clientMessageId: clientMessageId || null,
       };
       io.to(roomId).emit('new-message', messageData);
       const receiverId = socket.user.role === 'BUYER' ? storeId : buyerId; 
