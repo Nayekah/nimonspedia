@@ -100,6 +100,52 @@ CREATE INDEX idx_cart_buyer_id ON cart_items(buyer_id);
 CREATE INDEX idx_cart_product_id ON cart_items(product_id);
 CREATE UNIQUE INDEX idx_cart_buyer_product ON cart_items(buyer_id, product_id);
 
+-- =============================================
+-- MILESTONE 2: AUCTION SYSTEM TABLES
+-- =============================================
+
+-- Enum untuk status auction
+CREATE TYPE auction_status AS ENUM ('scheduled', 'active', 'ended', 'cancelled');
+
+-- Tabel Auctions: Menyimpan informasi lelang produk
+CREATE TABLE auctions (
+    auction_id SERIAL PRIMARY KEY,
+    product_id INTEGER NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    starting_price INTEGER NOT NULL CHECK (starting_price >= 0),
+    current_price INTEGER NOT NULL CHECK (current_price >= 0),
+    min_increment INTEGER NOT NULL CHECK (min_increment > 0),
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    start_time TIMESTAMP NOT NULL,
+    end_time TIMESTAMP,  -- Diisi ketika auction berakhir
+    status auction_status NOT NULL DEFAULT 'scheduled',
+    winner_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,  -- Pemenang lelang
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabel Auction_Bids: Menyimpan history semua bid yang masuk
+CREATE TABLE auction_bids (
+    bid_id SERIAL PRIMARY KEY,
+    auction_id INTEGER NOT NULL REFERENCES auctions(auction_id) ON DELETE CASCADE,
+    bidder_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    bid_amount INTEGER NOT NULL CHECK (bid_amount >= 0),
+    bid_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Index untuk optimasi query auction
+CREATE INDEX idx_auctions_product_id ON auctions(product_id);
+CREATE INDEX idx_auctions_status ON auctions(status);
+CREATE INDEX idx_auctions_status_start_time ON auctions(status, start_time);
+CREATE INDEX idx_auctions_winner_id ON auctions(winner_id);
+
+-- Index untuk optimasi query bid history
+CREATE INDEX idx_auction_bids_auction_id ON auction_bids(auction_id);
+CREATE INDEX idx_auction_bids_bidder_id ON auction_bids(bidder_id);
+CREATE INDEX idx_auction_bids_auction_time ON auction_bids(auction_id, bid_time DESC);
+
+-- =============================================
+-- MILESTONE 2: SEED DATA
+-- =============================================
+
 INSERT INTO categories (name) VALUES
 ('Elektronik'),
 ('Fashion Pria'),
