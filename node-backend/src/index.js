@@ -145,14 +145,14 @@ io.on('connection', async (socket) => {
       };
       io.to(roomId).emit('new-message', messageData);
       const receiverId = socket.user.role === 'BUYER' ? storeId : buyerId; 
-      let targetUserId = null;
+      let targetUserId = null; // for push notification
       if (socket.user.role === 'BUYER') {
           const storeInfo = await chatService.getStoreInfo(storeId); // Asumsi fungsi ini ada
           targetUserId = storeInfo?.user_id;
-
       } else if (socket.user.role === 'SELLER') {
           targetUserId = buyerId;
       }
+      // send push notification
       if (targetUserId) {
           pushService.sendChatNotification(
               targetUserId,
@@ -182,6 +182,25 @@ io.on('connection', async (socket) => {
     });
   });
 
+  socket.on('message-delivered', async (data) => {
+    const { storeId, buyerId, messageId } = data;
+    let senderUserId = null;
+    if (socket.user.role === 'BUYER') {
+        const storeInfo = await chatService.getStoreInfo(storeId);
+        senderUserId = storeInfo?.user_id;
+    } else if (socket.user.role === 'SELLER') {
+        senderUserId = buyerId;
+    }
+    if (senderUserId) {
+        io.to(`user-${senderUserId}`).emit('message-delivered', {
+            storeId,
+            buyerId,
+            messageId,
+            clientMessageId: data.clientMessageId || null
+        });
+    }
+  });
+
   socket.on('leave-chat-room', (data) => {
     const { storeId, buyerId } = data;
     const roomId = `${storeId}:${buyerId}`;
@@ -189,6 +208,25 @@ io.on('connection', async (socket) => {
   });
 
   console.log(`[WebSocket] User ${user.name} (${user.role}) authenticated: ${socket.id}`);
+
+  socket.on('request-opponent-status', async (data) => {
+        const { storeId, buyerId } = data;
+        try {
+          let targetUserId = null;
+          if (socket.user.role === 'BUYER') {
+            const storeInfo = await chatService.getStoreInfo(storeId); 
+            targetUserId = storeInfo?.user_id;
+          } else if (socket.user.role === 'SELLER') {
+            targetUserId = buyerId;
+          }
+          if (targetUserId) {
+            const isOnline = io.sockets.adapter.rooms.get(`user-${targetUserId}`)?.size > 0;
+            socket.emit('opponent-status', { storeId, buyerId, isOnline });
+          }
+        } catch (error) {
+            console.error('[WS] Error checking opponent status:', error);
+        }
+    });
 
   // Handle join auction room
   socket.on('join-auction', async (data) => {
