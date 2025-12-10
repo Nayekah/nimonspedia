@@ -24,7 +24,7 @@ const AuctionList = () => {
   useEffect(() => {
     const checkFeatureAccess = async () => {
       try {
-        const response = await fetch('http://localhost/api/user/feature-flags', {
+        const response = await fetch('/api/user/feature-flags', {
           credentials: 'include'
         });
         
@@ -47,7 +47,7 @@ const AuctionList = () => {
 
     const fetchUserData = async () => {
       try {
-        const response = await fetch('http://localhost/api/user/profile', {
+        const response = await fetch('/api/user/me', {
           credentials: 'include'
         });
         
@@ -56,16 +56,21 @@ const AuctionList = () => {
           if (data.success && data.data) {
             setUser(data.data.user);
             setBalance(data.data.user.balance || 0);
+          } else {
+            window.location.href = '/login';
           }
+        } else {
+          window.location.href = '/login';
         }
       } catch (error) {
         console.error('Error fetching user data:', error);
+        window.location.href = '/login';
       }
     };
 
     const fetchCartCount = async () => {
       try {
-        const response = await fetch('http://localhost/api/cart', {
+        const response = await fetch('/api/cart', {
           credentials: 'include'
         });
         
@@ -95,23 +100,38 @@ const AuctionList = () => {
 
   // Handle auction created event
   useSocketEvent(socket, 'auction-created', (data) => {
-    setAuctions(prevAuctions => [data.auction, ...prevAuctions]);
-    setTotalItems(prev => prev + 1);
+    console.log('auction-created received:', data);
+    // Only add the auction if it matches the current tab status
+    if (data.auction.status === activeTab) {
+      setAuctions(prevAuctions => [data.auction, ...prevAuctions]);
+      setTotalItems(prev => prev + 1);
+    }
   });
 
   // Handle auction started event - auto-transition from scheduled to active
   useSocketEvent(socket, 'auction-started', (data) => {
     setAuctions(prevAuctions => {
-      const updated = prevAuctions.map(auction => {
-        if (auction.id === data.auctionId) {
-          return { ...auction, status: 'active', startTime: data.startTime };
-        }
-        return auction;
-      });
-      return updated;
+      const existingIndex = prevAuctions.findIndex(auction => auction.id === data.auctionId);
+      
+      if (existingIndex >= 0) {
+        // Update existing auction
+        const updated = [...prevAuctions];
+        updated[existingIndex] = { ...updated[existingIndex], status: 'active', startTime: data.startTime };
+        return updated;
+      } else if (activeTab === 'active') {
+        // Add new active auction if we're on active tab
+        return [data.auction, ...prevAuctions];
+      }
+      
+      return prevAuctions;
     });
     
-    // If we're on scheduled tab and auction started, remove it from view
+    // Update total items
+    if (activeTab === 'active') {
+      setTotalItems(prev => prev + 1);
+    }
+    
+    // If we're on scheduled tab and auction started, remove it if it exists
     if (activeTab === 'scheduled') {
       setAuctions(prevAuctions => 
         prevAuctions.filter(auction => auction.id !== data.auctionId)
@@ -136,7 +156,8 @@ const AuctionList = () => {
           return {
             ...auction,
             currentBid: data.amount,
-            bidderCount: data.bidderCount
+            bidderCount: data.bidderCount,
+            remainingSeconds: data.remainingSeconds
           };
         }
         return auction;
@@ -159,9 +180,9 @@ const AuctionList = () => {
         search: debouncedSearch
       });
 
-      // API goes through nginx to PHP backend
+      // API goes through nginx to Node.js backend
       const response = await fetch(
-        `/api/auctions?${params}`,
+        `/api/node/auctions?${params}`,
         {
           credentials: 'include'
         }
@@ -170,9 +191,9 @@ const AuctionList = () => {
       if (!response.ok) throw new Error('Failed to fetch auctions');
 
       const data = await response.json();
-      setAuctions(Array.isArray(data.auctions) ? data.auctions : []);
-      setTotalPages(data.totalPages || 1);
-      setTotalItems(data.total || 0);
+      setAuctions(Array.isArray(data.data.auctions) ? data.data.auctions : []);
+      setTotalPages(data.data.totalPages || 1);
+      setTotalItems(data.data.total || 0);
     } catch (error) {
       console.error('Error fetching auctions:', error);
       setAuctions([]);
@@ -215,23 +236,65 @@ const AuctionList = () => {
     return () => clearInterval(interval);
   }, [activeTab]);
 
-  const CountdownTimer = ({ endTime, startTime, status }) => {
+  const CountdownTimer = ({ endTime, startTime, status, remainingSeconds }) => {
     const [timeLeft, setTimeLeft] = useState('');
+    const [currentRemainingSeconds, setCurrentRemainingSeconds] = useState(remainingSeconds);
+
+    useEffect(() => {
+      setCurrentRemainingSeconds(remainingSeconds);
+    }, [remainingSeconds]);
 
     useEffect(() => {
       const calculateTimeLeft = () => {
+        if (status === 'active') {
+          if (currentRemainingSeconds !== undefined && currentRemainingSeconds !== null) {
+            if (currentRemainingSeconds <= 0) {
+              setTimeLeft('Berakhir');
+              return;
+            }
+
+            const hours = Math.floor(currentRemainingSeconds / 3600);
+            const minutes = Math.floor((currentRemainingSeconds % 3600) / 60);
+            const seconds = currentRemainingSeconds % 60;
+
+            if (hours > 0) {
+              setTimeLeft(`${hours}j ${minutes}m ${seconds}d`);
+            } else if (minutes > 0) {
+              setTimeLeft(`${minutes}m ${seconds}d`);
+            } else {
+              setTimeLeft(`${seconds}d`);
+            }
+            return;
+          }
+
+          // Fallback to endTime calculation for active auctions
+          if (!endTime) {
+            setTimeLeft('Aktif');
+            return;
+          }
+          const targetTime = new Date(endTime);
+          const now = new Date();
+          const difference = targetTime - now;
+
+          if (difference <= 0) {
+            setTimeLeft('Berakhir');
+            return;
+          }
+        } else {
+          // For scheduled auctions
+          const targetTime = new Date(startTime);
+          const now = new Date();
+          const difference = targetTime - now;
+
+          if (difference <= 0) {
+            setTimeLeft('Dimulai');
+            return;
+          }
+        }
+
         const targetTime = status === 'active' ? new Date(endTime) : new Date(startTime);
         const now = new Date();
         const difference = targetTime - now;
-
-        if (difference <= 0) {
-          if (status === 'active') {
-            setTimeLeft('Berakhir');
-          } else {
-            setTimeLeft('Dimulai');
-          }
-          return;
-        }
 
         const days = Math.floor(difference / (1000 * 60 * 60 * 24));
         const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
@@ -250,10 +313,19 @@ const AuctionList = () => {
       };
 
       calculateTimeLeft();
-      const timer = setInterval(calculateTimeLeft, 1000);
+      const timer = setInterval(() => {
+        if (currentRemainingSeconds !== undefined && currentRemainingSeconds !== null && status === 'active') {
+          setCurrentRemainingSeconds(prev => {
+            const newValue = prev - 1;
+            return Math.max(0, newValue);
+          });
+        } else {
+          calculateTimeLeft();
+        }
+      }, 1000);
 
       return () => clearInterval(timer);
-    }, [endTime, startTime, status]);
+    }, [endTime, startTime, status, currentRemainingSeconds]);
 
     return (
       <div className={`countdown-timer ${status}`}>
@@ -311,6 +383,7 @@ const AuctionList = () => {
               endTime={auction.endTime}
               startTime={auction.startTime}
               status={auction.status}
+              remainingSeconds={auction.remainingSeconds}
             />
             <div className="bidder-count">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -399,17 +472,17 @@ const AuctionList = () => {
 
   const handleLogout = async () => {
     try {
-      const response = await fetch('http://localhost/api/auth/logout', {
+      const response = await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'include'
       });
       
       if (response.ok) {
-        navigate('/login');
+        window.location.href = '/login';
       }
     } catch (error) {
       console.error('Logout error:', error);
-      navigate('/login');
+      window.location.href = '/login';
     }
   };
 
@@ -524,7 +597,7 @@ const AuctionList = () => {
             <>
               <div className="auctions-grid">
                 {auctions.map(auction => (
-                  <AuctionCard key={auction.id} auction={auction} />
+                  <AuctionCard key={`auction-${auction.id}`} auction={auction} />
                 ))}
               </div>
               

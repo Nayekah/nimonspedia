@@ -399,7 +399,7 @@
             const statusCell = document.createElement('td');
 
             // Check if product has active auction
-            if (product.has_auction || product.auction_id) {
+            if (product.has_active_auction) {
                 const auctionBadge = document.createElement('span');
                 auctionBadge.className = 'seller-badge seller-badge-info';
                 auctionBadge.textContent = 'DALAM LELANG';
@@ -428,7 +428,7 @@
             const actionWrapper = document.createElement('div');
             actionWrapper.className = 'product-actions';
 
-            const hasActiveAuction = product.has_auction || product.auction_id;
+            const hasActiveAuction = product.has_active_auction;
 
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
@@ -460,8 +460,8 @@
                 });
             }
 
-            if (hasActiveAuction) {
-                // Show "Lihat Lelang" button instead of "Lelang"
+            if (product.has_auction) {
+                // Show "Lihat Lelang" button if product has any auction (past or present)
                 const viewAuctionBtn = document.createElement('button');
                 viewAuctionBtn.type = 'button';
                 viewAuctionBtn.className = 'product-action-btn product-action-view-auction';
@@ -479,9 +479,16 @@
                 auctionBtn.type = 'button';
                 auctionBtn.className = 'product-action-btn product-action-auction';
                 auctionBtn.textContent = 'Jadikan Lelang';
-                auctionBtn.addEventListener('click', function() {
-                    openAuctionModal(product);
-                });
+                if (product.seller_has_active_auction) {
+                    auctionBtn.disabled = true;
+                    auctionBtn.title = 'Tidak dapat membuat lelang karena sudah ada lelang aktif atau terjadwal dari toko ini';
+                    auctionBtn.style.opacity = '0.5';
+                    auctionBtn.style.cursor = 'not-allowed';
+                } else {
+                    auctionBtn.addEventListener('click', function() {
+                        openAuctionModal(product);
+                    });
+                }
                 actionWrapper.appendChild(auctionBtn);
             }
 
@@ -559,27 +566,38 @@
             editMobile.type = 'button';
             editMobile.className = 'product-action-btn product-action-edit';
             editMobile.textContent = 'Edit';
-            editMobile.addEventListener('click', function() {
-                window.location.href = '/seller-edit-product?id=' + product.product_id;
-            });
+            if (product.has_active_auction) {
+                editMobile.disabled = true;
+                editMobile.title = 'Tidak dapat edit produk yang sedang dilelang';
+                editMobile.style.opacity = '0.5';
+                editMobile.style.cursor = 'not-allowed';
+            } else {
+                editMobile.addEventListener('click', function() {
+                    window.location.href = '/seller-edit-product?id=' + product.product_id;
+                });
+            }
 
             const deleteMobile = document.createElement('button');
             deleteMobile.type = 'button';
             deleteMobile.className = 'product-action-btn product-action-delete';
             deleteMobile.textContent = 'Hapus';
-            deleteMobile.addEventListener('click', function() {
-                openDeleteModal(product);
-            });
+            if (product.has_active_auction) {
+                deleteMobile.disabled = true;
+                deleteMobile.title = 'Tidak dapat hapus produk yang sedang dilelang';
+                deleteMobile.style.opacity = '0.5';
+                deleteMobile.style.cursor = 'not-allowed';
+            } else {
+                deleteMobile.addEventListener('click', function() {
+                    openDeleteModal(product);
+                });
+            }
             
             const auctionMobile = document.createElement('button');
             auctionMobile.type = 'button';
             auctionMobile.className = 'product-action-btn product-action-auction';
-            auctionMobile.textContent = 'Lelang';
-            auctionMobile.addEventListener('click', function() {
-                openAuctionModal(product);
-            });
-            
-            if (product.has_auction || product.auction_id) {
+            auctionMobile.textContent = 'Jadikan Lelang';
+            if (product.has_auction) {
+                // If product has auction, show view button instead
                 const viewAuctionMobile = document.createElement('button');
                 viewAuctionMobile.type = 'button';
                 viewAuctionMobile.className = 'product-action-btn product-action-view-auction';
@@ -589,11 +607,18 @@
                     window.location.href = '/auction/' + product.auction_id;
                 });
                 cardActions.appendChild(viewAuctionMobile);
+            } else if (product.seller_has_active_auction) {
+                auctionMobile.disabled = true;
+                auctionMobile.title = 'Tidak dapat membuat lelang karena sudah ada lelang aktif atau terjadwal dari toko ini';
+                auctionMobile.style.opacity = '0.5';
+                auctionMobile.style.cursor = 'not-allowed';
+                cardActions.appendChild(auctionMobile);
+            } else {
+                auctionMobile.addEventListener('click', function() {
+                    openAuctionModal(product);
+                });
+                cardActions.appendChild(auctionMobile);
             }
-
-            cardActions.appendChild(editMobile);
-            cardActions.appendChild(auctionMobile);
-            cardActions.appendChild(deleteMobile);
             card.appendChild(cardActions);
             elements.mobileContainer.appendChild(card);
         });
@@ -928,7 +953,7 @@
             elements.confirmAuctionButton.textContent = 'Memproses...';
         }
         
-        AjaxUtils.post(API_BASE_URL + '/seller/auctions', formData)
+        AjaxUtils.post(API_BASE_URL + '/node/auctions', formData)
             .then(function(response) {
                 console.log('Auction created successfully:', response);
                 showAlert('Lelang berhasil dibuat!', true);
