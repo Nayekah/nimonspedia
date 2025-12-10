@@ -6,6 +6,8 @@ class AuctionScheduler {
     this.io = io;
     this.auctionTimers = new Map(); // Map<auctionId, { timer, endTime }>
     this.schedulerInterval = null;
+    this.endingSoonInterval = null;
+    this.endingSoonNotified = new Set(); 
   }
 
   /**
@@ -19,8 +21,14 @@ class AuctionScheduler {
       await this.checkScheduledAuctions();
     }, 5000);
 
-    // Initial check
+    // Check for ending soon auctions every 2 seconds
+    this.endingSoonInterval = setInterval(async () => {
+      await this.checkEndingSoonAuctions();
+    }, 2000);
+
+    // Initial checks
     this.checkScheduledAuctions();
+    this.checkEndingSoonAuctions();
   }
 
   /**
@@ -32,6 +40,11 @@ class AuctionScheduler {
       this.schedulerInterval = null;
     }
 
+    if (this.endingSoonInterval) {
+      clearInterval(this.endingSoonInterval);
+      this.endingSoonInterval = null;
+    }
+
     // Clear all auction timers
     for (const [auctionId, data] of this.auctionTimers.entries()) {
       if (data.timer) {
@@ -39,6 +52,9 @@ class AuctionScheduler {
       }
     }
     this.auctionTimers.clear();
+
+    // Clear ending soon notifications
+    this.endingSoonNotified.clear();
 
     console.log('[AuctionScheduler] Scheduler stopped');
   }
@@ -86,6 +102,55 @@ class AuctionScheduler {
       }
     } catch (error) {
       console.error('[AuctionScheduler] Error checking scheduled auctions:', error);
+    }
+  }
+
+  /**
+   * Check for auctions ending soon and send notifications
+   */
+  async checkEndingSoonAuctions() {
+    try {
+      // Get all active auctions with timers
+      const activeAuctions = [];
+      for (const [auctionId, data] of this.auctionTimers.entries()) {
+        const remainingSeconds = Math.ceil((data.endTime - Date.now()) / 1000);
+        if (remainingSeconds > 0 && remainingSeconds <= 5) {
+          activeAuctions.push({ auctionId, remainingSeconds });
+        }
+      }
+
+      for (const { auctionId, remainingSeconds } of activeAuctions) {
+        // Skip if already notified
+        if (this.endingSoonNotified.has(auctionId)) {
+          continue;
+        }
+
+        console.log(`[AuctionScheduler] Auction ${auctionId} ending soon (${remainingSeconds}s remaining)`);
+
+        // Get auction details
+        const auction = await auctionService.getAuctionById(auctionId);
+        if (!auction) continue;
+
+        // Get unique bidders
+        const bidders = await auctionService.getUniqueBidders(auctionId);
+
+        // Send push notifications to all bidders
+        for (const bidder of bidders) {
+          pushService.sendAuctionNotification(
+            bidder.bidder_id,
+            'ending_soon',
+            {
+              auctionId: auction.id,
+              productName: auction.productName,
+            }
+          ).catch(err => console.error(`[AuctionScheduler] Error sending ending soon notification to ${bidder.bidder_id}:`, err));
+        }
+
+        // Mark as notified
+        this.endingSoonNotified.add(auctionId);
+      }
+    } catch (error) {
+      console.error('[AuctionScheduler] Error checking ending soon auctions:', error);
     }
   }
 
@@ -155,6 +220,8 @@ class AuctionScheduler {
 
       // Clear timer
       this.clearAuctionTimer(auctionId);
+
+      this.endingSoonNotified.delete(auctionId);
 
       // End auction and get result
       const result = await auctionService.endAuction(auctionId);

@@ -22,22 +22,11 @@ class PushService {
     try {
       const { endpoint, keys } = subscription;
 
-      // Check if subscription already exists
-      const existing = await pool.query(
-        'SELECT subscription_id FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2',
-        [userId, endpoint]
+     
+      await pool.query(
+        'DELETE FROM push_subscriptions WHERE user_id = $1',
+        [userId]
       );
-
-      if (existing.rows.length > 0) {
-        // Update existing subscription
-        await pool.query(
-          `UPDATE push_subscriptions
-           SET p256dh_key = $1, auth_key = $2
-           WHERE user_id = $3 AND endpoint = $4`,
-          [keys.p256dh, keys.auth, userId, endpoint]
-        );
-        return { subscriptionId: existing.rows[0].subscription_id };
-      }
 
       // Insert new subscription
       const result = await pool.query(
@@ -236,7 +225,7 @@ class PushService {
 
       case 'ending_soon':
         title = 'Lelang Akan Berakhir!';
-        body = `Lelang untuk ${data.productName} akan berakhir dalam 5 menit`;
+        body = `Lelang untuk ${data.productName} akan berakhir dalam 5 detik`;
         tag = `auction-ending-${data.auctionId}`;
         break;
 

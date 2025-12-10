@@ -257,6 +257,24 @@ class AuctionService {
   }
 
   /**
+   * Get unique bidders for an auction
+   */
+  async getUniqueBidders(auctionId) {
+    const result = await pool.query(
+      `SELECT DISTINCT
+        ab.bidder_id,
+        u.name as bidder_name
+      FROM auction_bids ab
+      JOIN users u ON ab.bidder_id = u.user_id
+      WHERE ab.auction_id = $1
+      ORDER BY ab.bidder_id`,
+      [auctionId]
+    );
+
+    return result.rows;
+  }
+
+  /**
    * Place a bid
    */
   async placeBid(auctionId, bidderId, bidAmount) {

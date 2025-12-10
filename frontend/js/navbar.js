@@ -495,8 +495,7 @@
         
         if (modal) {
             // Load push notification preferences from Node.js backend
-            const nodeBackendUrl = (API_BASE_URL.replace(/\/api$/, '') || 'http://localhost:3000') + ':3111';
-            AjaxUtils.get(nodeBackendUrl + '/api/node/push/preferences', {
+            AjaxUtils.get(API_BASE_URL + '/node/push/preferences', {
                 credentials: true
             })
             .then(function(response) {
@@ -555,8 +554,7 @@
         btnLoading.classList.remove('hidden');
 
         // Save to Node.js backend
-        const nodeBackendUrl = (API_BASE_URL.replace(/\/api$/, '') || 'http://localhost:3000') + ':3111';
-        AjaxUtils.put(nodeBackendUrl + '/api/node/push/preferences', {
+        AjaxUtils.put(API_BASE_URL + '/node/push/preferences', {
             chat_enabled: formData.notif_chat,
             auction_enabled: formData.notif_auction,
             order_enabled: formData.notif_order
@@ -640,6 +638,8 @@
                         }
                         setupBuyerMobileLayout(count);
                         enforcePageAccess(featureFlags);
+                        // Initialize push notifications for logged-in users
+                        initPushNotifications();
                     });
                 } else if (user.role === 'SELLER') {
                     getFeatureFlags().then(function(featureFlags) {
@@ -648,6 +648,8 @@
                             navbarContainer.appendChild(navbar);
                         }
                         enforcePageAccess(featureFlags);
+                        // Initialize push notifications for logged-in users
+                        initPushNotifications();
                     });
                 }
             } else {
@@ -667,6 +669,197 @@
     }
 
     window.addEventListener('popstate', setActiveBuyerMobileNav);
+
+    // Initialize push notifications
+    function initPushNotifications() {
+        console.log('[Push] Starting push notification initialization');
+        console.log('[Push] Browser support - serviceWorker:', 'serviceWorker' in navigator, 'PushManager:', 'PushManager' in window, 'Notification:', 'Notification' in window);
+        console.log('[Push] Current permission:', Notification.permission);
+
+        // Check if browser supports push notifications
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+            console.log('[Push] Push notifications not supported');
+            return;
+        }
+
+        // Check if notifications are already granted
+        if (Notification.permission === 'granted') {
+            console.log('[Push] Push notification permission already granted');
+            registerServiceWorkerAndSubscribe();
+        } else if (Notification.permission !== 'denied') {
+            console.log('[Push] Requesting push notification permission');
+            // Request permission
+            Notification.requestPermission().then(function(permission) {
+                console.log('[Push] Permission request result:', permission);
+                if (permission === 'granted') {
+                    registerServiceWorkerAndSubscribe();
+                    console.log('[Push] Push notification permission granted');
+                } else {
+                    console.log('[Push] Push notification permission denied');
+                }
+            }).catch(function(error) {
+                console.error('[Push] Error requesting permission:', error);
+            });
+        } else {
+            console.log('[Push] Push notification permission previously denied');
+        }
+    }
+
+    // Utility function to compare Uint8Arrays
+    function arraysEqual(a, b) {
+        if (a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) {
+            if (a[i] !== b[i]) return false;
+        }
+        return true;
+    }
+
+    // Register service worker and subscribe to push notifications
+    function registerServiceWorkerAndSubscribe() {
+        navigator.serviceWorker.register('/sw.js')
+            .then(function(registration) {
+                console.log('[Push] Service worker registered:', registration);
+
+                // Wait for service worker to be ready
+                return navigator.serviceWorker.ready.then(function() {
+                    console.log('[Push] Service worker ready');
+
+                    // Get VAPID key first
+                    return getVapidPublicKey().then(function(vapidKey) {
+                        const applicationServerKey = urlBase64ToUint8Array(vapidKey);
+                        console.log('[Push] Converted VAPID key to Uint8Array:', {
+                            length: applicationServerKey.length,
+                            type: applicationServerKey.constructor.name,
+                            first10: Array.from(applicationServerKey).slice(0, 10).join(',')
+                        });
+
+                        // Check for existing subscription
+                        return registration.pushManager.getSubscription().then(function(existingSubscription) {
+                            if (existingSubscription) {
+                                console.log('[Push] Found existing subscription:', {
+                                    endpoint: existingSubscription.endpoint,
+                                    hasApplicationServerKey: !!existingSubscription.options.applicationServerKey,
+                                    applicationServerKeyLength: existingSubscription.options.applicationServerKey ? existingSubscription.options.applicationServerKey.length : 0
+                                });
+                                // Check if the existing subscription has the same key
+                                let existingKey = existingSubscription.options.applicationServerKey;
+                                if (existingKey instanceof ArrayBuffer) {
+                                    existingKey = new Uint8Array(existingKey);
+                                }
+                                if (!existingKey || existingKey.length === 0) {
+                                    console.log('[Push] Existing subscription has invalid applicationServerKey, unsubscribing');
+                                    return existingSubscription.unsubscribe().then(function() {
+                                        return registration.pushManager.subscribe({
+                                            userVisibleOnly: true,
+                                            applicationServerKey: applicationServerKey
+                                        });
+                                    });
+                                }
+                                const newKey = applicationServerKey;
+                                console.log('[Push] Comparing keys - existing length:', existingKey.length, 'new length:', newKey.length);
+                                console.log('[Push] Existing key first 10 bytes:', Array.from(existingKey).slice(0, 10).join(','));
+                                console.log('[Push] New key first 10 bytes:', Array.from(newKey).slice(0, 10).join(','));
+                                if (!arraysEqual(existingKey, newKey)) {
+                                    console.log('[Push] Keys are different, unsubscribing existing subscription');
+                                    console.log('[Push] Existing key bytes:', Array.from(existingSubscription.options.applicationServerKey || []).join(','));
+                                    console.log('[Push] New key bytes:', Array.from(applicationServerKey).join(','));
+                                    return existingSubscription.unsubscribe().then(function() {
+                                        // Now subscribe with new key
+                                        return registration.pushManager.subscribe({
+                                            userVisibleOnly: true,
+                                            applicationServerKey: applicationServerKey
+                                        });
+                                    });
+                                } else {
+                                    console.log('[Push] Existing subscription has matching key, reusing it');
+                                    return existingSubscription;
+                                }
+                            } else {
+                                // No existing subscription, create new one
+                                return registration.pushManager.subscribe({
+                                    userVisibleOnly: true,
+                                    applicationServerKey: applicationServerKey
+                                });
+                            }
+                        });
+                    });
+                });
+            })
+            .then(function(subscription) {
+                console.log('[Push] Push subscription successful:', subscription);
+                console.log('[Push] New subscription key details:', {
+                    hasKey: !!subscription.options.applicationServerKey,
+                    keyLength: subscription.options.applicationServerKey ? subscription.options.applicationServerKey.length : 'undefined',
+                    keyType: subscription.options.applicationServerKey ? subscription.options.applicationServerKey.constructor.name : 'undefined'
+                });
+
+                // Send subscription to server
+                return sendSubscriptionToServer(subscription);
+            })
+            .catch(function(error) {
+                console.error('[Push] Error during push setup:', error);
+            });
+    }
+
+    // Get VAPID public key from server
+    function getVapidPublicKey() {
+        return new Promise(function(resolve, reject) {
+            const nodeBackendUrl = API_BASE_URL + '/node';
+            
+            AjaxUtils.get(nodeBackendUrl + '/push/vapid-public-key', {
+                credentials: true
+            })
+            .then(function(response) {
+                if (response.data.success && response.data.data && response.data.data.publicKey) {
+                    console.log('[Push] Fetched VAPID key:', response.data.data.publicKey.substring(0, 20) + '...');
+                    resolve(response.data.data.publicKey);
+                } else {
+                    reject(new Error('Invalid VAPID key response'));
+                }
+            })
+            .catch(function(error) {
+                console.error('[Push] Error fetching VAPID key:', error);
+                reject(error);
+            });
+        });
+    }
+
+    // Send subscription to server
+    function sendSubscriptionToServer(subscription) {
+        const nodeBackendUrl = API_BASE_URL + '/node';
+
+        return AjaxUtils.post(nodeBackendUrl + '/push/subscribe', {
+            subscription: subscription
+        }, {
+            credentials: true
+        })
+        .then(function(response) {
+            if (response.data.success) {
+                console.log('[Push] Subscription sent to server successfully');
+            } else {
+                console.error('[Push] Failed to send subscription to server:', response.data.message);
+            }
+        })
+        .catch(function(error) {
+            console.error('[Push] Error sending subscription to server:', error);
+        });
+    }
+
+    // Utility function to convert VAPID key
+    function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - base64String.length % 4) % 4);
+        const base64 = (base64String + padding)
+            .replace(/-/g, '+')
+            .replace(/_/g, '/');
+
+        const rawData = window.atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+
+        for (let i = 0; i < rawData.length; ++i) {
+            outputArray[i] = rawData.charCodeAt(i);
+        }
+        return outputArray;
+    }
 
     // Export functions to window
     window.navbar = {

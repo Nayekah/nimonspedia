@@ -70,7 +70,7 @@ app.get('/api', (req, res) => {
 app.use('/api/admin', adminRoutes);
 
 // Push notification routes
-app.use('/api/node/push', pushRoutes);
+app.use('/api/push', pushRoutes);
 
 app.use('/api/push', internalPushRoutes);
 

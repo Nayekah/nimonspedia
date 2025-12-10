@@ -73,6 +73,26 @@ class Auction {
         }
     }
 
+    public function findActiveOrScheduledBySeller($userId) {
+        try {
+            $sql = "SELECT a.* FROM auctions a
+                    INNER JOIN products p ON a.product_id = p.product_id
+                    INNER JOIN stores s ON p.store_id = s.store_id
+                    WHERE s.user_id = :user_id 
+                    AND a.status IN ('scheduled', 'active')
+                    LIMIT 1";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([':user_id' => $userId]);
+            
+            return $stmt->fetch(PDO::FETCH_ASSOC);
+
+        } catch (PDOException $e) {
+            error_log('Error finding auction by seller: ' . $e->getMessage());
+            return null;
+        }
+    }
+
     public function updateStatus($auctionId, $status) {
         try {
             $sql = "UPDATE auctions SET status = :status WHERE auction_id = :auction_id";

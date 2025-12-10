@@ -52,8 +52,8 @@
         document.getElementById('address').value = currentUser.address || '';
         
         // Load push notification preferences from Node.js backend
-        const nodeBackendUrl = (API_BASE_URL.replace(/\/api$/, '') || 'http://localhost:3000') + ':3111';
-        AjaxUtils.get(nodeBackendUrl + '/api/node/push/preferences', {
+        const nodeBackendUrl = API_BASE_URL + '/node';
+        AjaxUtils.get(nodeBackendUrl + '/push/preferences', {
             credentials: true
         })
         .then(function(response) {
@@ -314,8 +314,8 @@
         btnLoading.classList.remove('hidden');
 
         // Save to Node.js backend
-        const nodeBackendUrl = (API_BASE_URL.replace(/\/api$/, '') || 'http://localhost:3000') + ':3111';
-        AjaxUtils.put(nodeBackendUrl + '/api/node/push/preferences', {
+        const nodeBackendUrl = API_BASE_URL + '/node';
+        AjaxUtils.put(nodeBackendUrl + '/push/preferences', {
             chat_enabled: formData.notif_chat,
             auction_enabled: formData.notif_auction,
             order_enabled: formData.notif_order

@@ -90,6 +90,13 @@ class AuctionController extends Controller {
                 return;
             }
 
+            // Check if seller already has an active or scheduled auction
+            $existingSellerAuction = $this->auctionModel->findActiveOrScheduledBySeller($userId);
+            if ($existingSellerAuction) {
+                Response::error('You can only have one active or scheduled auction at a time', 409);
+                return;
+            }
+
             $existingAuction = $this->auctionModel->findByProductId((int)$data['product_id']);
             if ($existingAuction) {
                 Response::error('An active auction already exists for this product', 409);
