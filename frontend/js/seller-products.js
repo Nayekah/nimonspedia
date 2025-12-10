@@ -479,9 +479,16 @@
                 auctionBtn.type = 'button';
                 auctionBtn.className = 'product-action-btn product-action-auction';
                 auctionBtn.textContent = 'Jadikan Lelang';
-                auctionBtn.addEventListener('click', function() {
-                    openAuctionModal(product);
-                });
+                if (product.seller_has_active_auction) {
+                    auctionBtn.disabled = true;
+                    auctionBtn.title = 'Tidak dapat membuat lelang karena sudah ada lelang aktif atau terjadwal dari toko ini';
+                    auctionBtn.style.opacity = '0.5';
+                    auctionBtn.style.cursor = 'not-allowed';
+                } else {
+                    auctionBtn.addEventListener('click', function() {
+                        openAuctionModal(product);
+                    });
+                }
                 actionWrapper.appendChild(auctionBtn);
             }
 
@@ -589,18 +596,8 @@
             auctionMobile.type = 'button';
             auctionMobile.className = 'product-action-btn product-action-auction';
             auctionMobile.textContent = 'Jadikan Lelang';
-            if (product.has_active_auction) {
-                auctionMobile.disabled = true;
-                auctionMobile.title = 'Produk sudah memiliki lelang aktif';
-                auctionMobile.style.opacity = '0.5';
-                auctionMobile.style.cursor = 'not-allowed';
-            } else {
-                auctionMobile.addEventListener('click', function() {
-                    openAuctionModal(product);
-                });
-            }
-            
             if (product.has_auction) {
+                // If product has auction, show view button instead
                 const viewAuctionMobile = document.createElement('button');
                 viewAuctionMobile.type = 'button';
                 viewAuctionMobile.className = 'product-action-btn product-action-view-auction';
@@ -610,11 +607,18 @@
                     window.location.href = '/auction/' + product.auction_id;
                 });
                 cardActions.appendChild(viewAuctionMobile);
+            } else if (product.seller_has_active_auction) {
+                auctionMobile.disabled = true;
+                auctionMobile.title = 'Tidak dapat membuat lelang karena sudah ada lelang aktif atau terjadwal dari toko ini';
+                auctionMobile.style.opacity = '0.5';
+                auctionMobile.style.cursor = 'not-allowed';
+                cardActions.appendChild(auctionMobile);
+            } else {
+                auctionMobile.addEventListener('click', function() {
+                    openAuctionModal(product);
+                });
+                cardActions.appendChild(auctionMobile);
             }
-
-            cardActions.appendChild(editMobile);
-            cardActions.appendChild(auctionMobile);
-            cardActions.appendChild(deleteMobile);
             card.appendChild(cardActions);
             elements.mobileContainer.appendChild(card);
         });

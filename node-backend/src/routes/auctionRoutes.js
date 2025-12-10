@@ -34,9 +34,19 @@ router.get('/', async (req, res) => {
 
         const result = await auctionService.getAuctions(status, search, parseInt(page), parseInt(limit));
 
+        // Add remainingSeconds to each auction
+        const auctionScheduler = req.app.get('auctionScheduler');
+        const auctionsWithTime = result.auctions.map(auction => ({
+            ...auction,
+            remainingSeconds: auctionScheduler.getRemainingTime(auction.auction_id)
+        }));
+
         res.json({
             success: true,
-            data: result
+            data: {
+                ...result,
+                auctions: auctionsWithTime
+            }
         });
     } catch (error) {
         console.error('[AuctionRoutes] Error getting auctions:', error);
@@ -60,7 +70,6 @@ router.get('/:auctionId', async (req, res) => {
             });
         }
 
-        // Import auctionScheduler here to avoid circular dependency
         const auctionScheduler = req.app.get('auctionScheduler');
         const bidCount = await auctionService.getBidCount(parseInt(auctionId));
         const remainingSeconds = auctionScheduler.getRemainingTime(parseInt(auctionId));

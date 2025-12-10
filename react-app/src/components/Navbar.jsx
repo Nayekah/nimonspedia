@@ -264,9 +264,9 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
         <div className="container">
           <div className="header-content">
             <div className="brand-logo">
-              <Link to="/seller-dashboard" aria-label="Nimonspedia Dashboard">
+              <a href="/seller-dashboard" aria-label="Nimonspedia Dashboard">
                 <h1>Nimonspedia</h1>
-              </Link>
+              </a>
             </div>
 
             <nav className="nav-menu">

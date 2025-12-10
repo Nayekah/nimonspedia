@@ -79,6 +79,7 @@ class SellerProductController extends Controller {
                 'categories' => $categoryNames,
                 'has_auction' => (bool)$product['has_auction'],
                 'has_active_auction' => (bool)$product['has_active_auction'],
+                'seller_has_active_auction' => (bool)$product['seller_has_active_auction'],
                 'auction_id' => $product['auction_id'] ? (int)$product['auction_id'] : null
             ];
         }, $result['products']);

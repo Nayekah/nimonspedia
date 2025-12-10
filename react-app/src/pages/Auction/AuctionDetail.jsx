@@ -36,6 +36,127 @@ const AuctionDetail = () => {
       : (auction.startingPrice || 0);
   };
 
+  // Handle logout
+  const handleLogout = async () => {
+    try {
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        window.location.href = '/login';
+      }
+    } catch (error) {
+      console.error('Logout error:', error);
+      window.location.href = '/login';
+    }
+  };
+
+  // CountdownTimer component for AuctionDetail
+  const CountdownTimer = ({ endTime, startTime, status, remainingSeconds }) => {
+    const [timeLeft, setTimeLeft] = useState('');
+    const [currentRemainingSeconds, setCurrentRemainingSeconds] = useState(remainingSeconds);
+
+    useEffect(() => {
+      setCurrentRemainingSeconds(remainingSeconds);
+    }, [remainingSeconds]);
+
+    useEffect(() => {
+      const calculateTimeLeft = () => {
+        if (status === 'active') {
+          if (currentRemainingSeconds !== undefined && currentRemainingSeconds !== null) {
+            if (currentRemainingSeconds <= 0) {
+              setTimeLeft('Berakhir');
+              return;
+            }
+
+            // Show MM:SS format for last 10 minutes
+            if (currentRemainingSeconds <= 600) {
+              const mins = Math.floor(currentRemainingSeconds / 60);
+              const secs = currentRemainingSeconds % 60;
+              setTimeLeft(`${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
+              return;
+            }
+
+            const hours = Math.floor(currentRemainingSeconds / 3600);
+            const minutes = Math.floor((currentRemainingSeconds % 3600) / 60);
+            const seconds = currentRemainingSeconds % 60;
+
+            if (hours > 0) {
+              setTimeLeft(`${hours}j ${minutes}m ${seconds}d`);
+            } else if (minutes > 0) {
+              setTimeLeft(`${minutes}m ${seconds}d`);
+            } else {
+              setTimeLeft(`${seconds}d`);
+            }
+            return;
+          }
+
+          // Fallback to endTime calculation for active auctions
+          if (!endTime) {
+            setTimeLeft('Aktif');
+            return;
+          }
+          const targetTime = new Date(endTime);
+          const now = new Date();
+          const difference = targetTime - now;
+
+          if (difference <= 0) {
+            setTimeLeft('Berakhir');
+            return;
+          }
+        } else if (status === 'scheduled') {
+          // For scheduled auctions - countdown to start
+          const targetTime = new Date(startTime);
+          const now = new Date();
+          const difference = targetTime - now;
+
+          if (difference <= 0) {
+            setTimeLeft('Dimulai');
+            return;
+          }
+        }
+
+        // General calculation for both active and scheduled
+        const targetTime = status === 'active' ? new Date(endTime) : new Date(startTime);
+        const now = new Date();
+        const difference = targetTime - now;
+
+        const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((difference / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((difference / 1000 / 60) % 60);
+        const seconds = Math.floor((difference / 1000) % 60);
+
+        if (days > 0) {
+          setTimeLeft(`${days}h ${hours}j ${minutes}m`);
+        } else if (hours > 0) {
+          setTimeLeft(`${hours}j ${minutes}m ${seconds}d`);
+        } else if (minutes > 0) {
+          setTimeLeft(`${minutes}m ${seconds}d`);
+        } else {
+          setTimeLeft(`${seconds}d`);
+        }
+      };
+
+      calculateTimeLeft();
+      const timer = setInterval(() => {
+        if (currentRemainingSeconds !== undefined && currentRemainingSeconds !== null && status === 'active') {
+          setCurrentRemainingSeconds(prev => {
+            const newValue = prev - 1;
+            return Math.max(0, newValue);
+          });
+        } else {
+          calculateTimeLeft();
+        }
+      }, 1000);
+
+      return () => clearInterval(timer);
+    }, [endTime, startTime, status, currentRemainingSeconds]);
+
+    return timeLeft;
+  };
+
   // Fetch current user from session
   useEffect(() => {
     const fetchCurrentUser = async () => {
@@ -350,15 +471,20 @@ const AuctionDetail = () => {
         credentials: 'include',
       });
 
-      const result = await response.json();
-
       if (!response.ok) {
+        if (response.status === 401) {
+          // Session expired, redirect to login
+          window.location.href = '/login';
+          return;
+        }
+        const result = await response.json();
         throw new Error(result.message || 'Gagal membatalkan lelang');
       }
 
+      const result = await response.json();
       alert('Lelang berhasil dibatalkan');
       setShowCancelModal(false);
-      navigate('/seller/products');
+      window.location.href = '/seller-products';
     } catch (error) {
       alert(error.message);
     }
@@ -372,14 +498,19 @@ const AuctionDetail = () => {
         credentials: 'include',
       });
 
-      const result = await response.json();
-
       if (!response.ok) {
+        if (response.status === 401) {
+          // Session expired, redirect to login
+          window.location.href = '/login';
+          return;
+        }
+        const result = await response.json();
         throw new Error(result.message || 'Gagal menghentikan lelang');
       }
 
+      const result = await response.json();
       alert('Lelang berhasil dihentikan');
-      navigate('/seller/products');
+      window.location.href = '/seller-products';
     } catch (error) {
       alert(error.message);
     }
@@ -478,6 +609,7 @@ const AuctionDetail = () => {
         user={currentUser}
         cartCount={cartCount}
         balance={currentUser?.balance || 0}
+        onLogout={handleLogout}
       />
       <div className="auction-detail-page">
         <div className="container">
@@ -520,12 +652,12 @@ const AuctionDetail = () => {
             <div className="product-info-section">
               <h1 className="product-title">{auction.productName}</h1>
 
-              <Link to={`/store/${auction.store_id}`} className="store-link">
+              <a href={`/store-detail?id=${auction.store_id}`} className="store-link">
                 <div className="store-badge">
                   <span className="store-icon">🏪</span>
                   <span className="store-name">{auction.storeName}</span>
                 </div>
-              </Link>
+              </a>
 
               <div className="info-grid">
                 <div className="info-item">
@@ -558,14 +690,25 @@ const AuctionDetail = () => {
             {/* Current Bid Section */}
             <div className="auction-card-sticky">
               <div className="current-bid-section">
-                <div className="bid-label">Bid Saat Ini</div>
-                <div className="bid-amount">{formatPrice(auction.currentPrice)}</div>
+                <div className="bid-label">
+                  {auction.status === 'scheduled' ? 'Harga Awal' : 'Bid Saat Ini'}
+                </div>
+                <div className="bid-amount">
+                  {formatPrice(auction.status === 'scheduled' ? auction.startingPrice : auction.currentPrice)}
+                </div>
 
-                {auction.status === 'active' && (
+                {(auction.status === 'active' || auction.status === 'scheduled') && (
                   <div className="countdown-section">
-                    <div className="countdown-label">Waktu Tersisa</div>
-                    <div className={`countdown-value ${remainingSeconds && remainingSeconds <= 10 ? 'urgent' : ''}`}>
-                      {formatTimeRemaining(remainingSeconds)}
+                    <div className="countdown-label">
+                      {auction.status === 'scheduled' ? 'Waktu Mulai' : 'Waktu Tersisa'}
+                    </div>
+                    <div className={`countdown-value ${auction.status === 'active' && remainingSeconds && remainingSeconds <= 10 ? 'urgent' : ''}`}>
+                      <CountdownTimer 
+                        endTime={auction.endTime}
+                        startTime={auction.startTime}
+                        status={auction.status}
+                        remainingSeconds={remainingSeconds}
+                      />
                     </div>
                   </div>
                 )}

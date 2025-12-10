@@ -29,6 +29,19 @@ class AuctionService {
         throw new Error('You do not have permission to create auction for this product');
       }
 
+      // Check if seller already has an active or scheduled auction
+      const sellerActiveAuction = await client.query(
+        `SELECT a.auction_id FROM auctions a
+         JOIN products p ON a.product_id = p.product_id
+         JOIN stores s ON p.store_id = s.store_id
+         WHERE s.user_id = $1 AND a.status IN ('scheduled', 'active')`,
+        [sellerId]
+      );
+
+      if (sellerActiveAuction.rows.length > 0) {
+        throw new Error('You can only have one active or scheduled auction at a time');
+      }
+
       // Check if auction already exists for this product
       const existingAuction = await client.query(
         'SELECT auction_id FROM auctions WHERE product_id = $1 AND status IN (\'scheduled\', \'active\')',
@@ -65,6 +78,12 @@ class AuctionService {
       );
 
       const auctionId = result.rows[0].auction_id;
+
+      // Reduce product stock temporarily
+      await client.query(
+        'UPDATE products SET stock = stock - $1 WHERE product_id = $2',
+        [quantity, productId]
+      );
 
       await client.query('COMMIT');
 
@@ -263,7 +282,17 @@ class AuctionService {
       }
 
       // Check if bid meets minimum requirement
-      const minimumBid = auction.current_price + auction.min_increment;
+      // First check if there are any existing bids
+      const existingBidsResult = await client.query(
+        'SELECT COUNT(*) as bid_count FROM auction_bids WHERE auction_id = $1',
+        [auctionId]
+      );
+      
+      const hasBids = parseInt(existingBidsResult.rows[0].bid_count) > 0;
+      const minimumBid = hasBids 
+        ? auction.current_price + auction.min_increment
+        : auction.starting_price;
+        
       if (bidAmount < minimumBid) {
         throw new Error(`Bid minimal adalah ${minimumBid}`);
       }
@@ -373,11 +402,26 @@ class AuctionService {
       const highestBid = bidResult.rows[0];
 
       if (!highestBid) {
-        // No bids, just mark as ended
+        // No bids, mark as ended and restore stock
         await client.query(
           "UPDATE auctions SET status = 'ended', end_time = NOW() WHERE auction_id = $1",
           [auctionId]
         );
+
+        // Get auction details to restore stock
+        const auctionResult = await client.query(
+          'SELECT product_id, quantity FROM auctions WHERE auction_id = $1',
+          [auctionId]
+        );
+
+        const auction = auctionResult.rows[0];
+
+        // Restore product stock
+        await client.query(
+          'UPDATE products SET stock = stock + $1 WHERE product_id = $2',
+          [auction.quantity, auction.product_id]
+        );
+
         await client.query('COMMIT');
         return { hasWinner: false };
       }
@@ -400,6 +444,15 @@ class AuctionService {
         [highestBid.bidder_id, auctionId]
       );
 
+      // Get winner's address for shipping
+      const userResult = await client.query(
+        'SELECT name, address FROM users WHERE user_id = $1',
+        [highestBid.bidder_id]
+      );
+
+      const winner = userResult.rows[0];
+      const shippingAddress = winner.name + '\n' + winner.address;
+
       // Create order automatically
       // First, create order record
       const orderResult = await client.query(
@@ -408,7 +461,7 @@ class AuctionService {
          FROM products p
          WHERE p.product_id = $4
          RETURNING order_id`,
-        [highestBid.bidder_id, highestBid.bid_amount, 'Auction Winner - Digital Delivery', auction.product_id]
+        [highestBid.bidder_id, highestBid.bid_amount, shippingAddress, auction.product_id]
       );
 
       const orderId = orderResult.rows[0].order_id;
@@ -420,11 +473,6 @@ class AuctionService {
         [orderId, auction.product_id, auction.quantity, highestBid.bid_amount, highestBid.bid_amount]
       );
 
-      // Update product stock
-      await client.query(
-        'UPDATE products SET stock = stock - $1 WHERE product_id = $2',
-        [auction.quantity, auction.product_id]
-      );
 
       await client.query('COMMIT');
 
@@ -489,6 +537,12 @@ class AuctionService {
       await client.query(
         "UPDATE auctions SET status = 'cancelled' WHERE auction_id = $1",
         [auctionId]
+      );
+
+      // Restore product stock
+      await client.query(
+        'UPDATE products SET stock = stock + $1 WHERE product_id = $2',
+        [auction.quantity, auction.product_id]
       );
 
       await client.query('COMMIT');

@@ -156,7 +156,8 @@ const AuctionList = () => {
           return {
             ...auction,
             currentBid: data.amount,
-            bidderCount: data.bidderCount
+            bidderCount: data.bidderCount,
+            remainingSeconds: data.remainingSeconds
           };
         }
         return auction;
@@ -235,13 +236,38 @@ const AuctionList = () => {
     return () => clearInterval(interval);
   }, [activeTab]);
 
-  const CountdownTimer = ({ endTime, startTime, status }) => {
+  const CountdownTimer = ({ endTime, startTime, status, remainingSeconds }) => {
     const [timeLeft, setTimeLeft] = useState('');
+    const [currentRemainingSeconds, setCurrentRemainingSeconds] = useState(remainingSeconds);
+
+    useEffect(() => {
+      setCurrentRemainingSeconds(remainingSeconds);
+    }, [remainingSeconds]);
 
     useEffect(() => {
       const calculateTimeLeft = () => {
         if (status === 'active') {
-          // For active auctions, if no endTime (no bids yet), show "Aktif"
+          if (currentRemainingSeconds !== undefined && currentRemainingSeconds !== null) {
+            if (currentRemainingSeconds <= 0) {
+              setTimeLeft('Berakhir');
+              return;
+            }
+
+            const hours = Math.floor(currentRemainingSeconds / 3600);
+            const minutes = Math.floor((currentRemainingSeconds % 3600) / 60);
+            const seconds = currentRemainingSeconds % 60;
+
+            if (hours > 0) {
+              setTimeLeft(`${hours}j ${minutes}m ${seconds}d`);
+            } else if (minutes > 0) {
+              setTimeLeft(`${minutes}m ${seconds}d`);
+            } else {
+              setTimeLeft(`${seconds}d`);
+            }
+            return;
+          }
+
+          // Fallback to endTime calculation for active auctions
           if (!endTime) {
             setTimeLeft('Aktif');
             return;
@@ -287,10 +313,19 @@ const AuctionList = () => {
       };
 
       calculateTimeLeft();
-      const timer = setInterval(calculateTimeLeft, 1000);
+      const timer = setInterval(() => {
+        if (currentRemainingSeconds !== undefined && currentRemainingSeconds !== null && status === 'active') {
+          setCurrentRemainingSeconds(prev => {
+            const newValue = prev - 1;
+            return Math.max(0, newValue);
+          });
+        } else {
+          calculateTimeLeft();
+        }
+      }, 1000);
 
       return () => clearInterval(timer);
-    }, [endTime, startTime, status]);
+    }, [endTime, startTime, status, currentRemainingSeconds]);
 
     return (
       <div className={`countdown-timer ${status}`}>
@@ -348,6 +383,7 @@ const AuctionList = () => {
               endTime={auction.endTime}
               startTime={auction.startTime}
               status={auction.status}
+              remainingSeconds={auction.remainingSeconds}
             />
             <div className="bidder-count">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">

@@ -101,7 +101,12 @@ class Product {
                 STRING_AGG(DISTINCT c.name, ', ') AS categories,
                 CASE WHEN a.auction_id IS NOT NULL THEN true ELSE false END AS has_auction,
                 a.auction_id,
-                CASE WHEN active_auction.auction_id IS NOT NULL THEN true ELSE false END AS has_active_auction
+                CASE WHEN active_auction.auction_id IS NOT NULL THEN true ELSE false END AS has_active_auction,
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM auctions seller_auction
+                    JOIN products seller_product ON seller_auction.product_id = seller_product.product_id
+                    WHERE seller_product.store_id = p.store_id AND seller_auction.status IN ('scheduled', 'active')
+                ) THEN true ELSE false END AS seller_has_active_auction
             FROM products p
             LEFT JOIN category_items ci ON p.product_id = ci.product_id
             LEFT JOIN categories c ON ci.category_id = c.category_id
