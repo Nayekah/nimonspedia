@@ -32,6 +32,17 @@ class Product {
         return (int)$row['total'] > 0;
     }
 
+    public function hasActiveAuction($productId) {
+        $stmt = $this->db->prepare("
+            SELECT COUNT(*) AS total
+            FROM auctions
+            WHERE product_id = ? AND status IN ('scheduled', 'active')
+        ");
+        $stmt->execute([$productId]);
+        $row = $stmt->fetch();
+        return (int)$row['total'] > 0;
+    }
+
     public function softDelete($productId) {
         $stmt = $this->db->prepare("
             UPDATE products
@@ -87,12 +98,26 @@ class Product {
                 p.stock,
                 p.status,
                 p.main_image_path,
-                STRING_AGG(DISTINCT c.name, ', ') AS categories
+                STRING_AGG(DISTINCT c.name, ', ') AS categories,
+                CASE WHEN a.auction_id IS NOT NULL THEN true ELSE false END AS has_auction,
+                a.auction_id,
+                CASE WHEN active_auction.auction_id IS NOT NULL THEN true ELSE false END AS has_active_auction,
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM auctions seller_auction
+                    JOIN products seller_product ON seller_auction.product_id = seller_product.product_id
+                    WHERE seller_product.store_id = p.store_id AND seller_auction.status IN ('scheduled', 'active')
+                ) THEN true ELSE false END AS seller_has_active_auction
             FROM products p
             LEFT JOIN category_items ci ON p.product_id = ci.product_id
             LEFT JOIN categories c ON ci.category_id = c.category_id
+            LEFT JOIN (
+                SELECT DISTINCT ON (product_id) product_id, auction_id
+                FROM auctions
+                ORDER BY product_id, created_at DESC
+            ) a ON p.product_id = a.product_id
+            LEFT JOIN auctions active_auction ON p.product_id = active_auction.product_id AND active_auction.status IN ('scheduled', 'active')
             WHERE $whereClause
-            GROUP BY p.product_id
+            GROUP BY p.product_id, a.auction_id, active_auction.auction_id
             ORDER BY $sortBy $sortOrder, p.product_id ASC
             LIMIT :limit OFFSET :offset
         ";

@@ -9,6 +9,7 @@ function FeatureDisabled() {
     reason: 'This feature is currently disabled',
     displayName: 'Feature'
   });
+  const [userRole, setUserRole] = useState(null);
 
   const featureDisplayNames = {
     'checkout_enabled': 'Checkout',
@@ -26,9 +27,36 @@ function FeatureDisabled() {
 
     const displayName = featureDisplayNames[feature] || feature.replace(/_/g, ' ');
     
+    const fetchUserInfo = async () => {
+      try {
+        const response = await fetch('/api/user/me', {
+          credentials: 'include'
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data && data.data.user) {
+            setUserRole(data.data.user.role);
+          } else {
+            // Not logged in, redirect to login
+            window.location.href = '/login';
+            return;
+          }
+        } else {
+          // Not logged in, redirect to login
+          window.location.href = '/login';
+          return;
+        }
+      } catch (error) {
+        console.error('Error fetching user info:', error);
+        window.location.href = '/login';
+        return;
+      }
+    };
+
     const fetchFeatureInfo = async () => {
       try {
-        const response = await fetch('http://localhost/api/user/feature-flags', {
+        const response = await fetch('/api/user/feature-flags', {
           credentials: 'include' 
         });
         
@@ -85,6 +113,7 @@ function FeatureDisabled() {
       }
     };
 
+    fetchUserInfo();
     fetchFeatureInfo();
   }, [searchParams, navigate]);
 
@@ -128,7 +157,14 @@ function FeatureDisabled() {
       </div>
       
       <button
-        onClick={() => navigate('/')}
+        onClick={() => {
+          if (userRole === 'SELLER') {
+            window.location.href = '/seller-dashboard';
+          } else {
+            // For buyers and any other role, go to products page (landing page)
+            window.location.href = '/products';
+          }
+        }}
         style={{
           color: '#000000',
           textDecoration: 'none',

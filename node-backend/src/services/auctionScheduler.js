@@ -57,21 +57,31 @@ class AuctionScheduler {
         const auction = await auctionService.getAuctionById(auctionId);
 
         if (auction) {
+          console.log(`[AuctionScheduler] Emitting auction-started for ${auctionId}`);
           // Broadcast auction started event
           this.io.emit('auction-started', {
-            auctionId: auction.auction_id,
-            productId: auction.product_id,
-            productName: auction.product_name,
-            storeName: auction.store_name,
-            startingPrice: auction.starting_price,
-            currentPrice: auction.current_price,
-            minIncrement: auction.min_increment,
-            quantity: auction.quantity,
-            startTime: auction.start_time,
+            auctionId: auction.id,
+            startTime: auction.startTime.toISOString(),
+            auction: {
+              id: auction.id,
+              product_id: auction.product_id,
+              startingPrice: auction.startingPrice,
+              currentPrice: auction.currentPrice,
+              minIncrement: auction.minIncrement,
+              quantity: auction.quantity,
+              startTime: auction.startTime.toISOString(),
+              endTime: auction.endTime ? auction.endTime.toISOString() : null,
+              status: 'active',
+              productName: auction.productName,
+              productImage: auction.productImage,
+              store_id: auction.store_id,
+              storeName: auction.storeName,
+              bidderCount: 0, // New active auction has no bids yet
+              currentBid: auction.startingPrice
+            }
           });
 
-          // Schedule initial auto-end (15 seconds from activation)
-          this.scheduleAutoEnd(auctionId, 15);
+          // Do not schedule auto-end until first bid is placed
         }
       }
     } catch (error) {
@@ -149,6 +159,20 @@ class AuctionScheduler {
       // End auction and get result
       const result = await auctionService.endAuction(auctionId);
 
+      console.log(`[AuctionScheduler] endAuction result for ${auctionId}:`, {
+        hasWinner: result.hasWinner,
+        winnerId: result.winnerId,
+        winningBid: result.winningBid,
+        orderId: result.orderId
+      });
+
+      console.log(`[AuctionScheduler] endAuction result for ${auctionId}:`, {
+        hasWinner: result.hasWinner,
+        winnerId: result.winnerId,
+        winningBid: result.winningBid,
+        orderId: result.orderId
+      });
+
       // Get auction details
       const auction = await auctionService.getAuctionById(auctionId);
 
@@ -159,17 +183,18 @@ class AuctionScheduler {
 
       // Broadcast auction ended event
       const endedData = {
-        auctionId: auction.auction_id,
+        auctionId: auction.id,
         productId: auction.product_id,
-        productName: auction.product_name,
-        storeName: auction.store_name,
+        productName: auction.productName,
+        storeName: auction.storeName,
         hasWinner: result.hasWinner,
         winnerId: result.winnerId || null,
         winningBid: result.winningBid || null,
         orderId: result.orderId || null,
-        endTime: auction.end_time,
+        endTime: auction.endTime,
       };
 
+      console.log(`[AuctionScheduler] Broadcasting auction-ended for ${auctionId}:`, endedData);
       this.io.emit('auction-ended', endedData);
 
       // Send push notification to winner
@@ -178,8 +203,8 @@ class AuctionScheduler {
           result.winnerId,
           'won',
           {
-            auctionId: auction.auction_id,
-            productName: auction.product_name,
+            auctionId: auction.id,
+            productName: auction.productName,
             winningBid: result.winningBid,
           }
         ).catch(err => console.error('[AuctionScheduler] Error sending winner notification:', err));

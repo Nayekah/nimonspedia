@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import useWebSocket from '../../hooks/useWebSocket';
+import Navbar from '../../components/Navbar';
 import ChatSidebar from '../../components/Chat/ChatSidebar';
 import ChatRoom from '../../components/Chat/ChatRoom';
 import './ChatPage.css';
@@ -15,6 +16,8 @@ const ChatPage = () => {
     const [selectedRoom, setSelectedRoom] = useState(null);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
+    const [cartCount, setCartCount] = useState(0);
+    const [balance, setBalance] = useState(0);
     const storeIdParam = searchParams.get('store_id');
     const { socket, isConnected } = useWebSocket();
 
@@ -24,6 +27,9 @@ const ChatPage = () => {
                 const response = await axios.get('/api/user/me', { withCredentials: true });
                 if (response.data.success && response.data.data.user) {
                     setUser(response.data.data.user);
+                    setBalance(response.data.data.user.balance || 0);
+                    // Fetch cart count after user is loaded
+                    fetchCartCount();
                 } else {
                     window.location.href = '/login';
                 }
@@ -32,8 +38,41 @@ const ChatPage = () => {
                 window.location.href = '/login';
             }
         };
+
+        const fetchCartCount = async () => {
+            try {
+                const response = await axios.get('/api/cart', { withCredentials: true });
+                if (response.data.success && response.data.data) {
+                    const stores = response.data.data.stores || [];
+                    let uniqueItems = 0;
+                    stores.forEach(store => {
+                        uniqueItems += store.items.length;
+                    });
+                    setCartCount(uniqueItems);
+                }
+            } catch (error) {
+                console.error('Error fetching cart count:', error);
+            }
+        };
+
         fetchUser();
     }, []);
+
+    const handleLogout = async () => {
+        try {
+            const response = await fetch('/api/auth/logout', {
+                method: 'POST',
+                credentials: 'include'
+            });
+            
+            if (response.ok) {
+                window.location.href = '/login';
+            }
+        } catch (error) {
+            console.error('Logout error:', error);
+            window.location.href = '/login';
+        }
+    };
 
     const fetchRooms = useCallback(async () => {
         if (!user) return;
@@ -176,7 +215,15 @@ const ChatPage = () => {
     }
 
     return (
-        <div className="chat-page">
+        <>
+            <Navbar 
+                userRole={user?.role || 'BUYER'} 
+                user={user}
+                cartCount={cartCount}
+                balance={balance}
+                onLogout={handleLogout}
+            />
+            <div className="chat-page">
             {!isConnected && (
                 <div className="chat-connection-status">
                     <div className="connection-warning">
@@ -204,6 +251,7 @@ const ChatPage = () => {
                 />
             </div>
         </div>
+        </>
     );
 };
 
