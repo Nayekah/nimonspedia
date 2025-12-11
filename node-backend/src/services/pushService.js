@@ -236,7 +236,10 @@ class PushService {
 
       case 'ending_soon':
         title = 'Lelang Akan Berakhir!';
-        body = `Lelang untuk ${data.productName} akan berakhir dalam 5 menit`;
+        // Calculate remaining time dynamically
+        const remainingSeconds = data.remainingSeconds || 5; // default 5 seconds if not provided
+        const timeText = this.formatRemainingTime(remainingSeconds);
+        body = `Lelang untuk ${data.productName} akan berakhir dalam ${timeText}`;
         tag = `auction-ending-${data.auctionId}`;
         break;
 
@@ -318,6 +321,29 @@ class PushService {
       currency: 'IDR',
       minimumFractionDigits: 0,
     }).format(amount);
+  }
+
+  /**
+   * Format remaining time to human-readable text
+   */
+  formatRemainingTime(seconds) {
+    if (seconds < 60) {
+      return `${seconds} detik`;
+    } else if (seconds < 3600) {
+      const minutes = Math.floor(seconds / 60);
+      const remainingSeconds = seconds % 60;
+      if (remainingSeconds > 0) {
+        return `${minutes} menit ${remainingSeconds} detik`;
+      }
+      return `${minutes} menit`;
+    } else {
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      if (minutes > 0) {
+        return `${hours} jam ${minutes} menit`;
+      }
+      return `${hours} jam`;
+    }
   }
 }
 

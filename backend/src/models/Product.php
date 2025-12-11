@@ -106,19 +106,26 @@ class Product {
                     SELECT 1 FROM auctions seller_auction
                     JOIN products seller_product ON seller_auction.product_id = seller_product.product_id
                     WHERE seller_product.store_id = p.store_id AND seller_auction.status IN ('scheduled', 'active')
-                ) THEN true ELSE false END AS seller_has_active_auction
+                ) THEN true ELSE false END AS seller_has_active_auction,
+                latest_auction.auction_id AS latest_auction_id,
+                latest_auction.status AS latest_auction_status
             FROM products p
             LEFT JOIN category_items ci ON p.product_id = ci.product_id
             LEFT JOIN categories c ON ci.category_id = c.category_id
             LEFT JOIN (
                 SELECT DISTINCT ON (product_id) product_id, auction_id
                 FROM auctions
-                WHERE status IN ('scheduled', 'active', 'ended')
+                WHERE status IN ('scheduled', 'active')
                 ORDER BY product_id, created_at DESC
             ) a ON p.product_id = a.product_id
             LEFT JOIN auctions active_auction ON p.product_id = active_auction.product_id AND active_auction.status IN ('scheduled', 'active')
+            LEFT JOIN (
+                SELECT DISTINCT ON (product_id) product_id, auction_id, status
+                FROM auctions
+                ORDER BY product_id, created_at DESC
+            ) latest_auction ON p.product_id = latest_auction.product_id
             WHERE $whereClause
-            GROUP BY p.product_id, a.auction_id, active_auction.auction_id
+            GROUP BY p.product_id, a.auction_id, active_auction.auction_id, latest_auction.auction_id, latest_auction.status
             ORDER BY $sortBy $sortOrder, p.product_id ASC
             LIMIT :limit OFFSET :offset
         ";

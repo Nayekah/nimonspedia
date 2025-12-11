@@ -69,10 +69,11 @@ app.get('/api', (req, res) => {
 // Admin routes
 app.use('/api/admin', adminRoutes);
 
-// Push notification routes
+// Push notification routes (support both /api/node/push and /api/push to match nginx rewrite)
 app.use('/api/node/push', pushRoutes);
+app.use('/api/push', pushRoutes);  // After nginx rewrite
 
-app.use('/api/push', internalPushRoutes);
+app.use('/api/push-internal', internalPushRoutes);  // Renamed to avoid conflict
 
 // Chat API Routes (support both /api/node/chat and /api/chat to match nginx rewrite)
 app.use('/api/node/chat', chatRoutes);

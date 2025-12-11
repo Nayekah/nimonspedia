@@ -557,6 +557,70 @@
     display: none !important;
 }
 
+/* Notification Warning Banner */
+.notification-warning-banner {
+    background: #FEF3C7;
+    border: 2px solid #F59E0B;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    animation: slideInFromTop 0.3s ease;
+}
+
+.banner-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.banner-icon {
+    width: 24px;
+    height: 24px;
+    color: #F59E0B;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.banner-text {
+    flex: 1;
+}
+
+.banner-text strong {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #92400E;
+    margin-bottom: 0.25rem;
+}
+
+.banner-text p {
+    font-size: 0.875rem;
+    color: #78350F;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.banner-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    color: #92400E;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+    border-radius: 4px;
+}
+
+.banner-close:hover {
+    background: rgba(146, 64, 14, 0.1);
+    color: #78350F;
+}
+
+.banner-close svg {
+    width: 20px;
+    height: 20px;
+}
+
 /* Toast Notification (Profile) */
 .toast-profile {
     position: fixed;

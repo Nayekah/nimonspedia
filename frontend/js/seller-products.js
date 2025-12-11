@@ -395,9 +395,11 @@
                 return product.has_active_auction === true;
             });
         } else if (state.activeTab === 'history') {
-            // Show only products with ended auctions (has_auction but not has_active_auction)
+            // Show only products with auction history (ended or cancelled)
             filteredProducts = products.filter(function(product) {
-                return product.has_auction === true && product.has_active_auction !== true;
+                return product.latest_auction_id &&
+                       product.latest_auction_status &&
+                       (product.latest_auction_status === 'ended' || product.latest_auction_status === 'cancelled');
             });
         }
 
@@ -515,7 +517,15 @@
 
             // In auction tabs, only show "Lihat Lelang" button (read-only)
             if (isAuctionTab) {
-                if (product.has_auction) {
+                // Determine which auction_id to use based on tab
+                var auctionIdToView = null;
+                if (state.activeTab === 'auctioned' && product.auction_id) {
+                    auctionIdToView = product.auction_id;
+                } else if (state.activeTab === 'history' && product.latest_auction_id) {
+                    auctionIdToView = product.latest_auction_id;
+                }
+
+                if (auctionIdToView) {
                     const viewAuctionBtn = document.createElement('button');
                     viewAuctionBtn.type = 'button';
                     viewAuctionBtn.className = 'product-action-btn product-action-view-auction';
@@ -523,7 +533,7 @@
                     viewAuctionBtn.style.backgroundColor = '#03ac0e';
                     viewAuctionBtn.style.color = 'white';
                     viewAuctionBtn.addEventListener('click', function() {
-                        window.location.href = '/auction/' + product.auction_id;
+                        window.location.href = '/auction/' + auctionIdToView;
                     });
                     actionWrapper.appendChild(viewAuctionBtn);
                 }
@@ -674,7 +684,8 @@
 
             // In auction tabs, only show "Lihat Lelang" button (read-only) for mobile
             if (isAuctionTab) {
-                if (product.has_auction) {
+                // Determine which auction_id to use based on tab (mobile)
+                if (auctionIdToView) {
                     const viewAuctionMobile = document.createElement('button');
                     viewAuctionMobile.type = 'button';
                     viewAuctionMobile.className = 'product-action-btn product-action-view-auction';
@@ -682,7 +693,7 @@
                     viewAuctionMobile.style.backgroundColor = '#03ac0e';
                     viewAuctionMobile.style.color = 'white';
                     viewAuctionMobile.addEventListener('click', function() {
-                        window.location.href = '/auction/' + product.auction_id;
+                        window.location.href = '/auction/' + auctionIdToView;
                     });
                     cardActions.appendChild(viewAuctionMobile);
                 }

@@ -4,7 +4,7 @@ const pushService = require('./pushService');
 class AuctionScheduler {
   constructor(io) {
     this.io = io;
-    this.auctionTimers = new Map(); // Map<auctionId, { timer, endTime }>
+    this.auctionTimers = new Map(); // Map<auctionId, { timer, endTime, endingSoonSent }>
     this.schedulerInterval = null;
   }
 
@@ -104,7 +104,15 @@ class AuctionScheduler {
       await this.endAuction(auctionId);
     }, seconds * 1000);
 
-    this.auctionTimers.set(auctionId, { timer, endTime });
+    this.auctionTimers.set(auctionId, { timer, endTime, endingSoonSent: false });
+
+    // Schedule "ending soon" notification at 5 seconds remaining
+    if (seconds > 5) {
+      const endingSoonDelay = (seconds - 5) * 1000;
+      setTimeout(async () => {
+        await this.sendEndingSoonNotifications(auctionId);
+      }, endingSoonDelay);
+    }
 
     console.log(`[AuctionScheduler] Scheduled auto-end for auction ${auctionId} in ${seconds} seconds`);
   }
@@ -143,6 +151,69 @@ class AuctionScheduler {
 
     const remaining = Math.max(0, Math.ceil((data.endTime - Date.now()) / 1000));
     return remaining;
+  }
+
+  /**
+   * Send "ending soon" notifications to all bidders
+   * @param {number} auctionId
+   */
+  async sendEndingSoonNotifications(auctionId) {
+    try {
+      // Check if notification was already sent
+      const timerData = this.auctionTimers.get(auctionId);
+      if (!timerData || timerData.endingSoonSent) {
+        return;
+      }
+
+      // Mark as sent
+      timerData.endingSoonSent = true;
+
+      console.log(`[AuctionScheduler] Sending ending soon notifications for auction ${auctionId}`);
+
+      // Get auction details
+      const auction = await auctionService.getAuctionById(auctionId);
+      if (!auction) {
+        console.error(`[AuctionScheduler] Auction ${auctionId} not found for ending soon notification`);
+        return;
+      }
+
+      // Get all bidders for this auction
+      const bidders = await auctionService.getAllBiddersForAuction(auctionId);
+
+      if (bidders.length === 0) {
+        console.log(`[AuctionScheduler] No bidders found for auction ${auctionId}`);
+        return;
+      }
+
+      const endingSoonData = {
+        auctionId: auction.id,
+        productName: auction.productName,
+        productImage: auction.productImage,
+        currentPrice: auction.currentPrice,
+        remainingSeconds: 5,
+      };
+
+      // Send WebSocket notification to all bidders
+      bidders.forEach(bidder => {
+        this.io.to(`user-${bidder.bidder_id}`).emit('auction-ending-soon', endingSoonData);
+        console.log(`[AuctionScheduler] Sent ending soon WebSocket to user ${bidder.bidder_id}`);
+      });
+
+      // Send push notifications to all bidders
+      const pushPromises = bidders.map(bidder =>
+        pushService.sendAuctionNotification(
+          bidder.bidder_id,
+          'ending_soon',
+          endingSoonData
+        ).catch(err => console.error(`[AuctionScheduler] Error sending push to ${bidder.bidder_id}:`, err))
+      );
+
+      await Promise.all(pushPromises);
+
+      console.log(`[AuctionScheduler] Sent ending soon notifications to ${bidders.length} bidders for auction ${auctionId}`);
+    } catch (error) {
+      console.error(`[AuctionScheduler] Error sending ending soon notifications for auction ${auctionId}:`, error);
+    }
   }
 
   /**
@@ -197,16 +268,25 @@ class AuctionScheduler {
       console.log(`[AuctionScheduler] Broadcasting auction-ended for ${auctionId}:`, endedData);
       this.io.emit('auction-ended', endedData);
 
-      // Send push notification to winner
+      // Send notifications to winner
       if (result.hasWinner && result.winnerId) {
+        const winnerData = {
+          auctionId: auction.id,
+          productName: auction.productName,
+          productImage: auction.productImage,
+          winningBid: result.winningBid,
+          orderId: result.orderId,
+        };
+
+        // WebSocket notification to winner
+        this.io.to(`user-${result.winnerId}`).emit('auction-won', winnerData);
+        console.log(`[AuctionScheduler] Sent auction-won WebSocket to winner ${result.winnerId}`);
+
+        // Push notification to winner
         pushService.sendAuctionNotification(
           result.winnerId,
           'won',
-          {
-            auctionId: auction.id,
-            productName: auction.productName,
-            winningBid: result.winningBid,
-          }
+          winnerData
         ).catch(err => console.error('[AuctionScheduler] Error sending winner notification:', err));
       }
 

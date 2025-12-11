@@ -50,6 +50,7 @@ self.addEventListener('fetch', (event) => {
 // Push event - handle incoming push notifications
 self.addEventListener('push', (event) => {
   console.log('[SW] Push notification received:', event);
+  console.log('[SW] Push event.data:', event.data);
 
   let notification = {
     title: 'Nimonspedia',
@@ -64,6 +65,8 @@ self.addEventListener('push', (event) => {
   if (event.data) {
     try {
       const data = event.data.json();
+      console.log('[SW] Parsed push data:', data);
+
       notification = {
         ...notification,
         title: data.title || notification.title,
@@ -73,18 +76,23 @@ self.addEventListener('push', (event) => {
         data: data.data || {},
       };
 
+      console.log('[SW] Final notification object:', notification);
+
       // Add action buttons based on notification type
       if (data.type === 'auction') {
+        // Auction notifications auto-close after 10 seconds
         notification.actions = [
           { action: 'view', title: 'Lihat Lelang', icon: '/favicon.ico' },
           { action: 'close', title: 'Tutup' },
         ];
       } else if (data.type === 'chat') {
+        // Chat notifications auto-close after 5 seconds
         notification.actions = [
           { action: 'view', title: 'Buka Chat', icon: '/favicon.ico' },
           { action: 'close', title: 'Tutup' },
         ];
       } else if (data.type === 'order') {
+        // Order notifications auto-close after 8 seconds
         notification.actions = [
           { action: 'view', title: 'Lihat Order', icon: '/favicon.ico' },
           { action: 'close', title: 'Tutup' },
@@ -95,8 +103,16 @@ self.addEventListener('push', (event) => {
     }
   }
 
+  console.log('[SW] About to call showNotification with:', notification.title, notification);
+
   event.waitUntil(
     self.registration.showNotification(notification.title, notification)
+      .then(() => {
+        console.log('[SW] showNotification() completed successfully');
+      })
+      .catch((error) => {
+        console.error('[SW] showNotification() failed:', error);
+      })
   );
 });
 

@@ -159,13 +159,14 @@ const AuctionList = () => {
 
   // Handle new bid event
   useSocketEvent(socket, 'new-bid', (data) => {
-    setAuctions(prevAuctions => 
+    setAuctions(prevAuctions =>
       prevAuctions.map(auction => {
         if (auction.id === data.auctionId) {
           return {
             ...auction,
-            currentBid: data.amount,
-            bidderCount: data.bidderCount,
+            currentBid: data.currentPrice,
+            bidCount: data.bidCount,
+            bidderCount: data.bidCount, // Keep both for compatibility
             remainingSeconds: data.remainingSeconds
           };
         }
