@@ -257,6 +257,9 @@ function handleLogin() {
                 setLoading(submitBtn, true, 'Berhasil! Mengalihkan...');
                 const userRole = result.data.user.role;
 
+                // Try to setup push notifications after login
+                trySetupPushNotifications();
+
                 // Small delay to show success message
                 setTimeout(function() {
                     if (userRole === 'SELLER') {
@@ -451,7 +454,14 @@ function handleRegister() {
             if (result.success) {
                 const role = result.data.user.role;
                 const destination = role === 'SELLER' ? '/seller-dashboard' : '/products';
-                window.location.href = destination;
+
+                // Try to setup push notifications after registration
+                trySetupPushNotifications();
+
+                // Small delay to show success message
+                setTimeout(function() {
+                    window.location.href = destination;
+                }, 500);
             } else {
                 let errorMessage = result.message || 'Registration failed';
                 if (result.data && result.data.errors) {
@@ -691,4 +701,123 @@ function validateLoginPassword(passwordInput) {
         message: '',
         successMessage: 'Password memenuhi persyaratan'
     };
+}
+
+/**
+ * Try to setup push notifications after login
+ * This is non-blocking and runs asynchronously
+ */
+function trySetupPushNotifications() {
+    // Run asynchronously without blocking the redirect
+    setTimeout(async () => {
+        try {
+            // Check if browser supports push notifications
+            const isSupported =
+                'serviceWorker' in navigator &&
+                'PushManager' in window &&
+                'Notification' in window;
+
+            if (!isSupported) {
+                console.log('[Auth] Push notifications not supported in this browser');
+                return;
+            }
+
+            // Check current permission status
+            const currentPermission = Notification.permission;
+            console.log('[Auth] Current notification permission:', currentPermission);
+
+            // If permission already granted or denied, don't request again
+            if (currentPermission !== 'default') {
+                console.log('[Auth] Permission already set, skipping auto-request');
+                return;
+            }
+
+            // Fetch user preferences from database
+            console.log('[Auth] Fetching user notification preferences...');
+            const prefsResponse = await fetch('/api/node/push/preferences', {
+                credentials: 'include',
+            });
+
+            if (!prefsResponse.ok) {
+                console.log('[Auth] Could not fetch preferences, skipping push setup');
+                return;
+            }
+
+            const prefsData = await prefsResponse.json();
+            const prefs = prefsData.data;
+
+            // Check if any preference is enabled
+            const anyEnabled = prefs?.chat_enabled || prefs?.auction_enabled || prefs?.order_enabled;
+
+            if (!anyEnabled) {
+                console.log('[Auth] All notification preferences disabled, skipping setup');
+                return;
+            }
+
+            console.log('[Auth] User has notification preferences enabled, requesting permission...');
+
+            // Request notification permission
+            const permissionResult = await Notification.requestPermission();
+            console.log('[Auth] Permission result:', permissionResult);
+
+            if (permissionResult !== 'granted') {
+                console.log('[Auth] Notification permission denied by user');
+                return;
+            }
+
+            // Get Service Worker registration
+            const registration = await navigator.serviceWorker.ready;
+
+            // Check if already subscribed
+            const existingSubscription = await registration.pushManager.getSubscription();
+            if (existingSubscription) {
+                console.log('[Auth] Already subscribed to push notifications');
+                return;
+            }
+
+            // Get VAPID public key from backend
+            console.log('[Auth] Fetching VAPID public key...');
+            const vapidResponse = await fetch('/api/node/push/vapid-public-key', {
+                credentials: 'include',
+            });
+
+            if (!vapidResponse.ok) {
+                console.error('[Auth] Failed to fetch VAPID public key');
+                return;
+            }
+
+            const vapidData = await vapidResponse.json();
+            const vapidPublicKey = vapidData.data.publicKey;
+
+            // Subscribe to push notifications
+            console.log('[Auth] Subscribing to push notifications...');
+            const subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: vapidPublicKey,
+            });
+
+            // Send subscription to backend
+            console.log('[Auth] Sending subscription to backend...');
+            const subscribeResponse = await fetch('/api/node/push/subscribe', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    subscription: subscription.toJSON(),
+                }),
+            });
+
+            if (!subscribeResponse.ok) {
+                console.error('[Auth] Failed to save subscription to backend');
+                return;
+            }
+
+            console.log('[Auth] Successfully setup push notifications!');
+        } catch (error) {
+            console.error('[Auth] Error setting up push notifications:', error);
+            // Silently fail - don't block user flow
+        }
+    }, 100);
 }

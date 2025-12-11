@@ -23,6 +23,7 @@ const AuctionDetail = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [balance, setBalance] = useState(0);
+  const [bidError, setBidError] = useState('');
 
   // WebSocket connection
   const { socket, isConnected } = useWebSocket();
@@ -31,10 +32,37 @@ const AuctionDetail = () => {
   const getMinBid = (auction) => {
     if (!auction) return 0;
     const hasBids = (auction.bidCount || 0) > 0;
-    return hasBids 
+    return hasBids
       ? (auction.currentPrice || 0) + (auction.minIncrement || 0)
       : (auction.startingPrice || 0);
   };
+
+  // Real-time validation for bid amount
+  useEffect(() => {
+    if (!bidAmount || !currentUser || !auction) {
+      setBidError('');
+      return;
+    }
+
+    const amount = parseInt(bidAmount);
+    if (isNaN(amount)) {
+      setBidError('Jumlah bid harus berupa angka');
+      return;
+    }
+
+    const minBid = getMinBid(auction);
+    if (amount < minBid) {
+      setBidError(`Bid minimal adalah ${formatPrice(minBid)}`);
+      return;
+    }
+
+    if (amount > currentUser.balance) {
+      setBidError(`Saldo tidak mencukupi. Saldo Anda: ${formatPrice(currentUser.balance)}`);
+      return;
+    }
+
+    setBidError('');
+  }, [bidAmount, auction, currentUser]);
 
   // Handle logout
   const handleLogout = async () => {
@@ -340,6 +368,18 @@ const AuctionDetail = () => {
         ...prev,
         status: 'cancelled',
       }));
+
+      // If user had a bid, refund their balance
+      if (data.refundedBids && currentUser) {
+        const userRefund = data.refundedBids.find(r => r.bidderId === currentUser.user_id);
+        if (userRefund) {
+          setCurrentUser(prev => ({
+            ...prev,
+            balance: prev.balance + userRefund.amount,
+          }));
+          setBalance(prev => prev + userRefund.amount);
+        }
+      }
     }
   });
 
@@ -735,6 +775,11 @@ const AuctionDetail = () => {
                     <div className="input-hint">
                       Minimum bid: {formatPrice(getMinBid(auction))}
                     </div>
+                    {bidError && (
+                      <div className="input-error" style={{ color: '#dc2626', fontSize: '0.875rem', marginTop: '0.5rem' }}>
+                        {bidError}
+                      </div>
+                    )}
                   </div>
 
                   <div className="balance-info">
@@ -745,7 +790,7 @@ const AuctionDetail = () => {
                   <button
                     type="submit"
                     className="btn-bid"
-                    disabled={submitting || parseInt(bidAmount) < getMinBid(auction) || parseInt(bidAmount) > currentUser?.balance}
+                    disabled={submitting || !!bidError || !bidAmount}
                   >
                     {submitting ? 'Memproses...' : 'Tempatkan Bid'}
                   </button>

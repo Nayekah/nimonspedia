@@ -82,6 +82,8 @@ services:
     build:
       context: ./node-backend
       dockerfile: Dockerfile
+    ports:
+      - "3111:3111"
     environment:
       - NODE_ENV=${APP_ENV:-production}
       - DB_HOST=${DB_HOST}

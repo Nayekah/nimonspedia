@@ -414,17 +414,6 @@
 
         console.log('[Seller Navbar] Feature flags received:', featureFlags);
 
-        if (featureFlags && !featureFlags.auction_enabled) {
-            console.log('[Seller Navbar] Hiding auction link');
-            const auctionLink = clone.querySelector('a[href="/auctions"]');
-            if (auctionLink) {
-                auctionLink.style.display = 'none';
-                console.log('[Seller Navbar] Auction link hidden successfully');
-            } else {
-                console.warn('[Seller Navbar] Auction link not found in template');
-            }
-        }
-
         if (featureFlags && !featureFlags.chat_enabled) {
             console.log('[Seller Navbar] Hiding chat link');
             const chatLink = clone.querySelector('a[href="/chat"]');

@@ -138,7 +138,7 @@ router.put('/preferences', async (req, res) => {
 });
 
 // Test notification (for development only)
-if (process.env.NODE_ENV === 'development') {
+if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV !== 'production') {
   router.post('/test', async (req, res) => {
     try {
       const payload = {
@@ -165,6 +165,118 @@ if (process.env.NODE_ENV === 'development') {
       res.status(500).json({
         success: false,
         message: 'Failed to send test notification',
+      });
+    }
+  });
+
+  // Test outbid notification
+  router.post('/test-outbid', async (req, res) => {
+    try {
+      const result = await pushService.sendAuctionNotification(
+        req.user.user_id,
+        'outbid',
+        {
+          auctionId: 999,
+          productName: 'iPhone 15 Pro Max 256GB',
+          previousBid: 15000000,
+          newBid: 16000000,
+          bidderName: 'Test Bidder',
+        }
+      );
+
+      res.json({
+        success: true,
+        message: 'Test outbid notification sent',
+        data: result,
+      });
+    } catch (error) {
+      console.error('[Push API] Error sending test outbid notification:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to send test outbid notification',
+      });
+    }
+  });
+
+  // Test ending soon notification
+  router.post('/test-ending-soon', async (req, res) => {
+    try {
+      const result = await pushService.sendAuctionNotification(
+        req.user.user_id,
+        'ending_soon',
+        {
+          auctionId: 999,
+          productName: 'iPhone 15 Pro Max 256GB',
+          currentPrice: 16000000,
+          remainingSeconds: 10,
+        }
+      );
+
+      res.json({
+        success: true,
+        message: 'Test ending soon notification sent',
+        data: result,
+      });
+    } catch (error) {
+      console.error('[Push API] Error sending test ending soon notification:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to send test ending soon notification',
+      });
+    }
+  });
+
+  // Test won notification
+  router.post('/test-won', async (req, res) => {
+    try {
+      const result = await pushService.sendAuctionNotification(
+        req.user.user_id,
+        'won',
+        {
+          auctionId: 999,
+          productName: 'iPhone 15 Pro Max 256GB',
+          winningBid: 18000000,
+          orderId: 12345,
+        }
+      );
+
+      res.json({
+        success: true,
+        message: 'Test won notification sent',
+        data: result,
+      });
+    } catch (error) {
+      console.error('[Push API] Error sending test won notification:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to send test won notification',
+      });
+    }
+  });
+
+  // Get all subscriptions for current user (debug)
+  router.get('/subscriptions', async (req, res) => {
+    try {
+      const subscriptions = await pushService.getUserSubscriptions(req.user.user_id);
+
+      res.json({
+        success: true,
+        data: {
+          userId: req.user.user_id,
+          userName: req.user.name,
+          subscriptionCount: subscriptions.length,
+          subscriptions: subscriptions.map((sub, i) => ({
+            index: i,
+            endpoint: sub.endpoint,
+            endpointShort: sub.endpoint.substring(0, 50) + '...',
+          })),
+        },
+      });
+    } catch (error) {
+      console.error('[Push API] Error getting subscriptions:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to get subscriptions',
       });
     }
   });

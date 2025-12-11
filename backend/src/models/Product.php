@@ -106,18 +106,26 @@ class Product {
                     SELECT 1 FROM auctions seller_auction
                     JOIN products seller_product ON seller_auction.product_id = seller_product.product_id
                     WHERE seller_product.store_id = p.store_id AND seller_auction.status IN ('scheduled', 'active')
-                ) THEN true ELSE false END AS seller_has_active_auction
+                ) THEN true ELSE false END AS seller_has_active_auction,
+                latest_auction.auction_id AS latest_auction_id,
+                latest_auction.status AS latest_auction_status
             FROM products p
             LEFT JOIN category_items ci ON p.product_id = ci.product_id
             LEFT JOIN categories c ON ci.category_id = c.category_id
             LEFT JOIN (
                 SELECT DISTINCT ON (product_id) product_id, auction_id
                 FROM auctions
+                WHERE status IN ('scheduled', 'active')
                 ORDER BY product_id, created_at DESC
             ) a ON p.product_id = a.product_id
             LEFT JOIN auctions active_auction ON p.product_id = active_auction.product_id AND active_auction.status IN ('scheduled', 'active')
+            LEFT JOIN (
+                SELECT DISTINCT ON (product_id) product_id, auction_id, status
+                FROM auctions
+                ORDER BY product_id, created_at DESC
+            ) latest_auction ON p.product_id = latest_auction.product_id
             WHERE $whereClause
-            GROUP BY p.product_id, a.auction_id, active_auction.auction_id
+            GROUP BY p.product_id, a.auction_id, active_auction.auction_id, latest_auction.auction_id, latest_auction.status
             ORDER BY $sortBy $sortOrder, p.product_id ASC
             LIMIT :limit OFFSET :offset
         ";
@@ -163,13 +171,14 @@ class Product {
 
     /**
      * Get products with filters and pagination.
-     * $filters: [q, category, price_min, price_max, page, per_page]
+     * $filters: [q, category, price_min, price_max, store_id, page, per_page]
      */
     public function getProducts($filters = []) {
         $q = isset($filters['q']) ? trim($filters['q']) : '';
         $category = isset($filters['category']) ? trim($filters['category']) : '';
         $price_min = isset($filters['price_min']) && $filters['price_min'] !== '' ? (int)$filters['price_min'] : null;
         $price_max = isset($filters['price_max']) && $filters['price_max'] !== '' ? (int)$filters['price_max'] : null;
+        $store_id = isset($filters['store_id']) && $filters['store_id'] !== '' ? (int)$filters['store_id'] : null;
         $page = isset($filters['page']) && (int)$filters['page'] > 0 ? (int)$filters['page'] : 1;
         $per_page = isset($filters['per_page']) && (int)$filters['per_page'] > 0 ? (int)$filters['per_page'] : 12;
         $store_id = isset($filters['store_id']) && $filters['store_id'] !== '' ? (int)$filters['store_id'] : null;

@@ -55,7 +55,7 @@ const dataUrlToBlob = (dataUrl) => {
     return new Blob([bytes], { type: mime });
 };
 
-const ChatRoom = ({ user, room, socket, connected }) => {
+const ChatRoom = ({ user, room, socket, connected, onBack }) => {
     const [messages, setMessages] = useState([]);
     const [inputMessage, setInputMessage] = useState('');
     const [loading, setLoading] = useState(false);
@@ -573,11 +573,13 @@ const ChatRoom = ({ user, room, socket, connected }) => {
         if (!room) return;
         try {
             const response = await axios.get(`/api/products`, {
-                params: { store_id: room.store_id, limit: 20 },
+                params: { store_id: room.store_id, limit: 50 },
                 withCredentials: true
             });
             if (response.data.success) {
-                setProducts(response.data.data.products || []);
+                const productsData = response.data.data.products || [];
+                console.log('[ChatRoom] Fetched products:', productsData);
+                setProducts(productsData);
             }
         } catch (err) {
             console.error('Failed to fetch products:', err);
@@ -586,7 +588,14 @@ const ChatRoom = ({ user, room, socket, connected }) => {
 
     const handleSendProduct = async (product) => {
         if (!room || !isAuthenticated) return;
-        const content = `Produk: ${product.name}`;
+
+        // Create content with product info
+        const content = JSON.stringify({
+            name: product.name,
+            price: product.price,
+            image_path: product.image_path || product.imagePath
+        });
+
         if (!isOnline || !socket) {
             const entry = {
                 id: generateClientMessageId(),
@@ -621,6 +630,39 @@ const ChatRoom = ({ user, room, socket, connected }) => {
     const formatTime = (timestamp) => {
         const date = new Date(timestamp);
         return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const formatDateSeparator = (timestamp) => {
+        if (!timestamp) return '';
+        const date = new Date(timestamp);
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        // Reset time to compare only dates
+        today.setHours(0, 0, 0, 0);
+        yesterday.setHours(0, 0, 0, 0);
+        date.setHours(0, 0, 0, 0);
+
+        if (date.getTime() === today.getTime()) {
+            return 'Hari Ini';
+        } else if (date.getTime() === yesterday.getTime()) {
+            return 'Kemarin';
+        } else {
+            return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+    };
+
+    const shouldShowDateSeparator = (currentMsg, prevMsg) => {
+        if (!prevMsg) return true;
+
+        const currentDate = new Date(currentMsg.created_at);
+        const prevDate = new Date(prevMsg.created_at);
+
+        currentDate.setHours(0, 0, 0, 0);
+        prevDate.setHours(0, 0, 0, 0);
+
+        return currentDate.getTime() !== prevDate.getTime();
     };
 
     const renderMessage = (msg) => {
@@ -690,6 +732,13 @@ const ChatRoom = ({ user, room, socket, connected }) => {
     return (
         <div className="chat-room">
             <div className="chat-room-header">
+                {onBack && (
+                    <button className="back-button" onClick={onBack} title="Kembali">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M19 12H5M12 19l-7-7 7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
+                    </button>
+                )}
                 <div className="room-header-info">
                     <div className="room-avatar-small">
                         {resolveMediaUrl(
@@ -741,7 +790,20 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                         <p>Belum ada pesan. Mulai percakapan!</p>
                     </div>
                 ) : (
-                    messages.map((msg) => renderMessage(msg))
+                    messages.map((msg, index) => {
+                        const prevMsg = index > 0 ? messages[index - 1] : null;
+                        const showDateSeparator = shouldShowDateSeparator(msg, prevMsg);
+                        return (
+                            <div key={msg.message_id || msg.clientMessageId}>
+                                {showDateSeparator && (
+                                    <div className="date-separator">
+                                        <span className="date-separator-text">{formatDateSeparator(msg.created_at)}</span>
+                                    </div>
+                                )}
+                                {renderMessage(msg)}
+                            </div>
+                        );
+                    })
                 )}
                 {typingStatus && (
                     <div className="typing-indicator">
@@ -839,11 +901,25 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                                             className="product-card"
                                             onClick={() => handleSendProduct(product)}
                                         >
-                                            {product.image_path && (
-                                                <img src={`/uploads/${product.image_path}`} alt={product.name} />
+                                            {(product.image_path || product.imagePath) ? (
+                                                <img
+                                                    src={resolveMediaUrl(product.image_path || product.imagePath)}
+                                                    alt={product.name}
+                                                    onError={(e) => {
+                                                        e.target.style.display = 'none';
+                                                    }}
+                                                />
+                                            ) : (
+                                                <div className="product-placeholder">
+                                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                        <rect x="3" y="3" width="18" height="18" rx="2" strokeWidth="2"/>
+                                                        <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+                                                        <path d="m21 15-5-5L5 21" strokeWidth="2" strokeLinecap="round"/>
+                                                    </svg>
+                                                </div>
                                             )}
                                             <h4>{product.name}</h4>
-                                            <p className="product-price">Rp {product.price.toLocaleString('id-ID')}</p>
+                                            <p className="product-price">Rp {Number(product.price || 0).toLocaleString('id-ID')}</p>
                                         </div>
                                     ))}
                                 </div>

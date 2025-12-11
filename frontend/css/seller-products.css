@@ -6,6 +6,38 @@
     gap: 1rem;
 }
 
+/* Product Tabs */
+.product-tabs {
+    display: flex;
+    gap: 0.5rem;
+    border-bottom: 2px solid #e5e7eb;
+    margin-bottom: 0.5rem;
+}
+
+.product-tab {
+    padding: 0.75rem 1.5rem;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #6b7280;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-bottom: -2px;
+}
+
+.product-tab:hover {
+    color: #03ac0e;
+    background-color: #f0fdf4;
+}
+
+.product-tab.active {
+    color: #03ac0e;
+    border-bottom-color: #03ac0e;
+    font-weight: 600;
+}
+
 .product-toolbar {
     display: flex;
     flex-wrap: wrap;

@@ -6,7 +6,7 @@ class PushNotification {
     
     public static function sendOrderNotification($userId, $orderId, $status) {
         try {
-            $url = self::NODE_BACKEND_URL . '/api/push/send-order';
+            $url = self::NODE_BACKEND_URL . '/api/push-internal/send-order';
             
             $data = [
                 'userId' => $userId,

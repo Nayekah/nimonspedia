@@ -83,12 +83,32 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
+}
+
+.back-button {
+    background: none;
+    border: none;
+    color: #666;
+    cursor: pointer;
+    padding: 8px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.2s;
+}
+
+.back-button:hover {
+    background: #f5f5f5;
+    color: #42b883;
 }
 
 .room-header-info {
     display: flex;
     align-items: center;
     gap: 12px;
+    flex: 1;
 }
 
 .room-avatar-small {
@@ -158,6 +178,41 @@
     padding: 40px 20px;
 }
 
+.date-separator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 20px 0;
+    position: relative;
+}
+
+.date-separator::before,
+.date-separator::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e0e0e0;
+}
+
+.date-separator::before {
+    margin-right: 12px;
+}
+
+.date-separator::after {
+    margin-left: 12px;
+}
+
+.date-separator-text {
+    background: #e8f5e9;
+    color: #4a4a4a;
+    padding: 4px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
 .chat-message {
     display: flex;
     margin-bottom: 8px;
@@ -217,15 +272,16 @@
 }
 
 .message-status.single {
-    color: rgba(255,255,255,0.7);
+    color: rgba(255,255,255,0.6);
 }
 
 .message-status.double {
-    color: rgba(255,255,255,0.85);
+    color: rgba(255,255,255,0.95);
 }
 
 .message-status.read {
     color: #3ab0ff;
+    font-weight: 600;
 }
 
 .message-image {
@@ -254,26 +310,75 @@
     padding: 12px;
     border-radius: 16px;
     box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    max-width: 280px;
+}
+
+.chat-message.own .message-product {
+    border-bottom-right-radius: 4px;
+}
+
+.chat-message.other .message-product {
+    border-bottom-left-radius: 4px;
 }
 
 .product-preview-card {
     border: 1px solid #e0e0e0;
     border-radius: 8px;
     padding: 12px;
-    margin-bottom: 4px;
+    margin-bottom: 8px;
+    background: #fafafa;
+}
+
+.product-preview-image {
+    width: 100%;
+    height: 150px;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    background: #f0f0f0;
+}
+
+.product-preview-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.product-preview-info {
+    margin-bottom: 8px;
 }
 
 .product-name {
-    margin: 0 0 8px 0;
+    margin: 0 0 6px 0;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
+    color: #333;
+    line-height: 1.4;
+}
+
+.product-price {
+    margin: 0;
+    font-size: 15px;
+    color: #42b883;
+    font-weight: 700;
 }
 
 .view-product-link {
     color: #42b883;
     text-decoration: none;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
+    display: inline-block;
+    padding: 6px 12px;
+    border: 1px solid #42b883;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+.view-product-link:hover {
+    background: #42b883;
+    color: white;
+    transform: translateX(2px);
 }
 
 .typing-indicator {
@@ -420,10 +525,23 @@
 
 .product-card img {
     width: 100%;
-    height: 80px;
+    height: 100px;
     object-fit: cover;
     border-radius: 4px;
     margin-bottom: 8px;
+    background: #f0f0f0;
+}
+
+.product-placeholder {
+    width: 100%;
+    height: 100px;
+    background: #f0f0f0;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #999;
 }
 
 .product-card h4 {
@@ -460,6 +578,82 @@
     animation: pulse 1.5s ease-in-out infinite;
 }
 
+/* Chat Modal Styles */
+.chat-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+}
+
+.chat-modal {
+    background: white;
+    border-radius: 12px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.chat-modal-header {
+    padding: 20px;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.chat-modal-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+}
+
+.modal-close-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #666;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s;
+}
+
+.modal-close-btn:hover {
+    color: #333;
+}
+
+.chat-modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.modal-loading,
+.modal-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #999;
+}
+
+@media (max-width: 800px) {
+    .back-button {
+        display: flex;
+    }
+}
+
 @media (max-width: 768px) {
     .chat-messages-container {
         padding: 16px;
@@ -470,11 +664,27 @@
     .message-image {
         max-width: 250px;
     }
+    .message-product {
+        max-width: 260px;
+    }
+    .product-preview-image {
+        height: 130px;
+    }
+    .products-grid {
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    }
+    .chat-modal {
+        max-width: 90%;
+        max-height: 85vh;
+    }
 }
 
 @media (max-width: 400px) {
     .chat-room-header {
         padding: 12px;
+    }
+    .room-header-info h3 {
+        font-size: 14px;
     }
     .chat-input-container {
         padding: 12px;
@@ -486,11 +696,46 @@
     .message-image {
         max-width: 200px;
     }
+    .message-product {
+        max-width: 220px;
+    }
+    .product-preview-image {
+        height: 100px;
+    }
+    .product-name {
+        font-size: 13px;
+    }
+    .product-price {
+        font-size: 13px;
+    }
+    .view-product-link {
+        font-size: 12px;
+        padding: 5px 10px;
+    }
     .chat-action-btn, .chat-send-btn {
         width: 36px;
         height: 36px;
     }
     .products-grid {
-        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+    .product-card {
+        padding: 10px;
+    }
+    .product-card img,
+    .product-placeholder {
+        height: 80px;
+    }
+    .chat-modal {
+        max-width: 95%;
+        max-height: 90vh;
+        border-radius: 8px;
+    }
+    .chat-modal-header {
+        padding: 16px;
+    }
+    .chat-modal-body {
+        padding: 16px;
     }
 }

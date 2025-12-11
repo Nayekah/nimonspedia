@@ -257,6 +257,20 @@ class AuctionService {
   }
 
   /**
+   * Get all distinct bidders for an auction
+   */
+  async getAllBiddersForAuction(auctionId) {
+    const result = await pool.query(
+      `SELECT DISTINCT bidder_id
+      FROM auction_bids
+      WHERE auction_id = $1`,
+      [auctionId]
+    );
+
+    return result.rows;
+  }
+
+  /**
    * Place a bid
    */
   async placeBid(auctionId, bidderId, bidAmount) {

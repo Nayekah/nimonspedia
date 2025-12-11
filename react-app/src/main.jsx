@@ -18,7 +18,22 @@ import ChatPage from './pages/Chat/ChatPage'
 // Feature Disabled Page
 import FeatureDisabled from './pages/FeatureDisabled'
 
+// Push Notification Hook
+import { usePushNotification } from './hooks/usePushNotification'
+
 const App = () => {
+  // Initialize push notifications with auto-setup
+  const pushNotification = usePushNotification();
+
+  // Log push notification status (optional, for debugging)
+  React.useEffect(() => {
+    if (pushNotification.error) {
+      console.warn('[App] Push notification error:', pushNotification.error);
+    } else if (pushNotification.isSubscribed) {
+      console.log('[App] Push notifications enabled and subscribed');
+    }
+  }, [pushNotification.isSubscribed, pushNotification.error]);
+
   return (
     <BrowserRouter>
       <Routes>

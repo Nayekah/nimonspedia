@@ -142,7 +142,16 @@ const AuctionList = () => {
 
   // Handle auction ended event
   useSocketEvent(socket, 'auction-ended', (data) => {
-    setAuctions(prevAuctions => 
+    setAuctions(prevAuctions =>
+      prevAuctions.filter(auction => auction.id !== data.auctionId)
+    );
+    setTotalItems(prev => Math.max(0, prev - 1));
+  });
+
+  // Handle auction cancelled event
+  useSocketEvent(socket, 'auction-cancelled', (data) => {
+    console.log('auction-cancelled received:', data);
+    setAuctions(prevAuctions =>
       prevAuctions.filter(auction => auction.id !== data.auctionId)
     );
     setTotalItems(prev => Math.max(0, prev - 1));
@@ -150,13 +159,14 @@ const AuctionList = () => {
 
   // Handle new bid event
   useSocketEvent(socket, 'new-bid', (data) => {
-    setAuctions(prevAuctions => 
+    setAuctions(prevAuctions =>
       prevAuctions.map(auction => {
         if (auction.id === data.auctionId) {
           return {
             ...auction,
-            currentBid: data.amount,
-            bidderCount: data.bidderCount,
+            currentBid: data.currentPrice,
+            bidCount: data.bidCount,
+            bidderCount: data.bidCount, // Keep both for compatibility
             remainingSeconds: data.remainingSeconds
           };
         }
