@@ -10,8 +10,7 @@ class ProductController {
                 'price_max' => isset($_GET['price_max']) ? (int)$_GET['price_max'] : null,
                 'store_id' => isset($_GET['store_id']) ? (int)$_GET['store_id'] : null,
                 'page' => isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1,
-                'per_page' => isset($_GET['per_page']) ? max(1, (int)$_GET['per_page']) : 12,
-                'store_id' => $_GET['store_id'] ?? null
+                'per_page' => isset($_GET['per_page']) ? max(1, (int)$_GET['per_page']) : 12
             ];
 
             // Use the Product model to get products
@@ -40,7 +39,7 @@ class ProductController {
                 'per_page' => $result['per_page']
             ];
 
-            Response::success('Products fetched successfully', ['products' => $result['items'], 'total' => $result['total'], 'page' => $transformedResult['page']]);
+            Response::json(['data' => $transformedResult]);
 
         } catch (PDOException $e) {
             error_log('Database error: ' . $e->getMessage());

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
-import '../../styles/ChatSidebar.css';
+import './ChatSidebar.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_NODE_URL || '/api/node';
 const resolveImageUrl = (path) => {
@@ -129,9 +129,6 @@ const ChatSidebar = ({ user, rooms, selectedRoom, onSelectRoom, searchQuery, onS
 
     const truncateMessage = (message, maxLength = 50) => {
         if (!message) return 'Belum ada pesan';
-        if (message.includes('/uploads/') || message.startsWith('data:image')) {
-            return '📷 Gambar Terkirim';
-        }
         if (message.length <= maxLength) return message;
         return message.substring(0, maxLength) + '...';
     };

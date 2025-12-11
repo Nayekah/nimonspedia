@@ -5,7 +5,7 @@ import useWebSocket from '../../hooks/useWebSocket';
 import Navbar from '../../components/Navbar';
 import ChatSidebar from '../../components/Chat/ChatSidebar';
 import ChatRoom from '../../components/Chat/ChatRoom';
-import '../../styles/ChatPage.css';
+import './ChatPage.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_NODE_URL || '/api/node';
 
