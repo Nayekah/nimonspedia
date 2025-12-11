@@ -181,6 +181,7 @@ class Product {
         $store_id = isset($filters['store_id']) && $filters['store_id'] !== '' ? (int)$filters['store_id'] : null;
         $page = isset($filters['page']) && (int)$filters['page'] > 0 ? (int)$filters['page'] : 1;
         $per_page = isset($filters['per_page']) && (int)$filters['per_page'] > 0 ? (int)$filters['per_page'] : 12;
+        $store_id = isset($filters['store_id']) && $filters['store_id'] !== '' ? (int)$filters['store_id'] : null;
 
         $where = ['p.deleted_at IS NULL'];
         $params = [];

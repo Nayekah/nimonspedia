@@ -165,6 +165,8 @@ io.on('connection', async (socket) => {
 
       // Emit to all clients in the room (including sender)
       io.to(roomId).emit('new-message', messageData);
+      const receiverId = socket.user.role === 'BUYER' ? storeId : buyerId; 
+      let targetUserId = null; // for push notification
 
       // Determine recipient user_id based on sender role
       let recipientUserId = null;
@@ -230,11 +232,24 @@ io.on('connection', async (socket) => {
       // Send push notification to recipient
       let targetUserId = null;
       if (socket.user.role === 'BUYER') {
+          const storeInfo = await chatService.getStoreInfo(storeId); // Asumsi fungsi ini ada
+          targetUserId = storeInfo?.user_id;
         const storeInfo = await chatService.getStoreInfo(storeId);
         targetUserId = storeInfo?.user_id;
       } else if (socket.user.role === 'SELLER') {
         targetUserId = buyerId;
       }
+      // send push notification
+      if (targetUserId) {
+          pushService.sendChatNotification(
+              targetUserId,
+              {
+                  senderName: socket.user.name,
+                  message: content, 
+                  storeId: storeId,
+                  buyerId: buyerId
+              }
+          ).catch(err => console.error('[Chat] Error sending chat notification:', err));
 
       if (targetUserId && targetUserId !== socket.user.user_id) {
         pushService.sendChatNotification(
@@ -282,6 +297,51 @@ io.on('connection', async (socket) => {
     });
   });
 
+  socket.on('message-delivered', async (data) => {
+    const { storeId, buyerId, messageId } = data;
+    let senderUserId = null;
+    if (socket.user.role === 'BUYER') {
+        const storeInfo = await chatService.getStoreInfo(storeId);
+        senderUserId = storeInfo?.user_id;
+    } else if (socket.user.role === 'SELLER') {
+        senderUserId = buyerId;
+    }
+    if (senderUserId) {
+        io.to(`user-${senderUserId}`).emit('message-delivered', {
+            storeId,
+            buyerId,
+            messageId,
+            clientMessageId: data.clientMessageId || null
+        });
+    }
+  });
+
+  socket.on('message-read', async (data) => {
+    const { storeId, buyerId, messageId } = data;
+    const roomId = `${storeId}:${buyerId}`;
+    try {
+        const readerId = socket.user.user_id; 
+        await chatService.markMessagesAsRead(storeId, buyerId, readerId);
+    } catch (err) {
+        console.error('[WS] Error marking message as read in DB:', err);
+    }
+    let senderUserId = null;
+    if (socket.user.role === 'BUYER') {
+        const storeInfo = await chatService.getStoreInfo(storeId);
+        senderUserId = storeInfo?.user_id;
+    } else if (socket.user.role === 'SELLER') {
+        senderUserId = buyerId;
+    }
+    if (senderUserId) {
+        io.to(`user-${senderUserId}`).emit('message-read', {
+            storeId,
+            buyerId,
+            messageId,
+            clientMessageId: data.clientMessageId
+        });
+    }
+  });
+
   socket.on('leave-chat-room', (data) => {
     const { storeId, buyerId } = data;
     const roomId = `${storeId}:${buyerId}`;
@@ -289,6 +349,25 @@ io.on('connection', async (socket) => {
   });
 
   console.log(`[WebSocket] User ${user.name} (${user.role}) authenticated: ${socket.id}`);
+
+  socket.on('request-opponent-status', async (data) => {
+        const { storeId, buyerId } = data;
+        try {
+          let targetUserId = null;
+          if (socket.user.role === 'BUYER') {
+            const storeInfo = await chatService.getStoreInfo(storeId); 
+            targetUserId = storeInfo?.user_id;
+          } else if (socket.user.role === 'SELLER') {
+            targetUserId = buyerId;
+          }
+          if (targetUserId) {
+            const isOnline = io.sockets.adapter.rooms.get(`user-${targetUserId}`)?.size > 0;
+            socket.emit('opponent-status', { storeId, buyerId, isOnline });
+          }
+        } catch (error) {
+            console.error('[WS] Error checking opponent status:', error);
+        }
+    });
 
   // Handle join auction room
   socket.on('join-auction', async (data) => {

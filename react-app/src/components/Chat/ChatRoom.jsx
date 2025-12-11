@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
-import './ChatRoom.css';
+import '../../styles/ChatRoom.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_NODE_URL || '/api/node';
 const PENDING_QUEUE_KEY = 'chat_pending_messages';
@@ -65,6 +65,7 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
     const [showProductModal, setShowProductModal] = useState(false);
     const [products, setProducts] = useState([]);
     const [uploadingImage, setUploadingImage] = useState(false);
+    const [opponentOnline, setOpponentOnline] = useState(false);
 
     const messagesEndRef = useRef(null);
     const messagesContainerRef = useRef(null);
@@ -80,41 +81,47 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, []);
 
+    const updateLocalMessage = useCallback((clientMessageId, updater) => {
+        if (!clientMessageId) return;
+        setMessages(prev =>
+            prev.map(
+                msg => {const matchKey = msg.clientMessageId === clientMessageId || (msg.message_id === clientMessageId && typeof clientMessageId === 'number');
+                  return matchKey ? { ...msg, ...updater(msg) } : msg;  
+                }
+            )
+        );
+    }, []);
+    
     const normalizeMessage = useCallback((msg) => {
-        // Don't override localStatus if it already exists (for optimistic messages)
-        if (msg.localStatus) {
-            return msg;
+        let status = 'received'; // Default untuk pesan lawan
+        if (msg.sender_id === user?.user_id) {
+            if (msg.is_read) {
+                status = 'read';
+            } else {
+                status = 'sent';
+            }
         }
-        return {
-            ...msg,
-            localStatus: msg.sender_id === user?.user_id ? 'delivered' : 'received'
-        };
+        return {...msg,localStatus: status};
     }, [user]);
 
     const normalizeBatch = useCallback((batch) => batch.map(normalizeMessage), [normalizeMessage]);
 
     const getMessageStatusMeta = useCallback((msg) => {
         if (!user || msg.sender_id !== user.user_id) return null;
-
-        // Local status for optimistic updates (queued, sending)
-        if (msg.localStatus === 'queued' || msg.localStatus === 'sending') {
-            return { label: '\u2713', variant: 'single' };
+        if (msg.is_read || msg.localStatus === 'read') {
+            return { label: '\u2713\u2713', variant: 'read' }; // double checkmark but blue
         }
-
-        // Server statuses
-        // 1. Read (blue double checkmark) - highest priority
-        if (msg.is_read) {
-            return { label: '\u2713\u2713', variant: 'read' };
+        if (msg.localStatus === 'delivered' || opponentOnline) { 
+            return { label: '\u2713\u2713', variant: 'double' }; // double checkmark
         }
-
-        // 2. Delivered but not read (gray double checkmark)
-        if (msg.delivered_at) {
-            return { label: '\u2713\u2713', variant: 'double' };
+        if (msg.localStatus === 'sent') { 
+            return { label: '\u2713', variant: 'single' }; // Single checkmark
         }
-
-        // 3. Sent but not delivered (gray single checkmark)
-        return { label: '\u2713', variant: 'single' };
-    }, [user]);
+        if (msg.localStatus === 'queued' || msg.localStatus === 'sending' || msg.localStatus === 'uploading') {
+            return null; // no checkmarks
+        }
+        return null;
+    }, [user, opponentOnline]);
 
     const queuePendingMessage = useCallback((entry) => {
         const queue = loadPendingQueue();
@@ -148,25 +155,23 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
         return clientMessageId;
     }, [room, user, scrollToBottom]);
 
-    const updateLocalMessage = useCallback((clientMessageId, updater) => {
-        if (!clientMessageId) return;
-        setMessages(prev =>
-            prev.map(msg => (msg.clientMessageId === clientMessageId ? { ...msg, ...updater(msg) } : msg))
-        );
-    }, []);
-
     const flushPendingMessages = useCallback(async () => {
         if (!room || !isOnline || !socket) return;
         const queue = loadPendingQueue();
         if (!queue.length) return;
 
         const remaining = [];
-
+        const initialMessages = messages;
         for (const entry of queue) {
             if (entry.storeId === room.store_id && entry.buyerId === room.buyer_id) {
+                const isAlreadyDisplayed = initialMessages.some(m => m.clientMessageId === entry.id);
                 try {
                     let content = entry.content;
                     if (entry.messageType === 'image' && entry.isBase64) {
+                        if (!isAlreadyDisplayed) {
+                            addOptimisticMessage('image', content, null, { clientMessageId: entry.id, localStatus: 'queued' });
+                        }
+                        updateLocalMessage(entry.id, () => ({ localStatus: 'uploading' }));
                         const blob = dataUrlToBlob(entry.content);
                         const formData = new FormData();
                         formData.append('image', blob, entry.fileName || 'chat-upload.png');
@@ -178,10 +183,13 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
                             throw new Error('Upload failed');
                         }
                         content = response.data.data.path;
-                        updateLocalMessage(entry.id, () => ({ content }));
+                        updateLocalMessage(entry.id, () => ({ content, localStatus: 'sending' }));
+                    } else {
+                        if (!isAlreadyDisplayed) {
+                            addOptimisticMessage(entry.messageType, content, entry.productId, { clientMessageId: entry.id, localStatus: 'queued' });
+                        }
+                        updateLocalMessage(entry.id, () => ({ localStatus: 'sending' }));
                     }
-
-                    updateLocalMessage(entry.id, () => ({ localStatus: 'sending' }));
 
                     socket.emit('send-message', {
                         storeId: room.store_id,
@@ -194,6 +202,7 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
                 } catch (error) {
                     console.error('[ChatRoom] Failed to flush pending message:', error);
                     remaining.push(entry);
+                    updateLocalMessage(entry.id, () => ({ localStatus: 'queued' }));
                 }
             } else {
                 remaining.push(entry);
@@ -201,7 +210,7 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
         }
 
         savePendingQueue(remaining);
-    }, [room, isOnline, socket, updateLocalMessage]);
+    }, [room, isOnline, socket, updateLocalMessage, addOptimisticMessage, messages]);
 
     const fetchMessages = useCallback(async (cursor = null) => {
         if (!room) return;
@@ -263,11 +272,29 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
             storeId: room.store_id,
             buyerId: room.buyer_id
         });
+        socket.emit('request-opponent-status', {
+            storeId: room.store_id,
+            buyerId: room.buyer_id
+        });
+        const statusInterval = setInterval(() => {
+            socket.emit('request-opponent-status', {
+                storeId: room.store_id,
+                buyerId: room.buyer_id
+            });
+        }, 1000); // cek setiap 1 detik
+        const handleOpponentStatus = (data) => {
+            if (data.storeId === room.store_id && data.buyerId === room.buyer_id) {
+                setOpponentOnline(data.isOnline);
+            }
+        };
+        socket.on('opponent-status', handleOpponentStatus);
         return () => {
+            clearInterval(statusInterval)
             socket.emit('leave-chat-room', {
                 storeId: room.store_id,
                 buyerId: room.buyer_id
             });
+            socket.off('opponent-status', handleOpponentStatus);
         };
     }, [socket, room, isOnline]);
 
@@ -279,112 +306,109 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
     }, [messages, scrollToBottom]);
 
     useEffect(() => {
+        if (room && socket && messages.length > 0) {
+            const lastMessage = messages[messages.length - 1];
+            if (lastMessage.sender_id !== user?.user_id && !lastMessage.is_read && lastMessage.localStatus !== 'read') {
+                socket.emit('join-chat-room', { 
+                    storeId: room.store_id,
+                    buyerId: room.buyer_id
+                 });
+                socket.emit('message-read', { 
+                    storeId: room.store_id,
+                    buyerId: room.buyer_id,
+                    messageId: lastMessage.message_id,
+                    clientMessageId: lastMessage.clientMessageId
+                });
+                setMessages(prev => prev.map(msg => 
+                    msg.message_id === lastMessage.message_id ? { ...msg, is_read: true, localStatus: 'read' } : msg
+                ));
+            }
+        }
+    }, [messages, room, socket, user]);
+
+    useEffect(() => {
         if (!socket) return;
         const handleNewMessage = (data) => {
             if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
-                console.log('[ChatRoom] new-message received:', data);
-                const normalizedData = normalizeMessage({
-                    ...data,
-                    created_at: data.created_at || new Date().toISOString()
-                });
-
-                // If message is from other user and we're in this room, mark as read immediately
-                if (data.sender_id !== user?.user_id && socket && room) {
-                    console.log('[ChatRoom] Auto-marking message as read (active in room)');
-                    // Emit read event to server
-                    socket.emit('mark-as-read', {
+                const normalizedData = normalizeMessage({...data, created_at: data.created_at || new Date().toISOString()});
+                if (data.senderId !== user?.user_id) {
+                    normalizedData.localStatus = 'received';
+                    socket.emit('message-delivered', {
                         storeId: room.store_id,
-                        buyerId: room.buyer_id
+                        buyerId: room.buyer_id,
+                        messageId: normalizedData.message_id,
+                        clientMessageId: normalizedData.clientMessageId
+                    });
+                    socket.emit('message-read', {
+                        storeId: room.store_id,
+                        buyerId: room.buyer_id,
+                        messageId: normalizedData.message_id,
+                        clientMessageId: normalizedData.clientMessageId
                     });
                 }
-
                 setMessages(prev => {
-                    // First, try to find by clientMessageId (for optimistic updates)
-                    if (normalizedData.clientMessageId) {
-                        const clientIndex = prev.findIndex(msg => msg.clientMessageId === normalizedData.clientMessageId);
-                        if (clientIndex !== -1) {
-                            // Replace optimistic message with server message
-                            const updated = [...prev];
-                            updated[clientIndex] = { ...prev[clientIndex], ...normalizedData };
-                            console.log('[ChatRoom] Replaced optimistic message with server message');
-                            return updated;
+                    let replaced = false;
+                    const updated = prev.map(msg => {
+                        if (normalizedData.clientMessageId && msg.clientMessageId && msg.clientMessageId === normalizedData.clientMessageId) {
+                            replaced = true;
+                            const finalStatus = opponentOnline ? 'delivered' : 'sent';
+                            return { ...msg, ...normalizedData, localStatus: finalStatus, message_id: normalizedData.message_id || msg.message_id };
                         }
+                        return msg;
+                    });
+                    if (!replaced) {
+                        return [...updated, normalizedData];
                     }
-
-                    // Check if message already exists by message_id
-                    if (normalizedData.message_id) {
-                        const exists = prev.some(msg => msg.message_id === normalizedData.message_id);
-                        if (exists) {
-                            console.log('[ChatRoom] Message already exists, skipping');
-                            return prev;
-                        }
-                    }
-
-                    // Add new message
-                    console.log('[ChatRoom] Adding new message');
-                    return [...prev, normalizedData];
+                    return updated;
                 });
                 setTimeout(scrollToBottom, 100);
             }
         };
-
-        const handleMessagesDelivered = (data) => {
+        const handleMessageDelivered = (data) => {
             if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
-                console.log('[ChatRoom] messages-delivered event received');
-                setMessages(prev =>
-                    prev.map(msg => {
-                        // Mark messages as delivered if they were sent by current user and not yet delivered
-                        if (msg.sender_id === user?.user_id && !msg.delivered_at) {
-                            return { ...msg, delivered_at: new Date().toISOString() };
-                        }
-                        return msg;
-                    })
-                );
+                updateLocalMessage(data.clientMessageId || data.message_id, (msg) => {
+                    if (msg.sender_id === user?.user_id && msg.localStatus !== 'read' && msg.localStatus !== 'delivered') {
+                        return { localStatus: 'delivered' };
+                    }
+                    return {};
+                });
             }
         };
-
+        // Handle Real-time Read (Pesan Tunggal)
+        const handleMessageRead = (data) => {
+            if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
+                setMessages(prev => prev.map(msg => {
+                    if (msg.sender_id === user?.user_id && msg.localStatus !== 'read') { 
+                        return { ...msg, is_read: true, localStatus: 'read' };
+                    }
+                    return msg;
+                }));
+            }
+        };
+        // Handle Bulk Read (Saat lawan baru buka chat)
         const handleMessagesRead = (data) => {
             if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
-                console.log('[ChatRoom] messages-read event received');
-                setMessages(prev =>
-                    prev.map(msg => {
-                        // Mark messages as read if they were sent by current user
-                        if (msg.sender_id === user?.user_id && !msg.is_read) {
-                            return { ...msg, is_read: true };
-                        }
-                        return msg;
-                    })
-                );
+                 if (data.readerId !== user?.user_id) {
+                     setMessages(prev => prev.map(msg => {
+                         if (msg.sender_id === user?.user_id && !msg.is_read) {
+                             return { ...msg, is_read: true, localStatus: 'read' };
+                         }
+                         return msg;
+                     }));
+                 }
             }
         };
-
-        const handleMessagesUndelivered = (data) => {
-            if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
-                console.log('[ChatRoom] messages-undelivered event received (recipient went offline)');
-                setMessages(prev =>
-                    prev.map(msg => {
-                        // Downgrade delivered messages to undelivered if sent by current user
-                        if (msg.sender_id === user?.user_id && msg.delivered_at && !msg.is_read) {
-                            return { ...msg, delivered_at: null };
-                        }
-                        return msg;
-                    })
-                );
-            }
-        };
-
         socket.on('new-message', handleNewMessage);
-        socket.on('messages-delivered', handleMessagesDelivered);
+        socket.on('message-delivered', handleMessageDelivered);
+        socket.on('message-read', handleMessageRead);
         socket.on('messages-read', handleMessagesRead);
-        socket.on('messages-undelivered', handleMessagesUndelivered);
-
         return () => {
             socket.off('new-message', handleNewMessage);
-            socket.off('messages-delivered', handleMessagesDelivered);
+            socket.off('message-delivered', handleMessageDelivered);
+            socket.off('message-read', handleMessageRead);
             socket.off('messages-read', handleMessagesRead);
-            socket.off('messages-undelivered', handleMessagesUndelivered);
         };
-    }, [socket, room, normalizeMessage, scrollToBottom, user]);
+    }, [socket, room, user, normalizeMessage, scrollToBottom, updateLocalMessage, setMessages, opponentOnline]);
 
     useEffect(() => {
         if (!socket) return;
@@ -401,7 +425,7 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
         socket.on('typing-status', handleTypingStatus);
         return () => socket.off('typing-status', handleTypingStatus);
     }, [socket, room, user]);
-
+    
     const handleScroll = () => {
         if (!messagesContainerRef.current || loading || loadingMore || !hasMore) return;
         const { scrollTop } = messagesContainerRef.current;
@@ -662,47 +686,32 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
                             {resolveMediaUrl(msg.content) && (
                                 <img src={resolveMediaUrl(msg.content)} alt="Chat" />
                             )}
-                            <span className="message-time">{formatTime(msg.created_at)}</span>
-                            {statusMeta && (
-                                <span className={`message-status ${statusMeta.variant}`}>{statusMeta.label}</span>
-                            )}
-                        </div>
-                    )}
-                    {msg.message_type === 'item_preview' && (() => {
-                        let productData;
-                        try {
-                            productData = JSON.parse(msg.content);
-                        } catch {
-                            // Fallback for old format
-                            productData = { name: msg.content };
-                        }
-                        return (
-                            <div className="message-product">
-                                <div className="product-preview-card">
-                                    {productData.image_path && (
-                                        <div className="product-preview-image">
-                                            <img src={resolveMediaUrl(productData.image_path)} alt={productData.name} />
-                                        </div>
-                                    )}
-                                    <div className="product-preview-info">
-                                        <p className="product-name">{productData.name}</p>
-                                        {productData.price && (
-                                            <p className="product-price">Rp {Number(productData.price).toLocaleString('id-ID')}</p>
-                                        )}
-                                    </div>
-                                    {msg.product_id && (
-                                        <a href={`/product/${msg.product_id}`} className="view-product-link" target="_blank" rel="noopener noreferrer">
-                                            Lihat Produk →
-                                        </a>
-                                    )}
-                                </div>
+                            <div className="message-meta-container">
                                 <span className="message-time">{formatTime(msg.created_at)}</span>
                                 {statusMeta && (
                                     <span className={`message-status ${statusMeta.variant}`}>{statusMeta.label}</span>
                                 )}
                             </div>
-                        );
-                    })()}
+                        </div>
+                    )}
+                    {msg.message_type === 'item_preview' && (
+                        <div className="message-product">
+                            <div className="product-preview-card">
+                                <p className="product-name">{msg.content}</p>
+                                {msg.product_id && (
+                                    <a href={`/product/${msg.product_id}`} className="view-product-link">
+                                        Lihat Produk
+                                    </a>
+                                )}
+                            </div>
+                            <div className="message-meta-container">
+                                <span className="message-time">{formatTime(msg.created_at)}</span>
+                                {statusMeta && (
+                                    <span className={`message-status ${statusMeta.variant}`}>{statusMeta.label}</span>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         );
@@ -753,8 +762,8 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
                     </div>
                     <div>
                         <h3>{user.role === 'BUYER' ? room.store_name : room.buyer_name}</h3>
-                        {isOnline ? (
-                            <span className="status-online">Terhubung</span>
+                        {opponentOnline ? (
+                            <span className="status-online">Online</span>
                         ) : (
                             <span className="status-offline">Offline</span>
                         )}
