@@ -201,6 +201,32 @@ io.on('connection', async (socket) => {
     }
   });
 
+  socket.on('message-read', async (data) => {
+    const { storeId, buyerId, messageId } = data;
+    const roomId = `${storeId}:${buyerId}`;
+    try {
+        const readerId = socket.user.user_id; 
+        await chatService.markMessagesAsRead(storeId, buyerId, readerId);
+    } catch (err) {
+        console.error('[WS] Error marking message as read in DB:', err);
+    }
+    let senderUserId = null;
+    if (socket.user.role === 'BUYER') {
+        const storeInfo = await chatService.getStoreInfo(storeId);
+        senderUserId = storeInfo?.user_id;
+    } else if (socket.user.role === 'SELLER') {
+        senderUserId = buyerId;
+    }
+    if (senderUserId) {
+        io.to(`user-${senderUserId}`).emit('message-read', {
+            storeId,
+            buyerId,
+            messageId,
+            clientMessageId: data.clientMessageId
+        });
+    }
+  });
+
   socket.on('leave-chat-room', (data) => {
     const { storeId, buyerId } = data;
     const roomId = `${storeId}:${buyerId}`;

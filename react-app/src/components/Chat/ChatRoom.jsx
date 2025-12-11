@@ -276,6 +276,12 @@ const ChatRoom = ({ user, room, socket, connected }) => {
             storeId: room.store_id,
             buyerId: room.buyer_id
         });
+        const statusInterval = setInterval(() => {
+            socket.emit('request-opponent-status', {
+                storeId: room.store_id,
+                buyerId: room.buyer_id
+            });
+        }, 1000); // cek setiap 1 detik
         const handleOpponentStatus = (data) => {
             if (data.storeId === room.store_id && data.buyerId === room.buyer_id) {
                 setOpponentOnline(data.isOnline);
@@ -283,6 +289,7 @@ const ChatRoom = ({ user, room, socket, connected }) => {
         };
         socket.on('opponent-status', handleOpponentStatus);
         return () => {
+            clearInterval(statusInterval)
             socket.emit('leave-chat-room', {
                 storeId: room.store_id,
                 buyerId: room.buyer_id
@@ -299,6 +306,27 @@ const ChatRoom = ({ user, room, socket, connected }) => {
     }, [messages, scrollToBottom]);
 
     useEffect(() => {
+        if (room && socket && messages.length > 0) {
+            const lastMessage = messages[messages.length - 1];
+            if (lastMessage.sender_id !== user?.user_id && !lastMessage.is_read && lastMessage.localStatus !== 'read') {
+                socket.emit('join-chat-room', { 
+                    storeId: room.store_id,
+                    buyerId: room.buyer_id
+                 });
+                socket.emit('message-read', { 
+                    storeId: room.store_id,
+                    buyerId: room.buyer_id,
+                    messageId: lastMessage.message_id,
+                    clientMessageId: lastMessage.clientMessageId
+                });
+                setMessages(prev => prev.map(msg => 
+                    msg.message_id === lastMessage.message_id ? { ...msg, is_read: true, localStatus: 'read' } : msg
+                ));
+            }
+        }
+    }, [messages, room, socket, user]);
+
+    useEffect(() => {
         if (!socket) return;
         const handleNewMessage = (data) => {
             if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
@@ -306,6 +334,12 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                 if (data.senderId !== user?.user_id) {
                     normalizedData.localStatus = 'received';
                     socket.emit('message-delivered', {
+                        storeId: room.store_id,
+                        buyerId: room.buyer_id,
+                        messageId: normalizedData.message_id,
+                        clientMessageId: normalizedData.clientMessageId
+                    });
+                    socket.emit('message-read', {
                         storeId: room.store_id,
                         buyerId: room.buyer_id,
                         messageId: normalizedData.message_id,
@@ -340,6 +374,7 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                 });
             }
         };
+        // Handle Real-time Read (Pesan Tunggal)
         const handleMessageRead = (data) => {
             if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
                 setMessages(prev => prev.map(msg => {
@@ -350,15 +385,30 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                 }));
             }
         };
+        // Handle Bulk Read (Saat lawan baru buka chat)
+        const handleMessagesRead = (data) => {
+            if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
+                 if (data.readerId !== user?.user_id) {
+                     setMessages(prev => prev.map(msg => {
+                         if (msg.sender_id === user?.user_id && !msg.is_read) {
+                             return { ...msg, is_read: true, localStatus: 'read' };
+                         }
+                         return msg;
+                     }));
+                 }
+            }
+        };
         socket.on('new-message', handleNewMessage);
         socket.on('message-delivered', handleMessageDelivered);
         socket.on('message-read', handleMessageRead);
+        socket.on('messages-read', handleMessagesRead);
         return () => {
             socket.off('new-message', handleNewMessage);
             socket.off('message-delivered', handleMessageDelivered);
             socket.off('message-read', handleMessageRead);
+            socket.off('messages-read', handleMessagesRead);
         };
-  }, [socket, room, user, normalizeMessage, scrollToBottom, updateLocalMessage, setMessages, opponentOnline]);
+    }, [socket, room, user, normalizeMessage, scrollToBottom, updateLocalMessage, setMessages, opponentOnline]);
 
     useEffect(() => {
         if (!socket) return;
@@ -375,7 +425,7 @@ const ChatRoom = ({ user, room, socket, connected }) => {
         socket.on('typing-status', handleTypingStatus);
         return () => socket.off('typing-status', handleTypingStatus);
     }, [socket, room, user]);
-
+    
     const handleScroll = () => {
         if (!messagesContainerRef.current || loading || loadingMore || !hasMore) return;
         const { scrollTop } = messagesContainerRef.current;

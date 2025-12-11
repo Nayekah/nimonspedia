@@ -1,16 +1,34 @@
 .chat-message.own .message-image {
     background: #42b883;
     padding: 6px;
-    border-radius: 16px;
     border-bottom-right-radius: 4px;
 }
 
 .chat-message.own .message-product {
     background: #42b883;
     padding: 10px;
-    border-radius: 16px;
     border-bottom-right-radius: 4px;
     color: white; /*Teks di dalam bubble hijau jadi putih*/
+}
+
+.chat-message.other .message-bubble {
+    border: 1px solid #e0e0e0; 
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.chat-message.other .message-image {
+    padding: 6px;
+    border: 1px solid #e0e0e0;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.chat-message.other .message-product {
+    padding: 10px;
+    border: 1px solid #e0e0e0;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .chat-message.own .view-product-link {
@@ -39,7 +57,7 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    background: #fafafa;
+    background: #7b7b7b;
 }
 
 .chat-room-empty {
