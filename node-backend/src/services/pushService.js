@@ -214,25 +214,25 @@ class PushService {
       case 'outbid':
         title = 'Anda telah di-Outbid!';
         body = `${data.bidderName} melakukan bid ${this.formatPrice(data.newBid)} pada ${data.productName}`;
-        tag = `auction-outbid-${data.auctionId}`;
+        tag = `auction-outbid-${data.auctionId}-${Date.now()}`;
         break;
 
       case 'won':
         title = 'Selamat! Anda Memenangkan Lelang';
         body = `Anda memenangkan lelang untuk ${data.productName} dengan bid ${this.formatPrice(data.winningBid)}`;
-        tag = `auction-won-${data.auctionId}`;
+        tag = `auction-won-${data.auctionId}-${Date.now()}`;
         break;
 
       case 'ending_soon':
         title = 'Lelang Akan Berakhir!';
         body = `Lelang untuk ${data.productName} akan berakhir dalam 5 detik`;
-        tag = `auction-ending-${data.auctionId}`;
+        tag = `auction-ending-${data.auctionId}-${Date.now()}`;
         break;
 
       default:
         title = 'Notifikasi Lelang';
         body = 'Anda memiliki update lelang';
-        tag = `auction-${data.auctionId}`;
+        tag = `auction-${data.auctionId}-${Date.now()}`;
     }
 
     const payload = {
@@ -266,7 +266,7 @@ class PushService {
       title: 'Update Order',
       body: statusMessages[data.status] || 'Status order Anda telah berubah',
       icon: '/favicon.ico',
-      tag: `order-${data.orderId}`,
+      tag: `order-${data.orderId}-${Date.now()}`,
       type: 'order',
       data: {
         type: 'order',
@@ -286,7 +286,7 @@ class PushService {
       title: `Pesan Baru dari ${data.senderName}`,
       body: data.message,
       icon: '/favicon.ico',
-      tag: `chat-${data.roomId}`,
+      tag: `chat-${data.roomId}-${Date.now()}`,
       type: 'chat',
       data: {
         type: 'chat',

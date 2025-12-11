@@ -23,6 +23,7 @@ const AuctionDetail = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cartCount, setCartCount] = useState(0);
   const [balance, setBalance] = useState(0);
+  const [toast, setToast] = useState({ show: false, message: '', type: '' });
 
   // WebSocket connection
   const { socket, isConnected } = useWebSocket();
@@ -353,7 +354,7 @@ const AuctionDetail = () => {
       }));
       
       // Show toast notification
-      alert(`Anda telah di-outbid oleh ${data.bidderName}! Bid baru: ${formatPrice(data.newBid)}`);
+      showToast(`Anda telah di-outbid oleh ${data.bidderName}! Bid baru: ${formatPrice(data.newBid)}`, 'success');
     }
   });
 
@@ -455,7 +456,7 @@ const AuctionDetail = () => {
         balance: prev.balance - amount,
       }));
 
-      alert('Bid berhasil ditempatkan!');
+      showToast('Bid berhasil ditempatkan!', 'success');
     } catch (error) {
       alert(error.message);
     } finally {
@@ -557,6 +558,13 @@ const AuctionDetail = () => {
     if (diffMins < 60) return `${diffMins} menit lalu`;
     if (diffHours < 24) return `${diffHours} jam lalu`;
     return `${diffDays} hari lalu`;
+  };
+
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    setTimeout(() => {
+      setToast({ show: false, message: '', type: '' });
+    }, 2000);
   };
 
   const isSeller = currentUser && auction && auction.sellerId === currentUser.user_id;
@@ -860,6 +868,34 @@ const AuctionDetail = () => {
                 Ya, Batalkan
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast.show && (
+        <div
+          className="fixed top-16 right-4 left-4 sm:left-auto z-50 animate-slide-in"
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+        >
+          <div
+            className={`px-4 sm:px-6 py-3 sm:py-4 rounded-lg shadow-lg ${
+              toast.type === 'success' ? 'bg-[#42b549]' : 'bg-[#e74c3c]'
+            } text-white max-w-md mx-auto sm:mx-0 flex items-start gap-3`}
+            style={{ fontFamily: "var(--font-secondary)" }}
+          >
+            {toast.type === 'success' ? (
+              <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+            )}
+            <span className="text-sm sm:text-base">{toast.message}</span>
           </div>
         </div>
       )}
