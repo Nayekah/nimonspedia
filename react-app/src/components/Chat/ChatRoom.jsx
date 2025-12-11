@@ -282,6 +282,15 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                         return msg;
                     });
                     if (!replaced) {
+                        const exists = updated.some(
+                            msg =>
+                                msg.message_id &&
+                                normalizedData.message_id &&
+                                msg.message_id === normalizedData.message_id
+                        );
+                        if (exists) {
+                            return updated;
+                        }
                         return [...updated, normalizedData];
                     }
                     return updated;

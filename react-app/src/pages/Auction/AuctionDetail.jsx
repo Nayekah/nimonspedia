@@ -340,6 +340,18 @@ const AuctionDetail = () => {
         ...prev,
         status: 'cancelled',
       }));
+
+      // If user had a bid, refund their balance
+      if (data.refundedBids && currentUser) {
+        const userRefund = data.refundedBids.find(r => r.bidderId === currentUser.user_id);
+        if (userRefund) {
+          setCurrentUser(prev => ({
+            ...prev,
+            balance: prev.balance + userRefund.amount,
+          }));
+          setBalance(prev => prev + userRefund.amount);
+        }
+      }
     }
   });
 

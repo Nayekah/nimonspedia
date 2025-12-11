@@ -19,6 +19,18 @@
         <div id="productContent" class="seller-hidden">
             <section class="seller-card products-header">
                 <div id="productAlert" class="seller-alert seller-hidden"></div>
+                <!-- Product Tabs -->
+                <div class="product-tabs">
+                    <button type="button" class="product-tab active" data-tab="all" id="tabAll">
+                        Semua Produk
+                    </button>
+                    <button type="button" class="product-tab" data-tab="auctioned" id="tabAuctioned">
+                        Sedang Dilelang
+                    </button>
+                    <button type="button" class="product-tab" data-tab="history" id="tabHistory">
+                        Riwayat Lelang
+                    </button>
+                </div>
                 <div class="product-toolbar">
                     <div class="product-search">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -173,6 +185,7 @@
     <div id="app-toast" class="app-toast" role="alert" aria-live="assertive" aria-atomic="true">
         <span class="app-toast__message"></span>
     </div>
+    <script src="/socket.io/socket.io.js"></script>
     <script src="/js/config.js"></script>
     <script src="/js/ajax-utils.js"></script>
     <script src="/js/template-loader.js"></script>

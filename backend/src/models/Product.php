@@ -113,6 +113,7 @@ class Product {
             LEFT JOIN (
                 SELECT DISTINCT ON (product_id) product_id, auction_id
                 FROM auctions
+                WHERE status IN ('scheduled', 'active', 'ended')
                 ORDER BY product_id, created_at DESC
             ) a ON p.product_id = a.product_id
             LEFT JOIN auctions active_auction ON p.product_id = active_auction.product_id AND active_auction.status IN ('scheduled', 'active')
