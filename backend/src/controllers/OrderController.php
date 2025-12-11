@@ -674,6 +674,9 @@ class OrderController extends Controller {
                 ");
                 $stmt->execute([$order['total_price'], $order['store_id']]);
                 
+                // Send push notification to seller
+                $this->sendOrderNotification($order['seller_id'], $id, 'received');
+                
                 // Commit transaction
                 $db->commit();
                 

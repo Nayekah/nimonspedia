@@ -3,6 +3,75 @@ const router = express.Router();
 const pushService = require('../services/pushService');
 const { verifySession } = require('../utils/sessionVerifier');
 
+// Send order notification 
+router.post('/order-notification', async (req, res) => {
+  try {
+    const { userId, orderId, status } = req.body;
+
+    if (!userId || !orderId || !status) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required fields: userId, orderId, status',
+      });
+    }
+
+    const result = await pushService.sendOrderNotification(userId, { orderId, status });
+
+    res.json({
+      success: true,
+      message: 'Order notification sent',
+      data: result,
+    });
+  } catch (error) {
+    console.error('[Push API] Error sending order notification:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to send order notification',
+    });
+  }
+});
+
+// Send order notification (called by PHP backend)
+router.post('/send-order', async (req, res) => {
+  try {
+    const { userId, orderId, status } = req.body;
+
+    if (!userId || !orderId || !status) {
+      return res.status(400).json({
+        success: false,
+        message: 'userId, orderId, and status are required',
+      });
+    }
+
+    const result = await pushService.sendOrderNotification(userId, {
+      orderId,
+      status,
+    });
+
+    res.json({
+      success: true,
+      message: 'Order notification sent',
+      data: result,
+    });
+  } catch (error) {
+    console.error('[Internal Push API] Error sending order notification:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to send order notification',
+    });
+  }
+});
+
+// Get VAPID public key
+router.get('/vapid-public-key', (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      publicKey: process.env.VAPID_PUBLIC_KEY,
+    },
+  });
+});
+
 // Middleware to verify session for all routes
 router.use(async (req, res, next) => {
   const sessionCookie = req.cookies[process.env.SESSION_COOKIE_NAME || 'NIMONSPEDIA_SESSION'];
@@ -17,16 +86,6 @@ router.use(async (req, res, next) => {
 
   req.user = user;
   next();
-});
-
-// Get VAPID public key
-router.get('/vapid-public-key', (req, res) => {
-  res.json({
-    success: true,
-    data: {
-      publicKey: process.env.VAPID_PUBLIC_KEY,
-    },
-  });
 });
 
 // Subscribe to push notifications
