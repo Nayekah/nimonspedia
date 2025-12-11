@@ -272,6 +272,7 @@ CREATE TABLE chat_messages (
     content TEXT NOT NULL,
     product_id INTEGER REFERENCES products(product_id) ON DELETE SET NULL,
     is_read BOOLEAN DEFAULT FALSE,
+    delivered_at TIMESTAMP DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (store_id, buyer_id) REFERENCES chat_rooms(store_id, buyer_id) ON DELETE CASCADE
 );
@@ -280,6 +281,7 @@ CREATE INDEX idx_chat_rooms_buyer ON chat_rooms(buyer_id);
 CREATE INDEX idx_chat_rooms_store ON chat_rooms(store_id);
 CREATE INDEX idx_chat_messages_room ON chat_messages(store_id, buyer_id);
 CREATE INDEX idx_chat_messages_sender ON chat_messages(sender_id);
+CREATE INDEX idx_chat_messages_delivered ON chat_messages(delivered_at);
 
 -- Push Notification Tables
 CREATE TABLE push_subscriptions (

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import useWebSocket from '../../hooks/useWebSocket';
@@ -20,6 +20,14 @@ const ChatPage = () => {
     const [balance, setBalance] = useState(0);
     const storeIdParam = searchParams.get('store_id');
     const { socket, isConnected } = useWebSocket();
+
+    // Use ref to track selectedRoom without causing re-renders in socket listeners
+    const selectedRoomRef = useRef(null);
+
+    // Update ref whenever selectedRoom changes
+    useEffect(() => {
+        selectedRoomRef.current = selectedRoom;
+    }, [selectedRoom]);
 
     useEffect(() => {
         const fetchUser = async () => {
@@ -164,42 +172,103 @@ const ChatPage = () => {
 
     useEffect(() => {
         if (!socket) return;
-        const handleNewMessage = (data) => {
-            let roomFound = false;
+
+        const handleRoomUpdated = (data) => {
+            console.log('[ChatPage] room-updated event received:', data);
+
+            // Use functional update to avoid dependency on selectedRoom
             setRooms(prevRooms => {
+                let roomFound = false;
                 const updatedRooms = prevRooms.map(room => {
                     if (room.store_id === data.storeId && room.buyer_id === data.buyerId) {
                         roomFound = true;
+
+                        // Check if this room is currently selected by comparing IDs using ref
+                        const currentlySelected = selectedRoomRef.current;
+                        const isCurrentlySelected = currentlySelected?.store_id === data.storeId && currentlySelected?.buyer_id === data.buyerId;
+                        const isOwnMessage = data.senderId === user?.user_id;
+
                         return {
                             ...room,
-                            last_message_content: data.content,
-                            last_message_at: data.created_at,
-                            unread_count: selectedRoom?.store_id === data.storeId && selectedRoom?.buyer_id === data.buyerId
-                                ? room.unread_count
-                                : (room.unread_count || 0) + 1
+                            last_message_content: data.lastMessage,
+                            last_message_at: data.lastMessageAt,
+                            // Only increment unread count if:
+                            // 1. Room is not currently selected
+                            // 2. Message is not from current user
+                            // Ensure unread_count is always a number
+                            unread_count: isCurrentlySelected || isOwnMessage
+                                ? parseInt(room.unread_count) || 0
+                                : (parseInt(room.unread_count) || 0) + 1
                         };
                     }
                     return room;
                 });
+
                 if (!roomFound) {
+                    console.log('[ChatPage] Room not found in sidebar, fetching rooms...');
+                    fetchRooms();
                     return prevRooms;
                 }
-                return updatedRooms.sort((a, b) => {
-                    const timeA = new Date(a.last_message_at || 0);
-                    const timeB = new Date(b.last_message_at || 0);
+
+                // Sort by last_message_at (newest first)
+                const sortedRooms = updatedRooms.sort((a, b) => {
+                    const timeA = new Date(a.last_message_at || 0).getTime();
+                    const timeB = new Date(b.last_message_at || 0).getTime();
                     return timeB - timeA;
                 });
+                console.log('[ChatPage] Rooms sorted, newest first:', sortedRooms.map(r => ({
+                    store: r.store_name || r.buyer_name,
+                    time: r.last_message_at
+                })));
+                return sortedRooms;
             });
-            if (!roomFound) {
-                fetchRooms();
+        };
+
+        const handleNewMessage = (data) => {
+            // This is now primarily for handling sender_id info
+            if (data.sender_id) {
+                handleRoomUpdated({
+                    storeId: data.storeId,
+                    buyerId: data.buyerId,
+                    lastMessage: data.content,
+                    lastMessageAt: data.created_at,
+                    senderId: data.sender_id
+                });
             }
         };
+
+        const handleMessagesRead = (data) => {
+            // When recipient reads messages, update the sidebar for sender
+            console.log('[ChatPage] messages-read event received:', data);
+            if (data.storeId && data.buyerId) {
+                // No need to update anything in sidebar for read status
+                // Just log for debugging
+            }
+        };
+
+        socket.on('room-updated', handleRoomUpdated);
         socket.on('new-message', handleNewMessage);
-        return () => socket.off('new-message', handleNewMessage);
-    }, [socket, selectedRoom, fetchRooms]);
+        socket.on('messages-read', handleMessagesRead);
+
+        return () => {
+            socket.off('room-updated', handleRoomUpdated);
+            socket.off('new-message', handleNewMessage);
+            socket.off('messages-read', handleMessagesRead);
+        };
+    }, [socket, fetchRooms, user]);
 
     const handleSelectRoom = (room) => {
         setSelectedRoom(room);
+
+        // Reset unread count for the selected room immediately
+        setRooms(prevRooms =>
+            prevRooms.map(r =>
+                r.store_id === room.store_id && r.buyer_id === room.buyer_id
+                    ? { ...r, unread_count: 0 }
+                    : r
+            )
+        );
+
         if (user && user.role === 'BUYER') {
             setSearchParams({ store_id: room.store_id });
         }
@@ -232,7 +301,7 @@ const ChatPage = () => {
                     </div>
                 </div>
             )}
-            <div className="chat-container">
+            <div className={`chat-container ${selectedRoom ? 'room-selected' : ''}`}>
                 <ChatSidebar
                     user={user}
                     rooms={rooms}
@@ -248,6 +317,7 @@ const ChatPage = () => {
                     room={selectedRoom}
                     socket={socket}
                     connected={isConnected}
+                    onBack={() => setSelectedRoom(null)}
                 />
             </div>
         </div>

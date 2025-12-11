@@ -49,6 +49,10 @@ $router->post('/api/seller/orders/{orderId}/ship', [SellerOrderController::class
 $router->get('/api/push-preferences', [PushPreferenceController::class, 'show'], [AuthMiddleware::class]);
 $router->put('/api/push-preferences', [PushPreferenceController::class, 'update'], [AuthMiddleware::class]);
 
+// Upload routes
+$router->post('/api/upload/chat-image', [UploadController::class, 'uploadChatImage'], [AuthMiddleware::class]);
+$router->post('/api/upload/product-image', [UploadController::class, 'uploadProductImage'], [AuthMiddleware::class, SellerMiddleware::class]);
+
 $router->get('/api/auctions', [AuctionController::class, 'index']);
 $router->post('/api/seller/auctions', [AuctionController::class, 'create'], [AuthMiddleware::class, SellerMiddleware::class, AuctionFeatureFlagMiddleware::class]);
 $router->get('/api/auctions/product/{productId}', [AuctionController::class, 'getByProduct']);

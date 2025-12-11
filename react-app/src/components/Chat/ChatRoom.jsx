@@ -55,7 +55,7 @@ const dataUrlToBlob = (dataUrl) => {
     return new Blob([bytes], { type: mime });
 };
 
-const ChatRoom = ({ user, room, socket, connected }) => {
+const ChatRoom = ({ user, room, socket, connected, onBack }) => {
     const [messages, setMessages] = useState([]);
     const [inputMessage, setInputMessage] = useState('');
     const [loading, setLoading] = useState(false);
@@ -80,22 +80,40 @@ const ChatRoom = ({ user, room, socket, connected }) => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, []);
 
-    const normalizeMessage = useCallback((msg) => ({
-        ...msg,
-        localStatus: msg.sender_id === user?.user_id ? 'delivered' : 'received'
-    }), [user]);
+    const normalizeMessage = useCallback((msg) => {
+        // Don't override localStatus if it already exists (for optimistic messages)
+        if (msg.localStatus) {
+            return msg;
+        }
+        return {
+            ...msg,
+            localStatus: msg.sender_id === user?.user_id ? 'delivered' : 'received'
+        };
+    }, [user]);
 
     const normalizeBatch = useCallback((batch) => batch.map(normalizeMessage), [normalizeMessage]);
 
     const getMessageStatusMeta = useCallback((msg) => {
         if (!user || msg.sender_id !== user.user_id) return null;
+
+        // Local status for optimistic updates (queued, sending)
         if (msg.localStatus === 'queued' || msg.localStatus === 'sending') {
             return { label: '\u2713', variant: 'single' };
         }
+
+        // Server statuses
+        // 1. Read (blue double checkmark) - highest priority
         if (msg.is_read) {
             return { label: '\u2713\u2713', variant: 'read' };
         }
-        return { label: '\u2713\u2713', variant: 'double' };
+
+        // 2. Delivered but not read (gray double checkmark)
+        if (msg.delivered_at) {
+            return { label: '\u2713\u2713', variant: 'double' };
+        }
+
+        // 3. Sent but not delivered (gray single checkmark)
+        return { label: '\u2713', variant: 'single' };
     }, [user]);
 
     const queuePendingMessage = useCallback((entry) => {
@@ -264,43 +282,109 @@ const ChatRoom = ({ user, room, socket, connected }) => {
         if (!socket) return;
         const handleNewMessage = (data) => {
             if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
+                console.log('[ChatRoom] new-message received:', data);
                 const normalizedData = normalizeMessage({
                     ...data,
                     created_at: data.created_at || new Date().toISOString()
                 });
-                setMessages(prev => {
-                    let replaced = false;
-                    const updated = prev.map(msg => {
-                        if (
-                            normalizedData.clientMessageId &&
-                            msg.clientMessageId &&
-                            msg.clientMessageId === normalizedData.clientMessageId
-                        ) {
-                            replaced = true;
-                            return { ...msg, ...normalizedData };
-                        }
-                        return msg;
+
+                // If message is from other user and we're in this room, mark as read immediately
+                if (data.sender_id !== user?.user_id && socket && room) {
+                    console.log('[ChatRoom] Auto-marking message as read (active in room)');
+                    // Emit read event to server
+                    socket.emit('mark-as-read', {
+                        storeId: room.store_id,
+                        buyerId: room.buyer_id
                     });
-                    if (!replaced) {
-                        const exists = updated.some(
-                            msg =>
-                                msg.message_id &&
-                                normalizedData.message_id &&
-                                msg.message_id === normalizedData.message_id
-                        );
-                        if (exists) {
+                }
+
+                setMessages(prev => {
+                    // First, try to find by clientMessageId (for optimistic updates)
+                    if (normalizedData.clientMessageId) {
+                        const clientIndex = prev.findIndex(msg => msg.clientMessageId === normalizedData.clientMessageId);
+                        if (clientIndex !== -1) {
+                            // Replace optimistic message with server message
+                            const updated = [...prev];
+                            updated[clientIndex] = { ...prev[clientIndex], ...normalizedData };
+                            console.log('[ChatRoom] Replaced optimistic message with server message');
                             return updated;
                         }
-                        return [...updated, normalizedData];
                     }
-                    return updated;
+
+                    // Check if message already exists by message_id
+                    if (normalizedData.message_id) {
+                        const exists = prev.some(msg => msg.message_id === normalizedData.message_id);
+                        if (exists) {
+                            console.log('[ChatRoom] Message already exists, skipping');
+                            return prev;
+                        }
+                    }
+
+                    // Add new message
+                    console.log('[ChatRoom] Adding new message');
+                    return [...prev, normalizedData];
                 });
                 setTimeout(scrollToBottom, 100);
             }
         };
+
+        const handleMessagesDelivered = (data) => {
+            if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
+                console.log('[ChatRoom] messages-delivered event received');
+                setMessages(prev =>
+                    prev.map(msg => {
+                        // Mark messages as delivered if they were sent by current user and not yet delivered
+                        if (msg.sender_id === user?.user_id && !msg.delivered_at) {
+                            return { ...msg, delivered_at: new Date().toISOString() };
+                        }
+                        return msg;
+                    })
+                );
+            }
+        };
+
+        const handleMessagesRead = (data) => {
+            if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
+                console.log('[ChatRoom] messages-read event received');
+                setMessages(prev =>
+                    prev.map(msg => {
+                        // Mark messages as read if they were sent by current user
+                        if (msg.sender_id === user?.user_id && !msg.is_read) {
+                            return { ...msg, is_read: true };
+                        }
+                        return msg;
+                    })
+                );
+            }
+        };
+
+        const handleMessagesUndelivered = (data) => {
+            if (data.storeId === room?.store_id && data.buyerId === room?.buyer_id) {
+                console.log('[ChatRoom] messages-undelivered event received (recipient went offline)');
+                setMessages(prev =>
+                    prev.map(msg => {
+                        // Downgrade delivered messages to undelivered if sent by current user
+                        if (msg.sender_id === user?.user_id && msg.delivered_at && !msg.is_read) {
+                            return { ...msg, delivered_at: null };
+                        }
+                        return msg;
+                    })
+                );
+            }
+        };
+
         socket.on('new-message', handleNewMessage);
-        return () => socket.off('new-message', handleNewMessage);
-    }, [socket, room, normalizeMessage, scrollToBottom]);
+        socket.on('messages-delivered', handleMessagesDelivered);
+        socket.on('messages-read', handleMessagesRead);
+        socket.on('messages-undelivered', handleMessagesUndelivered);
+
+        return () => {
+            socket.off('new-message', handleNewMessage);
+            socket.off('messages-delivered', handleMessagesDelivered);
+            socket.off('messages-read', handleMessagesRead);
+            socket.off('messages-undelivered', handleMessagesUndelivered);
+        };
+    }, [socket, room, normalizeMessage, scrollToBottom, user]);
 
     useEffect(() => {
         if (!socket) return;
@@ -465,11 +549,13 @@ const ChatRoom = ({ user, room, socket, connected }) => {
         if (!room) return;
         try {
             const response = await axios.get(`/api/products`, {
-                params: { store_id: room.store_id, limit: 20 },
+                params: { store_id: room.store_id, limit: 50 },
                 withCredentials: true
             });
             if (response.data.success) {
-                setProducts(response.data.data.products || []);
+                const productsData = response.data.data.products || [];
+                console.log('[ChatRoom] Fetched products:', productsData);
+                setProducts(productsData);
             }
         } catch (err) {
             console.error('Failed to fetch products:', err);
@@ -478,7 +564,14 @@ const ChatRoom = ({ user, room, socket, connected }) => {
 
     const handleSendProduct = async (product) => {
         if (!room || !isAuthenticated) return;
-        const content = `Produk: ${product.name}`;
+
+        // Create content with product info
+        const content = JSON.stringify({
+            name: product.name,
+            price: product.price,
+            image_path: product.image_path || product.imagePath
+        });
+
         if (!isOnline || !socket) {
             const entry = {
                 id: generateClientMessageId(),
@@ -515,6 +608,39 @@ const ChatRoom = ({ user, room, socket, connected }) => {
         return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
     };
 
+    const formatDateSeparator = (timestamp) => {
+        if (!timestamp) return '';
+        const date = new Date(timestamp);
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        // Reset time to compare only dates
+        today.setHours(0, 0, 0, 0);
+        yesterday.setHours(0, 0, 0, 0);
+        date.setHours(0, 0, 0, 0);
+
+        if (date.getTime() === today.getTime()) {
+            return 'Hari Ini';
+        } else if (date.getTime() === yesterday.getTime()) {
+            return 'Kemarin';
+        } else {
+            return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        }
+    };
+
+    const shouldShowDateSeparator = (currentMsg, prevMsg) => {
+        if (!prevMsg) return true;
+
+        const currentDate = new Date(currentMsg.created_at);
+        const prevDate = new Date(prevMsg.created_at);
+
+        currentDate.setHours(0, 0, 0, 0);
+        prevDate.setHours(0, 0, 0, 0);
+
+        return currentDate.getTime() !== prevDate.getTime();
+    };
+
     const renderMessage = (msg) => {
         const isOwn = msg.sender_id === user.user_id;
         const statusMeta = getMessageStatusMeta(msg);
@@ -542,22 +668,41 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                             )}
                         </div>
                     )}
-                    {msg.message_type === 'item_preview' && (
-                        <div className="message-product">
-                            <div className="product-preview-card">
-                                <p className="product-name">{msg.content}</p>
-                                {msg.product_id && (
-                                    <a href={`/product/${msg.product_id}`} className="view-product-link">
-                                        Lihat Produk
-                                    </a>
+                    {msg.message_type === 'item_preview' && (() => {
+                        let productData;
+                        try {
+                            productData = JSON.parse(msg.content);
+                        } catch {
+                            // Fallback for old format
+                            productData = { name: msg.content };
+                        }
+                        return (
+                            <div className="message-product">
+                                <div className="product-preview-card">
+                                    {productData.image_path && (
+                                        <div className="product-preview-image">
+                                            <img src={resolveMediaUrl(productData.image_path)} alt={productData.name} />
+                                        </div>
+                                    )}
+                                    <div className="product-preview-info">
+                                        <p className="product-name">{productData.name}</p>
+                                        {productData.price && (
+                                            <p className="product-price">Rp {Number(productData.price).toLocaleString('id-ID')}</p>
+                                        )}
+                                    </div>
+                                    {msg.product_id && (
+                                        <a href={`/product/${msg.product_id}`} className="view-product-link" target="_blank" rel="noopener noreferrer">
+                                            Lihat Produk →
+                                        </a>
+                                    )}
+                                </div>
+                                <span className="message-time">{formatTime(msg.created_at)}</span>
+                                {statusMeta && (
+                                    <span className={`message-status ${statusMeta.variant}`}>{statusMeta.label}</span>
                                 )}
                             </div>
-                            <span className="message-time">{formatTime(msg.created_at)}</span>
-                            {statusMeta && (
-                                <span className={`message-status ${statusMeta.variant}`}>{statusMeta.label}</span>
-                            )}
-                        </div>
-                    )}
+                        );
+                    })()}
                 </div>
             </div>
         );
@@ -578,6 +723,13 @@ const ChatRoom = ({ user, room, socket, connected }) => {
     return (
         <div className="chat-room">
             <div className="chat-room-header">
+                {onBack && (
+                    <button className="back-button" onClick={onBack} title="Kembali">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M19 12H5M12 19l-7-7 7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
+                    </button>
+                )}
                 <div className="room-header-info">
                     <div className="room-avatar-small">
                         {resolveMediaUrl(
@@ -629,7 +781,20 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                         <p>Belum ada pesan. Mulai percakapan!</p>
                     </div>
                 ) : (
-                    messages.map((msg) => renderMessage(msg))
+                    messages.map((msg, index) => {
+                        const prevMsg = index > 0 ? messages[index - 1] : null;
+                        const showDateSeparator = shouldShowDateSeparator(msg, prevMsg);
+                        return (
+                            <div key={msg.message_id || msg.clientMessageId}>
+                                {showDateSeparator && (
+                                    <div className="date-separator">
+                                        <span className="date-separator-text">{formatDateSeparator(msg.created_at)}</span>
+                                    </div>
+                                )}
+                                {renderMessage(msg)}
+                            </div>
+                        );
+                    })
                 )}
                 {typingStatus && (
                     <div className="typing-indicator">
@@ -727,11 +892,25 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                                             className="product-card"
                                             onClick={() => handleSendProduct(product)}
                                         >
-                                            {product.image_path && (
-                                                <img src={`/uploads/${product.image_path}`} alt={product.name} />
+                                            {(product.image_path || product.imagePath) ? (
+                                                <img
+                                                    src={resolveMediaUrl(product.image_path || product.imagePath)}
+                                                    alt={product.name}
+                                                    onError={(e) => {
+                                                        e.target.style.display = 'none';
+                                                    }}
+                                                />
+                                            ) : (
+                                                <div className="product-placeholder">
+                                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                        <rect x="3" y="3" width="18" height="18" rx="2" strokeWidth="2"/>
+                                                        <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+                                                        <path d="m21 15-5-5L5 21" strokeWidth="2" strokeLinecap="round"/>
+                                                    </svg>
+                                                </div>
                                             )}
                                             <h4>{product.name}</h4>
-                                            <p className="product-price">Rp {product.price.toLocaleString('id-ID')}</p>
+                                            <p className="product-price">Rp {Number(product.price || 0).toLocaleString('id-ID')}</p>
                                         </div>
                                     ))}
                                 </div>

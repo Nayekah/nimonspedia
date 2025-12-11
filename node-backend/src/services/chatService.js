@@ -114,23 +114,19 @@ class ChatService {
         try {
             await client.query('BEGIN');
             const roomResult = await client.query(
-                `INSERT INTO chat_rooms (store_id, buyer_id, created_at, updated_at) 
-                 VALUES ($1, $2, NOW(), NOW())
-                 ON CONFLICT (store_id, buyer_id) DO NOTHING
+                `INSERT INTO chat_rooms (store_id, buyer_id, created_at, updated_at, last_message_at)
+                 VALUES ($1, $2, NOW(), NOW(), NOW())
+                 ON CONFLICT (store_id, buyer_id) DO UPDATE
+                 SET last_message_at = NOW(), updated_at = NOW()
                  RETURNING store_id`,
                 [storeId, buyerId]
             );
-            if (roomResult.rowCount === 0) {
-                await client.query(
-                    'UPDATE chat_rooms SET last_message_at = NOW(), updated_at = NOW() WHERE store_id = $1 AND buyer_id = $2',
-                    [storeId, buyerId]
-                );
-            }
-            // Insert the new message
+
+            // Insert the new message with delivered_at set to NULL initially
             const messageSql = `
-                INSERT INTO chat_messages (store_id, buyer_id, sender_id, message_type, content, product_id, is_read, created_at)
-                VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW())
-                RETURNING message_id, created_at, content, sender_id, message_type, product_id, is_read
+                INSERT INTO chat_messages (store_id, buyer_id, sender_id, message_type, content, product_id, is_read, delivered_at, created_at)
+                VALUES ($1, $2, $3, $4, $5, $6, FALSE, NULL, NOW())
+                RETURNING message_id, created_at, content, sender_id, message_type, product_id, is_read, delivered_at
             `;
             const messageResult = await client.query(
                 messageSql,
@@ -144,6 +140,50 @@ class ChatService {
             throw error;
         } finally {
             client.release();
+        }
+    }
+
+    /* Mark messages as delivered when recipient comes online */
+    async markMessagesAsDelivered(storeId, buyerId, recipientId) {
+        try {
+            const result = await pool.query(
+                `UPDATE chat_messages
+                 SET delivered_at = NOW()
+                 WHERE store_id = $1 AND buyer_id = $2
+                 AND sender_id != $3
+                 AND delivered_at IS NULL`,
+                [storeId, buyerId, recipientId]
+            );
+            return result.rowCount;
+        } catch (error) {
+            console.error('[ChatService] Error marking messages as delivered:', error);
+            throw error;
+        }
+    }
+
+    /* Downgrade delivered messages to undelivered when recipient goes offline */
+    async downgradeDeliveredMessages(userId) {
+        try {
+            // Find all messages sent TO this user that are delivered but not read
+            const result = await pool.query(
+                `UPDATE chat_messages cm
+                 SET delivered_at = NULL
+                 FROM chat_rooms cr
+                 LEFT JOIN stores s ON cr.store_id = s.store_id
+                 WHERE cm.store_id = cr.store_id AND cm.buyer_id = cr.buyer_id
+                 AND cm.delivered_at IS NOT NULL
+                 AND cm.is_read = FALSE
+                 AND (
+                    (cr.buyer_id = $1 AND cm.sender_id = s.user_id) OR
+                    (s.user_id = $1 AND cm.sender_id = cr.buyer_id)
+                 )
+                 RETURNING cm.store_id, cm.buyer_id, cm.sender_id`,
+                [userId]
+            );
+            return result.rows;
+        } catch (error) {
+            console.error('[ChatService] Error downgrading delivered messages:', error);
+            throw error;
         }
     }
 
