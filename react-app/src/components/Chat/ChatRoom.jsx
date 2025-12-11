@@ -594,10 +594,12 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                             {resolveMediaUrl(msg.content) && (
                                 <img src={resolveMediaUrl(msg.content)} alt="Chat" />
                             )}
-                            <span className="message-time">{formatTime(msg.created_at)}</span>
-                            {statusMeta && (
-                                <span className={`message-status ${statusMeta.variant}`}>{statusMeta.label}</span>
-                            )}
+                            <div className="message-meta-container">
+                                <span className="message-time">{formatTime(msg.created_at)}</span>
+                                {statusMeta && (
+                                    <span className={`message-status ${statusMeta.variant}`}>{statusMeta.label}</span>
+                                )}
+                            </div>
                         </div>
                     )}
                     {msg.message_type === 'item_preview' && (
@@ -610,10 +612,12 @@ const ChatRoom = ({ user, room, socket, connected }) => {
                                     </a>
                                 )}
                             </div>
-                            <span className="message-time">{formatTime(msg.created_at)}</span>
-                            {statusMeta && (
-                                <span className={`message-status ${statusMeta.variant}`}>{statusMeta.label}</span>
-                            )}
+                            <div className="message-meta-container">
+                                <span className="message-time">{formatTime(msg.created_at)}</span>
+                                {statusMeta && (
+                                    <span className={`message-status ${statusMeta.variant}`}>{statusMeta.label}</span>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>

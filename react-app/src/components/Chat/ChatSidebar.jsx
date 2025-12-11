@@ -129,6 +129,9 @@ const ChatSidebar = ({ user, rooms, selectedRoom, onSelectRoom, searchQuery, onS
 
     const truncateMessage = (message, maxLength = 50) => {
         if (!message) return 'Belum ada pesan';
+        if (message.includes('/uploads/') || message.startsWith('data:image')) {
+            return '📷 Gambar Terkirim';
+        }
         if (message.length <= maxLength) return message;
         return message.substring(0, maxLength) + '...';
     };
