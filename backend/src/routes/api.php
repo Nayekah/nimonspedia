@@ -55,4 +55,6 @@ $router->get('/api/auctions/product/{productId}', [AuctionController::class, 'ge
 
 $router->post('/profile/update', [UserController::class, 'updateProfileForm'], [AuthMiddleware::class, BuyerMiddleware::class]);
 $router->post('/checkout', [OrderController::class, 'checkoutForm'], [AuthMiddleware::class, BuyerMiddleware::class, CheckoutFeatureFlagMiddleware::class]);
+
+$router->post('/api/upload/chat-image', [UploadController::class, 'handleChatImageUpload'], [AuthMiddleware::class]);
 ?>
