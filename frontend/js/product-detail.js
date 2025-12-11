@@ -41,6 +41,11 @@
   let currentProduct = null;
   let isGuest = true;
   let currentUser = null;
+  let featureFlags = {
+    checkout_enabled: true,
+    chat_enabled: true,
+    auction_enabled: true
+  };
 
     function getProductId() {
     const params = new URLSearchParams(window.location.search);
@@ -74,6 +79,37 @@
     }, 3000);
   }
 
+  function getFeatureFlags() {
+    return AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+      credentials: true
+    })
+    .then(function(response) {
+      if (response.data.success && response.data.data) {
+        var rawFlags = response.data.data.flags;
+        var flags = {};
+        for (var key in rawFlags) {
+          if (rawFlags.hasOwnProperty(key)) {
+            flags[key] = typeof rawFlags[key] === 'object' ? rawFlags[key].enabled : rawFlags[key];
+          }
+        }
+        return flags;
+      }
+      return {
+        checkout_enabled: true,
+        chat_enabled: true,
+        auction_enabled: true
+      };
+    })
+    .catch(function(error) {
+      console.error('[Feature Flags] Error:', error);
+      return {
+        checkout_enabled: true,
+        chat_enabled: true,
+        auction_enabled: true
+      };
+    });
+  }
+
   // Update quantity controls
   function updateQuantityControls(maxStock) {
     const currentQty = parseInt(elements.quantity.value) || 1;
@@ -85,7 +121,7 @@
     elements.decreaseQty.disabled = currentQty <= 1;
     elements.increaseQty.disabled = currentQty >= max;
     
-    elements.addToCartBtn.disabled = maxStock === 0 || currentQty < 1 || currentQty > max;
+    elements.addToCartBtn.disabled = maxStock === 0 || currentQty < 1 || currentQty > max || !featureFlags.checkout_enabled;
   }
 
   // Load product data
@@ -191,14 +227,28 @@
     
     checkProductAuction(product.id || product.product_id);
     
-    // Update cart section based on auth status
-    if (!isGuest) {
+    // Update cart section based on auth status and feature flags
+    if (!isGuest && featureFlags.checkout_enabled) {
       elements.addToCartSection.classList.remove('hidden');
       elements.guestMessage.classList.add('hidden');
       updateQuantityControls(stock);
+      // Reset button text
+      const btnText = elements.addToCartBtn.querySelector('.btn-text');
+      if (btnText) btnText.textContent = 'Tambah ke Keranjang';
+    } else if (!isGuest && !featureFlags.checkout_enabled) {
+      elements.addToCartSection.classList.add('hidden');
+      elements.guestMessage.classList.remove('hidden');
+      elements.guestMessage.textContent = 'Fitur checkout sedang dinonaktifkan';
+      // Update button text
+      const btnText = elements.addToCartBtn.querySelector('.btn-text');
+      if (btnText) btnText.textContent = 'Checkout Dinonaktifkan';
     } else {
       elements.addToCartSection.classList.add('hidden');
       elements.guestMessage.classList.remove('hidden');
+      elements.guestMessage.textContent = 'Silakan login untuk menambahkan ke keranjang';
+      // Reset button text
+      const btnText = elements.addToCartBtn.querySelector('.btn-text');
+      if (btnText) btnText.textContent = 'Tambah ke Keranjang';
     }
   }
 
@@ -360,9 +410,20 @@
         // Load cart count for logged in user
         loadCartCount();
         loadCartCount();
+        
+        // Fetch feature flags asynchronously (don't block product loading)
+        getFeatureFlags().then(flags => {
+          featureFlags = flags;
+
+          if (currentProduct) {
+            renderProduct(currentProduct);
+          }
+        }).catch((error) => {
+          console.warn('[Product Detail] Feature flags unavailable, using defaults:', error);
+        });
       }
       
-      // Load product data
+      // Load product data (always happens regardless of feature flags)
       loadProduct();
     });
 

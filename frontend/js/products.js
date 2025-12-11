@@ -26,22 +26,15 @@
   let isFetching = false;
   let isGuest = true;
   let itemsPerPage = 12;
+  let featureFlags = {
+    checkout_enabled: true,
+    chat_enabled: true,
+    auction_enabled: true
+  };
 
   // ────────────────────────────────────────────────────────────────
   //  Sample Fallback Data
   // ────────────────────────────────────────────────────────────────
-  const sampleProducts = (() => {
-    const categories = ['Elektronik', 'Fashion', 'Rumah Tangga', 'Mainan'];
-    return Array.from({ length: 36 }, (_, i) => ({
-      id: i + 1,
-      name: `Produk Contoh ${i + 1}`,
-      price: Math.floor(10000 + Math.random() * 990000),
-      store: { id: (i % 5) + 1, name: `Toko ${(i % 5) + 1}` },
-      image: '/public/images/subaru.jpg',
-      category: categories[i % categories.length],
-      stock: i % 7 === 0 ? 0 : Math.floor(1 + Math.random() * 20),
-    }));
-  })();
 
   // ────────────────────────────────────────────────────────────────
   // Utility Functions
@@ -175,9 +168,14 @@
       
       if (item.stock === 0) {
         addBtn.disabled = true;
+        addBtn.textContent = 'Stok Habis';
       } else if (isGuest) {
         addBtn.disabled = true;
         addBtn.title = 'Silakan login untuk menambahkan ke keranjang';
+      } else if (!featureFlags.checkout_enabled) {
+        addBtn.disabled = true;
+        addBtn.title = 'Fitur checkout sedang dinonaktifkan';
+        addBtn.textContent = 'Checkout Dinonaktifkan';
       } else {
         addBtn.addEventListener('click', (e) => {
           e.preventDefault();
@@ -278,30 +276,24 @@
           total = res.total || items.length;
         }
 
-        applyFilterOptionsFromData(items.length ? items : sampleProducts);
         renderProducts(items, page, itemsPerPage, total);
       })
-      .catch(() => {
-        const all = sampleProducts;
-        applyFilterOptionsFromData(all);
-
-        const params = parseParams();
-        const filtered = all.filter((i) => {
-          const q = params.q?.toLowerCase();
-          if (q && !i.name.toLowerCase().includes(q)) return false;
-          if (params.category && i.category !== params.category) return false;
-          if (params.price_min && i.price < Number(params.price_min)) return false;
-          if (params.price_max && i.price > Number(params.price_max)) return false;
-          return true;
-        });
-
-        const start = (params.page - 1) * itemsPerPage;
-        const pageItems = filtered.slice(start, start + itemsPerPage);
-        renderProducts(pageItems, params.page, itemsPerPage, filtered.length);
-        
-        // Update product count display
+      .catch((error) => {
+        console.error('Failed to load products:', error);
+        elements.container.innerHTML = '';
+        elements.emptyState.classList.remove('hidden');
+        elements.emptyState.innerHTML = `
+          <div style="text-align: center; padding: 2rem;">
+            <h3>❌ Gagal memuat produk</h3>
+            <p>Silakan coba lagi nanti atau periksa koneksi internet Anda.</p>
+            <button onclick="window.location.reload()" class="btn-primary" style="margin-top: 1rem;">
+              Muat Ulang Halaman
+            </button>
+          </div>
+        `;
+        elements.pagination.innerHTML = '';
         if (elements.productsCount) {
-          elements.productsCount.textContent = `${filtered.length} produk`;
+          elements.productsCount.textContent = '0 produk';
         }
       })
       .finally(() => {
@@ -403,6 +395,37 @@
   }
 
 
+  function getFeatureFlags() {
+    return AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+      credentials: true
+    })
+    .then(function(response) {
+      if (response.data.success && response.data.data) {
+        var rawFlags = response.data.data.flags;
+        var flags = {};
+        for (var key in rawFlags) {
+          if (rawFlags.hasOwnProperty(key)) {
+            flags[key] = typeof rawFlags[key] === 'object' ? rawFlags[key].enabled : rawFlags[key];
+          }
+        }
+        return flags;
+      }
+      return {
+        checkout_enabled: true,
+        chat_enabled: true,
+        auction_enabled: true
+      };
+    })
+    .catch(function(error) {
+      console.error('[Feature Flags] Error:', error);
+      return {
+        checkout_enabled: true,
+        chat_enabled: true,
+        auction_enabled: true
+      };
+    });
+  }
+
   checkAuth().then((user) => {
     // Allow guest and buyers, but not sellers
     if (user && user.role === 'SELLER') {
@@ -417,10 +440,21 @@
     // Load cart count
     loadCartCount(user);
     
-    // Load categories
+    // Load categories and products first
     loadCategories();
+    loadProducts({ page: 1 });
     
-    const params = parseParams();
+    // Fetch feature flags asynchronously (don't block page load)
+    if (user) {
+      getFeatureFlags().then((flags) => {
+        featureFlags = flags;
+        // Re-render products with updated feature flags if needed
+        loadProducts({ page: 1 });
+      }).catch((error) => {
+        console.warn('[Products] Feature flags unavailable, using defaults:', error);
+        // Keep defaults, don't re-render
+      });
+    }    const params = parseParams();
 
     // Prefill controls
     elements.search.value = params.q || '';
