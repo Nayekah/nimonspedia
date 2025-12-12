@@ -55,6 +55,7 @@ class Product {
     public function getProductsByStore($storeId, $filters) {
         $search = $filters['search'] ?? '';
         $categoryId = $filters['category_id'] ?? null;
+        $tab = $filters['tab'] ?? 'all';
         $sortBy = $filters['sort_by'] ?? 'product_name';
         $sortOrder = strtoupper($filters['sort_order'] ?? 'ASC');
         $page = max(1, (int)($filters['page'] ?? 1));
@@ -72,6 +73,11 @@ class Product {
 
         $conditions = ["p.store_id = :storeId", "p.deleted_at IS NULL"];
         $params = ['storeId' => $storeId];
+
+        // Filter by tab
+        if ($tab === 'auctioned') {
+            $conditions[] = "EXISTS (SELECT 1 FROM auctions a WHERE a.product_id = p.product_id AND a.status IN ('scheduled', 'active'))";
+        }
 
         if ($search !== '') {
             $conditions[] = "LOWER(p.product_name) LIKE :search";
@@ -392,6 +398,76 @@ class Product {
                 WHERE product_id = ?";
         $stmt = $db->prepare($sql);
         return $stmt->execute([$quantity, $productId]);
+    }
+
+    public function getAuctionHistoryByStore($storeId, $filters) {
+        $search = $filters['search'] ?? '';
+        $page = max(1, (int)($filters['page'] ?? 1));
+        $perPage = max(1, min(50, (int)($filters['per_page'] ?? 10)));
+        $offset = ($page - 1) * $perPage;
+
+        $conditions = ["p.store_id = :storeId", "p.deleted_at IS NULL", "a.status IN ('ended', 'cancelled')"];
+        $params = ['storeId' => $storeId];
+
+        if ($search !== '') {
+            $conditions[] = "LOWER(p.product_name) LIKE :search";
+            $params['search'] = '%' . strtolower($search) . '%';
+        }
+
+        $whereClause = implode(' AND ', $conditions);
+
+        // Count total auctions
+        $countSql = "SELECT COUNT(a.auction_id) AS total
+                     FROM auctions a
+                     JOIN products p ON a.product_id = p.product_id
+                     WHERE $whereClause";
+        $stmt = $this->db->prepare($countSql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value);
+        }
+        $stmt->execute();
+        $total = (int)$stmt->fetch()['total'];
+
+        // Get auction history
+        $sql = "
+            SELECT
+                a.auction_id,
+                a.status AS auction_status,
+                p.product_id,
+                p.product_name,
+                p.price,
+                p.stock,
+                p.status,
+                p.main_image_path,
+                STRING_AGG(DISTINCT c.name, ', ') AS categories
+            FROM auctions a
+            JOIN products p ON a.product_id = p.product_id
+            LEFT JOIN category_items ci ON p.product_id = ci.product_id
+            LEFT JOIN categories c ON ci.category_id = c.category_id
+            WHERE $whereClause
+            GROUP BY a.auction_id, a.status, a.created_at, p.product_id, p.product_name, p.price, p.stock, p.status, p.main_image_path
+            ORDER BY a.created_at DESC
+            LIMIT :limit OFFSET :offset
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value);
+        }
+        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        $auctions = $stmt->fetchAll();
+
+        return [
+            'auctions' => $auctions,
+            'pagination' => [
+                'total' => $total,
+                'page' => $page,
+                'per_page' => $perPage,
+                'pages' => $perPage > 0 ? (int)ceil($total / $perPage) : 0
+            ]
+        ];
     }
 }
 ?>

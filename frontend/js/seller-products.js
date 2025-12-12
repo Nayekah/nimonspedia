@@ -323,6 +323,7 @@
         params.append('per_page', state.perPage);
         params.append('sort_by', state.sortBy);
         params.append('sort_order', state.sortOrder);
+        params.append('tab', state.activeTab); // Send active tab to backend
         if (state.search) {
             params.append('search', state.search);
         }
@@ -387,21 +388,8 @@
         elements.tableBody.innerHTML = '';
         elements.mobileContainer.innerHTML = '';
 
-        // Filter products based on active tab
-        let filteredProducts = products;
-        if (state.activeTab === 'auctioned') {
-            // Show only products with active or scheduled auctions
-            filteredProducts = products.filter(function(product) {
-                return product.has_active_auction === true;
-            });
-        } else if (state.activeTab === 'history') {
-            // Show only products with auction history (ended or cancelled)
-            filteredProducts = products.filter(function(product) {
-                return product.latest_auction_id &&
-                       product.latest_auction_status &&
-                       (product.latest_auction_status === 'ended' || product.latest_auction_status === 'cancelled');
-            });
-        }
+        // Backend already filters products based on tab, no need for client-side filtering
+        const filteredProducts = products;
 
         const hasFilters = hasActiveFilters();
         if (!filteredProducts || !filteredProducts.length) {
@@ -470,9 +458,13 @@
             }
             categoryCell.appendChild(categoryWrapper);
             row.appendChild(categoryCell);
+
+            // Price column (always show)
             const priceCell = document.createElement('td');
             priceCell.textContent = formatCurrency(product.price);
             row.appendChild(priceCell);
+
+            // Stock column (always show)
             const stockCell = document.createElement('td');
             stockCell.textContent = product.stock;
             if (product.stock < 10) {
@@ -480,32 +472,57 @@
             }
             row.appendChild(stockCell);
 
+            // Status column - changes based on tab and auction status
             const statusCell = document.createElement('td');
 
-            // Check if product has active auction
-            if (product.has_active_auction) {
+            // For history tab, show auction end status
+            if (state.activeTab === 'history') {
+                const statusBadge = document.createElement('span');
+                statusBadge.className = 'seller-badge';
+                if (product.latest_auction_status === 'ended') {
+                    statusBadge.classList.add('seller-badge-success');
+                    statusBadge.textContent = 'SELESAI';
+                } else if (product.latest_auction_status === 'cancelled') {
+                    statusBadge.classList.add('seller-badge-danger');
+                    statusBadge.textContent = 'DIBATALKAN';
+                }
+                statusCell.appendChild(statusBadge);
+            }
+            // For auctioned tab, show active auction status
+            else if (state.activeTab === 'auctioned') {
                 const auctionBadge = document.createElement('span');
                 auctionBadge.className = 'seller-badge seller-badge-info';
-                auctionBadge.textContent = 'DALAM LELANG';
+                auctionBadge.textContent = 'SEDANG DILELANG';
                 auctionBadge.style.backgroundColor = '#03ac0e';
                 auctionBadge.style.color = 'white';
                 statusCell.appendChild(auctionBadge);
-            } else {
-                const statusBadge = document.createElement('span');
-                let statusClass = 'seller-badge-success';
-                let statusText = 'Aman';
+            }
+            // For all tab, show stock status or active auction
+            else {
+                if (product.has_active_auction) {
+                    const auctionBadge = document.createElement('span');
+                    auctionBadge.className = 'seller-badge seller-badge-info';
+                    auctionBadge.textContent = 'DALAM LELANG';
+                    auctionBadge.style.backgroundColor = '#03ac0e';
+                    auctionBadge.style.color = 'white';
+                    statusCell.appendChild(auctionBadge);
+                } else {
+                    const statusBadge = document.createElement('span');
+                    let statusClass = 'seller-badge-success';
+                    let statusText = 'Aman';
 
-                if (product.stock === 0) {
-                    statusClass = 'seller-badge-danger';
-                    statusText = 'Habis';
-                } else if (product.stock < 10) {
-                    statusClass = 'seller-badge-warning';
-                    statusText = 'Menipis';
+                    if (product.stock === 0) {
+                        statusClass = 'seller-badge-danger';
+                        statusText = 'Habis';
+                    } else if (product.stock < 10) {
+                        statusClass = 'seller-badge-warning';
+                        statusText = 'Menipis';
+                    }
+
+                    statusBadge.className = 'seller-badge ' + statusClass;
+                    statusBadge.textContent = statusText;
+                    statusCell.appendChild(statusBadge);
                 }
-
-                statusBadge.className = 'seller-badge ' + statusClass;
-                statusBadge.textContent = statusText;
-                statusCell.appendChild(statusBadge);
             }
             row.appendChild(statusCell);
             const actionCell = document.createElement('td');
@@ -676,26 +693,45 @@
 
             const cardStatus = document.createElement('span');
 
-            // Check if product has active auction (mobile)
-            if (product.has_active_auction) {
+            // Status badge changes based on tab (mobile)
+            if (state.activeTab === 'history') {
+                // Show auction end status
+                cardStatus.className = 'seller-badge';
+                if (product.latest_auction_status === 'ended') {
+                    cardStatus.classList.add('seller-badge-success');
+                    cardStatus.textContent = 'SELESAI';
+                } else if (product.latest_auction_status === 'cancelled') {
+                    cardStatus.classList.add('seller-badge-danger');
+                    cardStatus.textContent = 'DIBATALKAN';
+                }
+            } else if (state.activeTab === 'auctioned') {
+                // Show active auction status
                 cardStatus.className = 'seller-badge seller-badge-info';
-                cardStatus.textContent = 'DALAM LELANG';
+                cardStatus.textContent = 'SEDANG DILELANG';
                 cardStatus.style.backgroundColor = '#03ac0e';
                 cardStatus.style.color = 'white';
             } else {
-                let cardStatusClass = 'seller-badge-success';
-                let cardStatusText = 'Aman';
+                // Show stock status or active auction for 'all' tab
+                if (product.has_active_auction) {
+                    cardStatus.className = 'seller-badge seller-badge-info';
+                    cardStatus.textContent = 'DALAM LELANG';
+                    cardStatus.style.backgroundColor = '#03ac0e';
+                    cardStatus.style.color = 'white';
+                } else {
+                    let cardStatusClass = 'seller-badge-success';
+                    let cardStatusText = 'Aman';
 
-                if (product.stock === 0) {
-                    cardStatusClass = 'seller-badge-danger';
-                    cardStatusText = 'Habis';
-                } else if (product.stock < 10) {
-                    cardStatusClass = 'seller-badge-warning';
-                    cardStatusText = 'Menipis';
+                    if (product.stock === 0) {
+                        cardStatusClass = 'seller-badge-danger';
+                        cardStatusText = 'Habis';
+                    } else if (product.stock < 10) {
+                        cardStatusClass = 'seller-badge-warning';
+                        cardStatusText = 'Menipis';
+                    }
+
+                    cardStatus.className = 'seller-badge ' + cardStatusClass;
+                    cardStatus.textContent = cardStatusText;
                 }
-
-                cardStatus.className = 'seller-badge ' + cardStatusClass;
-                cardStatus.textContent = cardStatusText;
             }
 
             cardTitle.appendChild(cardStatus);
@@ -706,6 +742,7 @@
             const cardBody = document.createElement('div');
             cardBody.className = 'product-card-body';
 
+            // Always show price and stock (mobile)
             const priceText = document.createElement('span');
             priceText.textContent = 'Harga: ' + formatCurrency(product.price);
             cardBody.appendChild(priceText);
