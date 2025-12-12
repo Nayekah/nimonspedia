@@ -22,7 +22,22 @@ class PushService {
     try {
       const { endpoint, keys } = subscription;
 
-      // Check if subscription already exists
+      // Check if this endpoint is already associated with a different user
+      const existingForOtherUser = await pool.query(
+        'SELECT user_id FROM push_subscriptions WHERE endpoint = $1 AND user_id != $2',
+        [endpoint, userId]
+      );
+
+      if (existingForOtherUser.rows.length > 0) {
+        // Remove the subscription from the other user (user switched accounts on same browser)
+        console.log(`[PushService] Endpoint ${endpoint} was associated with user ${existingForOtherUser.rows[0].user_id}, reassigning to user ${userId}`);
+        await pool.query(
+          'DELETE FROM push_subscriptions WHERE endpoint = $1 AND user_id != $2',
+          [endpoint, userId]
+        );
+      }
+
+      // Check if subscription already exists for this user
       const existing = await pool.query(
         'SELECT subscription_id FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2',
         [userId, endpoint]

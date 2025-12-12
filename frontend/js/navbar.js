@@ -229,6 +229,115 @@
         });
     }
 
+    // Sync push subscription with backend
+    function syncPushSubscription() {
+        // Check if browser supports push notifications
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+            console.log('[Push] Push notifications not supported');
+            return Promise.resolve();
+        }
+
+        return navigator.serviceWorker.ready.then(function(registration) {
+            return registration.pushManager.getSubscription();
+        }).then(function(existingSubscription) {
+            if (existingSubscription) {
+                // Send existing subscription to backend to ensure it's stored
+                console.log('[Push] Found existing subscription, syncing with backend...');
+                return fetch('/api/node/push/subscribe', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        subscription: existingSubscription.toJSON(),
+                    }),
+                }).then(function(response) {
+                    if (response.ok) {
+                        console.log('[Push] Subscription synced with backend');
+                    } else {
+                        console.error('[Push] Failed to sync subscription with backend');
+                    }
+                }).catch(function(error) {
+                    console.error('[Push] Error syncing subscription:', error);
+                });
+            } else {
+                // No existing subscription, check if user has preferences enabled for auto-subscribe
+                console.log('[Push] No existing subscription, checking preferences...');
+                return fetch('/api/node/push/preferences', {
+                    credentials: 'include',
+                }).then(function(prefsResponse) {
+                    if (prefsResponse.ok) {
+                        return prefsResponse.json();
+                    }
+                    throw new Error('Failed to fetch preferences');
+                }).then(function(prefsData) {
+                    const prefs = prefsData.data;
+                    const anyEnabled = prefs?.chat_enabled || prefs?.auction_enabled || prefs?.order_enabled;
+
+                    if (anyEnabled && Notification.permission === 'default') {
+                        // Auto-request permission and subscribe
+                        console.log('[Push] Auto-requesting permission...');
+                        return Notification.requestPermission().then(function(permission) {
+                            if (permission === 'granted') {
+                                return subscribeToPush();
+                            }
+                        });
+                    } else if (anyEnabled && Notification.permission === 'granted') {
+                        // Permission granted, subscribe
+                        console.log('[Push] Permission granted, subscribing...');
+                        return subscribeToPush();
+                    }
+                }).catch(function(error) {
+                    console.log('[Push] Error checking preferences:', error);
+                });
+            }
+        }).catch(function(error) {
+            console.error('[Push] Error in syncPushSubscription:', error);
+        });
+    }
+
+    // Subscribe to push notifications
+    function subscribeToPush() {
+        return navigator.serviceWorker.ready.then(function(registration) {
+            return fetch('/api/node/push/vapid-public-key', {
+                credentials: 'include',
+            });
+        }).then(function(vapidResponse) {
+            if (!vapidResponse.ok) {
+                throw new Error('Failed to fetch VAPID public key');
+            }
+            return vapidResponse.json();
+        }).then(function(vapidData) {
+            const vapidPublicKey = vapidData.data.publicKey;
+            return navigator.serviceWorker.ready.then(function(registration) {
+                return registration.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: vapidPublicKey,
+                });
+            });
+        }).then(function(subscription) {
+            return fetch('/api/node/push/subscribe', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    subscription: subscription.toJSON(),
+                }),
+            });
+        }).then(function(subscribeResponse) {
+            if (subscribeResponse.ok) {
+                console.log('[Push] Successfully subscribed');
+            } else {
+                console.error('[Push] Failed to save subscription');
+            }
+        }).catch(function(error) {
+            console.error('[Push] Error subscribing:', error);
+        });
+    }
+
     function enforcePageAccess(featureFlags) {
         const pathname = window.location.pathname;
 
@@ -712,6 +821,11 @@
             // Initialize WebSocket for authenticated users
             if (user && !socket) {
                 initSocket();
+            }
+
+            // Sync push subscription for authenticated users
+            if (user) {
+                syncPushSubscription();
             }
 
             if (user) {

@@ -117,8 +117,29 @@ export function usePushNotification() {
         // Step 2: Check if already subscribed to browser push
         const existingSubscription = await registration.pushManager.getSubscription();
         if (existingSubscription) {
-          console.log('[Push] Already subscribed to browser push');
-          setIsSubscribed(true);
+          console.log('[Push] Found existing browser subscription, syncing with backend...');
+          // Send existing subscription to backend to ensure it's stored
+          try {
+            const syncResponse = await fetch('/api/node/push/subscribe', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              credentials: 'include',
+              body: JSON.stringify({
+                subscription: existingSubscription.toJSON(),
+              }),
+            });
+
+            if (syncResponse.ok) {
+              console.log('[Push] Subscription synced with backend');
+              setIsSubscribed(true);
+            } else {
+              console.error('[Push] Failed to sync subscription with backend');
+            }
+          } catch (syncError) {
+            console.error('[Push] Error syncing subscription:', syncError);
+          }
           return;
         }
 
