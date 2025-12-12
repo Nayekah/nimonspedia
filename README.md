@@ -1,13 +1,13 @@
-# milestone-1-tugas-besar-if-3110-web-based-development-k02-02
+# milestone-2-tugas-besar-if-3110-web-based-development-k02-02
 
-> Milestone 1 IF3110 - Pengembangan Aplikasi Web
+> Milestone 2 IF3110 - Pengembangan Aplikasi Web
 <p align="center">
     <img src="https://github.com/user-attachments/assets/91a1d2ab-f987-4bbf-9773-fe9cb48ca151" width="1000">
 </p>
 
 ## About <a name="about"></a>
 
-<p align="justify">Nimonspedia is a sophisticated marketplace platform that bridges independent sellers and curious buyers in a vibrant neighborhood lane. Built with pure PHP, vanilla JavaScript, and CSS, the platform serves as a bridge between sellers and buyers, offering curated discoveries, an effortless checkout, and a lively hub.</p>
+<p align="justify">Nimonspedia is a sophisticated marketplace platform that bridges independent sellers and curious buyers in a vibrant neighborhood lane. Built with pure PHP, vanilla JavaScript, CSS, and React + Node with Express.js framework. The platform serves as a bridge between sellers and buyers, offering curated discoveries, an effortless checkout, and a lively hub.</p>
 
 <br/>
 
@@ -21,6 +21,9 @@
     <img src="https://github.com/user-attachments/assets/a2d56040-b73c-4dd5-b5ca-273ec1844c6e" alt="JavaScript" width="250"/>
     <img src="https://github.com/user-attachments/assets/aa0f83a5-fb8e-4c0c-86b2-35366aca8c38" alt="PHP" width="250"/>
     <img src="https://github.com/user-attachments/assets/9619d754-f563-40a9-b4c4-a14011353a12" alt="PHP" width="250"/>
+    <img src="https://github.com/user-attachments/assets/417b18c9-dd22-43bf-918e-40cd41434e81" alt="PHP" width="250"/>
+    <img src="https://github.com/user-attachments/assets/a3248225-bb6f-410d-95d7-af8773f290a7" alt="PHP" width="250"/>
+    <img src="https://github.com/user-attachments/assets/87c2c9f7-b8ac-42fa-94b8-45554200b4cc" alt="PHP" width="250"/>
   </p>
 </div>
 
@@ -43,6 +46,10 @@
 - Docker Engine 24+ / Docker Desktop 4.25+ with at least 4 GB RAM allocated
 - Docker Compose v2 plugin (or `docker-compose` 1.29+) to orchestrate the services
 - Optional: PHP 8.3+, Composer 2+, and PostgreSQL 14+ if you prefer to run the stack without Docker
+- Node
+- React
+- Express.js
+- Vite
 
 ## Dependencies
 
@@ -77,9 +84,9 @@
    docker-compose up --build -d
    ```
 
-4. Access the website on :3000 (port), or:
+4. Access the website on:
    ```bash
-   http://localhost:3000
+   http://localhost
    ```
 
 5. Accessing db (dev only)
@@ -448,10 +455,10 @@
 
 | NIM      | Name                      | Client-Side                           | Server-Side |
 |:--------:|:-------------------------:|:------------------------------------:|:-----------:|
-| 13523016 | Clarissa Nethania Tambunan            | Add Product, Edit Product, Order Management         |      Add Product, Edit Product, Order Management      |
-| 13523090 | Nayaka Ghana Subrata      | Register, Login, Seller Dashboard, Product Management |      Register, Login, Seller Dashboard, Product Management, Order Management      |
-| 13523108 | Henry Filberto Shenelo      | Product Detail, Store Detail, Shopping Cart, Checkout    |  Product Detail, Store Detail, Shopping Cart, Checkout      |
-| 13622076 | Ziyan Agil Nur Ramadhan      | Product Discovery, Order History, User Profile     | Product Discovery, Order History, User Profile  |
+| 13523016 | Clarissa Nethania Tambunan            | Add Product, Edit Product, Order Management, Chat         |      Add Product, Edit Product, Order Management, Chat      |
+| 13523090 | Nayaka Ghana Subrata      | Register, Login, Seller Dashboard, Product Management, Auction, Chat, Admin, Websocket etc. |      Register, Login, Seller Dashboard, Product Management, Order Management, Auction, Chat, Admin, Websocket etc.      |
+| 13523108 | Henry Filberto Shenelo      | Product Detail, Store Detail, Shopping Cart, Checkout, Auction    |  Product Detail, Store Detail, Shopping Cart, Checkout, Auction      |
+| 13622076 | Ziyan Agil Nur Ramadhan      | Product Discovery, Order History, User Profile, Auction     | Product Discovery, Order History, User Profile, Auction  |
 
 </div>
 
