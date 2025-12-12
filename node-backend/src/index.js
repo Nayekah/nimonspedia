@@ -46,6 +46,8 @@ const server = http.createServer(app);
 const io = new Server(server, {
   path: '/ws',
   cors: corsOptions,
+  pingInterval: 25000,    // Send ping every 25 seconds
+  pingTimeout: 60000,     // Wait 60 seconds for pong before disconnect
 });
 
 // Middleware
