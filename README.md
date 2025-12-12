@@ -337,10 +337,39 @@
     <img src="https://github.com/user-attachments/assets/f0469bb9-3637-4d85-9b16-84b74a599749"width="1000">
 </p>
 <br/>
-15. 404 Not Found
+404 Not Found
 <br/><p align="center">
     <img src="https://github.com/user-attachments/assets/e913a1e7-6f4f-4120-bc9b-3bcf69b11afe"width="1000">
 </p>
+<br/>Auction Page<p align="center">
+    <img src="https://github.com/user-attachments/assets/a0e7d332-404f-4332-84af-c15cdedd311b"width="1000">
+</p>
+<br/>Auction List Page<p align="center">
+    <img src="https://github.com/user-attachments/assets/a0e7d332-404f-4332-84af-c15cdedd311b"width="1000">
+</p>
+<br/>Auction Detail Page<p align="center">
+    <img src="https://github.com/user-attachments/assets/f2b81a44-079c-4868-98e1-ec05cf30535b"width="1000">
+</p>
+<br/>Auction Detail Page<p align="center">
+    <img src="https://github.com/user-attachments/assets/f2b81a44-079c-4868-98e1-ec05cf30535b"width="1000">
+</p>
+<br/>Chat Page<p align="center">
+    <img src="https://github.com/user-attachments/assets/dc721d70-e8e6-4baf-8fac-048f308cb62d"width="1000">
+</p>
+<br/>Admin Login Page<p align="center">
+    <img src="https://github.com/user-attachments/assets/e86ffc7f-fb80-488d-9597-1eb3d1f399e9"width="1000">
+</p>
+<br/>Admin Dashboard<p align="center">
+    <img src="https://github.com/user-attachments/assets/8d9c25a2-95f9-4420-8994-6e60efbe5c6e"width="1000">
+</p>
+
+
+
+
+
+
+
+
 <br/>
 
 ## Google Lighthouse
@@ -394,6 +423,22 @@
 <br/>Edit Product Page<p align="center">
     <img src="https://github.com/user-attachments/assets/357dada0-11bf-4d35-97f4-a44488cdba70"width="1000">
 </p>
+<br/>Chat Page (Fix for accessibility: add name to button)<p align="center">
+    <img src="https://github.com/user-attachments/assets/b2c9fac6-9b4d-4dae-99ce-63b5127cbbee"width="1000">
+</p>
+<br/>Auction List Page<p align="center">
+    <img src="https://github.com/user-attachments/assets/b6109a68-09da-47d7-8aa9-49f6007d13a4"width="1000">
+</p>
+<br/>Auction Detail Page(Fix: change color to contrast better)<p align="center">
+    <img src="https://github.com/user-attachments/assets/9941c93c-1657-4cb7-b35f-a1d150f01829"width="1000">
+</p>
+<br/>Admin Login Page<p align="center">
+    <img src="https://github.com/user-attachments/assets/fbd48e3d-578c-4e0d-92d4-da7bfd7201d9"width="1000">
+</p>
+<br/>Admin Dashboard Page<p align="center">
+    <img src="https://github.com/user-attachments/assets/4ba381d2-f95b-44d8-a2e5-873221699fff"width="1000">
+</p>
+
 
 <br/>
 
