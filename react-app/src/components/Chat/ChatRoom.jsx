@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
-import './ChatRoom.css';
+import '../../styles/ChatRoom.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_NODE_URL || '/api/node';
 const PENDING_QUEUE_KEY = 'chat_pending_messages';
