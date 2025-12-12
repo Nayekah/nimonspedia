@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useWebSocket, { useSocketEvent } from '../hooks/useWebSocket';
+import NotificationSettingsModal from './NotificationSettingsModal';
 import '../styles/Navbar.css';
 
 const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, onLogout }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isTopupModalOpen, setIsTopupModalOpen] = useState(false);
   const [topupAmount, setTopupAmount] = useState('');
+  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [featureFlags, setFeatureFlags] = useState({
     checkout_enabled: true,
     chat_enabled: true,
@@ -301,7 +303,8 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
   // Seller Navbar
   if (userRole === 'SELLER') {
     return (
-      <header className="site-header seller-nav">
+      <>
+        <header className="site-header seller-nav">
         <div className="container">
           <div className="header-content">
             <div className="brand-logo">
@@ -355,6 +358,9 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
                   </svg>
                 </button>
                 <div className={`user-menu-dropdown ${isMenuOpen ? 'show' : ''}`}>
+                  <button onClick={() => setIsNotificationModalOpen(true)}>
+                    Pengaturan Notifikasi
+                  </button>
                   <button onClick={handleLogout}>Logout</button>
                 </div>
               </div>
@@ -362,6 +368,12 @@ const Navbar = ({ userRole = 'guest', user = null, cartCount = 0, balance = 0, o
           </div>
         </div>
       </header>
+      <NotificationSettingsModal
+        isOpen={isNotificationModalOpen}
+        onClose={() => setIsNotificationModalOpen(false)}
+        user={user}
+      />
+      </>
     );
   }
 
