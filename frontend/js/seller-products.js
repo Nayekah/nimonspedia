@@ -532,7 +532,28 @@
                     viewAuctionBtn.textContent = 'Lihat Lelang';
                     viewAuctionBtn.style.backgroundColor = '#03ac0e';
                     viewAuctionBtn.style.color = 'white';
-                    viewAuctionBtn.addEventListener('click', function() {
+                    viewAuctionBtn.addEventListener('click', async function() {
+                        // Check if auction feature is enabled
+                        try {
+                            const flagResponse = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+                                credentials: true
+                            });
+
+                            if (flagResponse.data.success && flagResponse.data.data) {
+                                const flags = flagResponse.data.data.flags;
+                                const auctionEnabled = typeof flags.auction_enabled === 'object'
+                                    ? flags.auction_enabled.enabled
+                                    : flags.auction_enabled;
+
+                                if (!auctionEnabled) {
+                                    window.location.href = '/feature-disabled?feature=auction_enabled';
+                                    return;
+                                }
+                            }
+                        } catch (error) {
+                            console.error('Error checking feature flags:', error);
+                        }
+
                         window.location.href = '/auction/' + auctionIdToView;
                     });
                     actionWrapper.appendChild(viewAuctionBtn);
@@ -577,7 +598,28 @@
                     viewAuctionBtn.textContent = 'Lihat Lelang';
                     viewAuctionBtn.style.backgroundColor = '#03ac0e';
                     viewAuctionBtn.style.color = 'white';
-                    viewAuctionBtn.addEventListener('click', function() {
+                    viewAuctionBtn.addEventListener('click', async function() {
+                        // Check if auction feature is enabled
+                        try {
+                            const flagResponse = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+                                credentials: true
+                            });
+
+                            if (flagResponse.data.success && flagResponse.data.data) {
+                                const flags = flagResponse.data.data.flags;
+                                const auctionEnabled = typeof flags.auction_enabled === 'object'
+                                    ? flags.auction_enabled.enabled
+                                    : flags.auction_enabled;
+
+                                if (!auctionEnabled) {
+                                    window.location.href = '/feature-disabled?feature=auction_enabled';
+                                    return;
+                                }
+                            }
+                        } catch (error) {
+                            console.error('Error checking feature flags:', error);
+                        }
+
                         // Redirect to React auction detail page
                         window.location.href = '/auction/' + product.auction_id;
                     });

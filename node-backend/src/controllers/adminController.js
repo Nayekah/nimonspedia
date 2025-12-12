@@ -256,22 +256,46 @@ const updateUserFlags = async (req, res) => {
       });
     }
 
-    // Validate reason if disabling any flag
-    const hasDisabledFlag = Object.values(flags).some(val => !val);
-    if (hasDisabledFlag && (!reason || reason.length < 10)) {
+    // Validate reason if disabling any flag (check if transitioning from enabled to disabled)
+    // First get current user flags
+    const currentFlagsResult = await pool.query(
+      'SELECT feature_name, is_enabled FROM user_feature_access WHERE user_id = $1',
+      [userId]
+    );
+    const currentFlags = {
+      auction_enabled: true,
+      chat_enabled: true,
+      checkout_enabled: true
+    };
+    currentFlagsResult.rows.forEach(row => {
+      currentFlags[row.feature_name] = row.is_enabled;
+    });
+
+    // Check if user is actively disabling any flag (changing from true to false)
+    const isDisablingFlag = Object.entries(flags).some(
+      ([flagName, newValue]) => !newValue && currentFlags[flagName] === true
+    );
+    if (isDisablingFlag && (!reason || reason.length < 10)) {
       return res.status(400).json({
         success: false,
         message: 'Alasan wajib diisi minimal 10 karakter saat menonaktifkan fitur'
       });
     }
 
-    // Update flags
+    // Update flags - only update flags that actually changed
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
 
-      for (const [featureName, isEnabled] of Object.entries(flags)) {
+      for (const [featureName, newIsEnabled] of Object.entries(flags)) {
         if (['checkout_enabled', 'chat_enabled', 'auction_enabled'].includes(featureName)) {
+          const currentValue = currentFlags[featureName];
+
+          // Skip if the flag value hasn't changed
+          if (currentValue === newIsEnabled) {
+            continue;
+          }
+
           // Check if flag exists
           const existingFlag = await client.query(
             'SELECT access_id FROM user_feature_access WHERE user_id = $1 AND feature_name = $2',
@@ -279,22 +303,48 @@ const updateUserFlags = async (req, res) => {
           );
 
           if (existingFlag.rows.length > 0) {
-            // Update existing flag
+            // Update existing flag - only set reason if disabling
             await client.query(
               'UPDATE user_feature_access SET is_enabled = $1, reason = $2, updated_at = NOW() WHERE user_id = $3 AND feature_name = $4',
-              [isEnabled, isEnabled ? null : reason, userId, featureName]
+              [newIsEnabled, newIsEnabled ? null : reason, userId, featureName]
             );
           } else {
-            // Insert new flag
+            // Insert new flag - only set reason if disabling
             await client.query(
               'INSERT INTO user_feature_access (user_id, feature_name, is_enabled, reason, updated_at) VALUES ($1, $2, $3, $4, NOW())',
-              [userId, featureName, isEnabled, isEnabled ? null : reason]
+              [userId, featureName, newIsEnabled, newIsEnabled ? null : reason]
             );
           }
         }
       }
 
       await client.query('COMMIT');
+
+      // Emit WebSocket event to notify user of flag changes
+      const io = req.app.get('io');
+      if (io) {
+        // Format only changed flags to match API response structure
+        const formattedFlags = {};
+        for (const [featureName, newIsEnabled] of Object.entries(flags)) {
+          // Only include flags that actually changed
+          if (currentFlags[featureName] !== newIsEnabled) {
+            formattedFlags[featureName] = {
+              enabled: newIsEnabled,
+              reason: newIsEnabled ? null : reason
+            };
+          }
+        }
+
+        // Only emit if there are actual changes
+        if (Object.keys(formattedFlags).length > 0) {
+          io.to(`user-${userId}`).emit('feature-flags-updated', {
+            userId,
+            flags: formattedFlags,
+            timestamp: Date.now()
+          });
+          console.log(`[Feature Flags] Emitted feature-flags-updated to user-${userId} with formatted flags:`, formattedFlags);
+        }
+      }
 
       return res.status(200).json({
         success: true,
@@ -366,45 +416,104 @@ const updateGlobalFlags = async (req, res) => {
       });
     }
 
-    // Validate reason if disabling any flag
-    const hasDisabledFlag = Object.values(flags).some(val => !val);
-    if (hasDisabledFlag && (!reason || reason.length < 20)) {
+    // Validate reason if disabling any flag (check if transitioning from enabled to disabled)
+    // First get current global flags
+    const currentFlagsResult = await pool.query(
+      'SELECT feature_name, is_enabled FROM user_feature_access WHERE user_id IS NULL'
+    );
+    const currentFlags = {
+      auction_enabled: true,
+      chat_enabled: true,
+      checkout_enabled: true
+    };
+    currentFlagsResult.rows.forEach(row => {
+      currentFlags[row.feature_name] = row.is_enabled;
+    });
+
+    // Check if user is actively disabling any flag (changing from true to false)
+    const isDisablingFlag = Object.entries(flags).some(
+      ([flagName, newValue]) => !newValue && currentFlags[flagName] === true
+    );
+    if (isDisablingFlag && (!reason || reason.length < 20)) {
       return res.status(400).json({
         success: false,
         message: 'Alasan wajib diisi minimal 20 karakter saat menonaktifkan fitur global'
       });
     }
 
-    // Update flags
+    // Update flags - only update flags that actually changed
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
 
-      for (const [featureName, isEnabled] of Object.entries(flags)) {
+      for (const [featureName, newIsEnabled] of Object.entries(flags)) {
         if (['checkout_enabled', 'chat_enabled', 'auction_enabled'].includes(featureName)) {
-          // Check if global flag exists
+          const currentValue = currentFlags[featureName];
+
+          // Skip if the flag value hasn't changed
+          if (currentValue === newIsEnabled) {
+            continue;
+          }
+
+          // Check if global flag exists in database
           const existingFlag = await client.query(
             'SELECT access_id FROM user_feature_access WHERE user_id IS NULL AND feature_name = $1',
             [featureName]
           );
 
           if (existingFlag.rows.length > 0) {
-            // Update existing flag
+            // Update existing flag - only set reason if disabling
             await client.query(
               'UPDATE user_feature_access SET is_enabled = $1, reason = $2, updated_at = NOW() WHERE user_id IS NULL AND feature_name = $3',
-              [isEnabled, isEnabled ? null : reason, featureName]
+              [newIsEnabled, newIsEnabled ? null : reason, featureName]
             );
           } else {
-            // Insert new flag
+            // Insert new flag - only set reason if disabling
             await client.query(
               'INSERT INTO user_feature_access (user_id, feature_name, is_enabled, reason, updated_at) VALUES (NULL, $1, $2, $3, NOW())',
-              [featureName, isEnabled, isEnabled ? null : reason]
+              [featureName, newIsEnabled, newIsEnabled ? null : reason]
             );
           }
         }
       }
 
       await client.query('COMMIT');
+
+      // Emit WebSocket event to notify all users of global flag changes
+      const io = req.app.get('io');
+      if (io) {
+        // Format only changed flags to match API response structure
+        const formattedFlags = {};
+        for (const [featureName, newIsEnabled] of Object.entries(flags)) {
+          // Only include flags that actually changed
+          if (currentFlags[featureName] !== newIsEnabled) {
+            formattedFlags[featureName] = {
+              enabled: newIsEnabled,
+              reason: newIsEnabled ? null : reason
+            };
+          }
+        }
+
+        // Only emit if there are actual changes
+        if (Object.keys(formattedFlags).length > 0) {
+          // Get all connected users and emit to them
+          const usersResult = await pool.query(
+            'SELECT user_id FROM users WHERE role != $1',
+            ['ADMIN']
+          );
+
+          usersResult.rows.forEach(user => {
+            io.to(`user-${user.user_id}`).emit('feature-flags-updated', {
+              userId: user.user_id,
+              flags: formattedFlags,
+              isGlobal: true,
+              timestamp: Date.now()
+            });
+          });
+
+          console.log(`[Feature Flags] Emitted global feature-flags-updated to all users with formatted flags:`, formattedFlags);
+        }
+      }
 
       return res.status(200).json({
         success: true,

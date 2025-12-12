@@ -2,6 +2,62 @@
 (function() {
     'use strict';
 
+    // WebSocket connection for real-time updates
+    let socket = null;
+
+    // Initialize WebSocket connection
+    function initSocket() {
+        if (typeof io === 'undefined') {
+            console.warn('[Navbar] Socket.io not loaded, real-time updates disabled');
+            return;
+        }
+
+        try {
+            socket = io({
+                path: '/ws',
+                withCredentials: true,
+                transports: ['websocket', 'polling']
+            });
+
+            socket.on('connect', function() {
+                console.log('[Navbar] WebSocket connected:', socket.id);
+            });
+
+            socket.on('disconnect', function(reason) {
+                console.log('[Navbar] WebSocket disconnected:', reason);
+            });
+
+            socket.on('feature-flags-updated', function(data) {
+                console.log('[Navbar] Received feature-flags-updated at', new Date().toISOString(), ':', data);
+                console.log('[Navbar] Timestamp from server:', data.timestamp);
+                console.log('[Navbar] Triggering re-fetch and navbar update...');
+                handleFeatureFlagUpdate();
+            });
+
+            socket.on('connect_error', function(error) {
+                console.error('[Navbar] WebSocket connection error:', error.message);
+            });
+        } catch (error) {
+            console.error('[Navbar] Error initializing WebSocket:', error);
+        }
+    }
+
+    // Handle feature flag update
+    function handleFeatureFlagUpdate() {
+        console.log('[Navbar] handleFeatureFlagUpdate called - starting re-fetch...');
+        // Re-fetch feature flags and re-render navbar
+        getFeatureFlags().then(function(featureFlags) {
+            console.log('[Navbar] Re-fetched flags:', featureFlags);
+            enforcePageAccess(featureFlags);
+            // Re-initialize navbar with new flags
+            console.log('[Navbar] Calling initNavbar to re-render...');
+            initNavbar();
+            console.log('[Navbar] Navbar update complete!');
+        }).catch(function(error) {
+            console.error('[Navbar] Error in handleFeatureFlagUpdate:', error);
+        });
+    }
+
     // Format currency
     const formatCurrency = (amount) => {
         return new Intl.NumberFormat('id-ID', {
@@ -254,11 +310,37 @@
         }
 
         if (featureFlags && !featureFlags.checkout_enabled) {
-            console.log('[Buyer Navbar] Hiding checkout link');
+            console.log('[Buyer Navbar] Hiding checkout and cart links');
+            // Hide cart link (desktop)
+            const cartLink = clone.querySelector('a[href="/cart"]');
+            if (cartLink) {
+                cartLink.style.display = 'none';
+                console.log('[Buyer Navbar] Cart link hidden');
+            }
+            // Hide checkout link (desktop)
             const checkoutLink = clone.querySelector('a[href="/checkout"]');
-            if (checkoutLink) checkoutLink.style.display = 'none';
+            if (checkoutLink) {
+                checkoutLink.style.display = 'none';
+                console.log('[Buyer Navbar] Checkout link hidden');
+            }
+            // Hide mobile cart button
+            const mobileCartBtn = clone.querySelector('.buyer-mobile-fab[data-action="open-cart"]');
+            if (mobileCartBtn) {
+                mobileCartBtn.style.display = 'none';
+                console.log('[Buyer Navbar] Mobile cart button hidden');
+            }
+            // Hide mobile checkout nav item
             const mobileCheckoutLink = clone.querySelector('.buyer-mobile-nav-item[data-nav-target="checkout"]');
-            if (mobileCheckoutLink) mobileCheckoutLink.style.display = 'none';
+            if (mobileCheckoutLink) {
+                mobileCheckoutLink.style.display = 'none';
+                console.log('[Buyer Navbar] Mobile checkout link hidden');
+            }
+            // Hide mobile cart nav item
+            const mobileCartLink = clone.querySelector('.buyer-mobile-nav-item[data-nav-target="cart"]');
+            if (mobileCartLink) {
+                mobileCartLink.style.display = 'none';
+                console.log('[Buyer Navbar] Mobile cart nav item hidden');
+            }
         }
         
         // Set cart badge
@@ -618,17 +700,34 @@
             // Clear existing content
             navbarContainer.innerHTML = '';
 
+            // Initialize WebSocket for authenticated users
+            if (user && !socket) {
+                initSocket();
+            }
+
             if (user) {
                 if (user.role === 'BUYER') {
-                    Promise.all([getCartCount(), getFeatureFlags()]).then(function(results) {
-                        const count = results[0];
-                        const featureFlags = results[1];
-                        const navbar = renderBuyerNavbar(user, count, featureFlags);
-                        if (navbar) {
-                            navbarContainer.appendChild(navbar);
+                    // Get feature flags first to avoid unnecessary API calls
+                    getFeatureFlags().then(function(featureFlags) {
+                        // Only fetch cart count if checkout is enabled
+                        if (featureFlags.checkout_enabled) {
+                            getCartCount().then(function(count) {
+                                const navbar = renderBuyerNavbar(user, count, featureFlags);
+                                if (navbar) {
+                                    navbarContainer.appendChild(navbar);
+                                }
+                                setupBuyerMobileLayout(count);
+                                enforcePageAccess(featureFlags);
+                            });
+                        } else {
+                            // Checkout disabled, cart count is 0
+                            const navbar = renderBuyerNavbar(user, 0, featureFlags);
+                            if (navbar) {
+                                navbarContainer.appendChild(navbar);
+                            }
+                            setupBuyerMobileLayout(0);
+                            enforcePageAccess(featureFlags);
                         }
-                        setupBuyerMobileLayout(count);
-                        enforcePageAccess(featureFlags);
                     });
                 } else if (user.role === 'SELLER') {
                     getFeatureFlags().then(function(featureFlags) {

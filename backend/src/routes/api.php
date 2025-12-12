@@ -17,13 +17,13 @@ $router->get('/api/stores', [StoreController::class, 'index']);
 $router->get('/api/stores/{id}', [StoreController::class, 'show']);
 $router->get('/api/stores/{id}/products', [StoreController::class, 'products']);
 
-// Cart routes (require buyer authentication)
-$router->get('/api/cart', [CartController::class, 'index'], [AuthMiddleware::class, BuyerMiddleware::class]);
-$router->post('/api/cart', [CartController::class, 'store'], [AuthMiddleware::class, BuyerMiddleware::class]);
-$router->put('/api/cart', [CartController::class, 'update'], [AuthMiddleware::class, BuyerMiddleware::class]);
-$router->delete('/api/cart', [CartController::class, 'destroy'], [AuthMiddleware::class, BuyerMiddleware::class]);
-$router->get('/api/cart/count', [CartController::class, 'count'], [AuthMiddleware::class, BuyerMiddleware::class]);
-$router->delete('/api/cart/clear', [CartController::class, 'clear'], [AuthMiddleware::class, BuyerMiddleware::class]);
+// Cart routes (require buyer authentication + checkout feature flag)
+$router->get('/api/cart', [CartController::class, 'index'], [AuthMiddleware::class, BuyerMiddleware::class, CheckoutFeatureFlagMiddleware::class]);
+$router->post('/api/cart', [CartController::class, 'store'], [AuthMiddleware::class, BuyerMiddleware::class, CheckoutFeatureFlagMiddleware::class]);
+$router->put('/api/cart', [CartController::class, 'update'], [AuthMiddleware::class, BuyerMiddleware::class, CheckoutFeatureFlagMiddleware::class]);
+$router->delete('/api/cart', [CartController::class, 'destroy'], [AuthMiddleware::class, BuyerMiddleware::class, CheckoutFeatureFlagMiddleware::class]);
+$router->get('/api/cart/count', [CartController::class, 'count'], [AuthMiddleware::class, BuyerMiddleware::class, CheckoutFeatureFlagMiddleware::class]);
+$router->delete('/api/cart/clear', [CartController::class, 'clear'], [AuthMiddleware::class, BuyerMiddleware::class, CheckoutFeatureFlagMiddleware::class]);
 
 $router->post('/api/checkout', [OrderController::class, 'checkout'], [AuthMiddleware::class, BuyerMiddleware::class, CheckoutFeatureFlagMiddleware::class]);
 $router->get('/api/orders', [OrderController::class, 'index'], [AuthMiddleware::class, BuyerMiddleware::class]);
@@ -53,9 +53,9 @@ $router->put('/api/push-preferences', [PushPreferenceController::class, 'update'
 $router->post('/api/upload/chat-image', [UploadController::class, 'uploadChatImage'], [AuthMiddleware::class]);
 $router->post('/api/upload/product-image', [UploadController::class, 'uploadProductImage'], [AuthMiddleware::class, SellerMiddleware::class]);
 
-$router->get('/api/auctions', [AuctionController::class, 'index']);
+$router->get('/api/auctions', [AuctionController::class, 'index'], [AuctionFeatureFlagMiddleware::class]);
 $router->post('/api/seller/auctions', [AuctionController::class, 'create'], [AuthMiddleware::class, SellerMiddleware::class, AuctionFeatureFlagMiddleware::class]);
-$router->get('/api/auctions/product/{productId}', [AuctionController::class, 'getByProduct']);
+$router->get('/api/auctions/product/{productId}', [AuctionController::class, 'getByProduct'], [AuctionFeatureFlagMiddleware::class]);
 
 $router->post('/profile/update', [UserController::class, 'updateProfileForm'], [AuthMiddleware::class, BuyerMiddleware::class]);
 $router->post('/checkout', [OrderController::class, 'checkoutForm'], [AuthMiddleware::class, BuyerMiddleware::class, CheckoutFeatureFlagMiddleware::class]);

@@ -98,6 +98,23 @@ const AuctionList = () => {
   // WebSocket connection with auto-reconnect
   const { socket, isConnected } = useWebSocket();
 
+  // Listen to feature flag updates (real-time)
+  useSocketEvent(socket, 'feature-flags-updated', async (data) => {
+    console.log('[AuctionList] Received feature-flags-updated:', data);
+
+    // Check if auction is now disabled
+    if (data.flags && data.flags.auction_enabled) {
+      const isEnabled = typeof data.flags.auction_enabled === 'object'
+        ? data.flags.auction_enabled.enabled
+        : data.flags.auction_enabled;
+
+      if (isEnabled === false) {
+        console.log('[AuctionList] Auction feature disabled, redirecting...');
+        navigate('/feature-disabled?feature=auction_enabled');
+      }
+    }
+  });
+
   // Handle auction created event
   useSocketEvent(socket, 'auction-created', (data) => {
     console.log('auction-created received:', data);

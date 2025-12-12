@@ -22,6 +22,7 @@ const AdminDashboard = () => {
   const [showModal, setShowModal] = useState(false);
   const [showGlobalModal, setShowGlobalModal] = useState(false);
   const [userFlags, setUserFlags] = useState({});
+  const [originalUserFlags, setOriginalUserFlags] = useState({});
   const [flagReason, setFlagReason] = useState('');
   const [globalReason, setGlobalReason] = useState('');
   const [pendingGlobalFlags, setPendingGlobalFlags] = useState({});
@@ -136,6 +137,7 @@ const AdminDashboard = () => {
 
       if (response.data.success) {
         setUserFlags(response.data.data.flags);
+        setOriginalUserFlags(response.data.data.flags);
       }
     } catch (error) {
       console.error('Fetch user flags error:', error);
@@ -173,8 +175,11 @@ const AdminDashboard = () => {
   const handleSaveUserFlags = async () => {
     if (!selectedUser) return;
 
-    const hasDisabledFlag = Object.values(userFlags).some(flag => !flag);
-    if (hasDisabledFlag && flagReason.length < 10) {
+    // Check if user is actively disabling any flag (changing from true to false)
+    const isDisablingFlag = Object.entries(userFlags).some(
+      ([flagName, newValue]) => !newValue && originalUserFlags[flagName] === true
+    );
+    if (isDisablingFlag && flagReason.length < 10) {
       showToast('Alasan wajib diisi minimal 10 karakter saat menonaktifkan fitur', 'error');
       return;
     }
@@ -218,8 +223,11 @@ const AdminDashboard = () => {
   };
 
   const handleSaveGlobalFlags = async () => {
-    const hasDisabledFlag = Object.values(pendingGlobalFlags).some(flag => !flag);
-    if (hasDisabledFlag && globalReason.length < 20) {
+    // Check if user is actively disabling any flag (changing from true to false)
+    const isDisablingFlag = Object.entries(pendingGlobalFlags).some(
+      ([flagName, newValue]) => !newValue && globalFlags[flagName] === true
+    );
+    if (isDisablingFlag && globalReason.length < 20) {
       showToast('Alasan wajib diisi minimal 20 karakter saat menonaktifkan fitur global', 'error');
       return;
     }

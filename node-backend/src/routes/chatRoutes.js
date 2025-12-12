@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { getRooms, getHistory, createRoom } = require('../controllers/chatController');
 const { verifySession } = require('../utils/sessionVerifier');
+const { checkChatEnabled } = require('../middleware/featureFlagMiddleware');
 
 // Middleware to verify session for all chat routes
 router.use(async (req, res, next) => {
@@ -18,6 +19,9 @@ router.use(async (req, res, next) => {
     req.user = user;
     next();
 });
+
+// Check if chat feature is enabled for all routes
+router.use(checkChatEnabled);
 
 // GET /api/node/chat/rooms - Get list of chat rooms for current user
 router.get('/rooms', getRooms);
