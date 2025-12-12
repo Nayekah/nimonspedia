@@ -50,7 +50,7 @@ class StoreController {
             $result = $storeModel->getStoreProducts($storeId, $filters);
 
             // Return JSON response
-            Response::json(['data' => $result]);
+            Response::success('Products retrieved successfully', $result);
 
         } catch (PDOException $e) {
             error_log('Database error: ' . $e->getMessage());

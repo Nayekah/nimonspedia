@@ -6,7 +6,7 @@ class UploadController
      * Upload chat image
      * POST /api/upload/chat-image
      */
-    public function uploadChatImage($request)
+    public function uploadChatImage()
     {
         try {
             // Validate user is authenticated
@@ -33,10 +33,18 @@ class UploadController
 
             // Validate file type
             $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-            $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            $mimeType = finfo_file($finfo, $file['tmp_name']);
-            finfo_close($finfo);
-
+            $imageInfo = getimagesize($file['tmp_name']);
+            if ($imageInfo === false) {
+                error_log('[UploadController] getimagesize failed for file: ' . $file['name']);
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Invalid file type. Only images are allowed.'
+                ]);
+                return;
+            }
+            $mimeType = $imageInfo['mime'];
+            error_log('[UploadController] Detected MIME type: ' . $mimeType);
             if (!in_array($mimeType, $allowedTypes)) {
                 http_response_code(400);
                 echo json_encode([
@@ -62,12 +70,13 @@ class UploadController
             $filename = 'chat_' . uniqid() . '_' . time() . '.' . $extension;
 
             // Create upload directory if it doesn't exist
-            $uploadDir = __DIR__ . '/../../uploads/';
+            $uploadDir = __DIR__ . '/../uploads/';
             if (!is_dir($uploadDir)) {
                 mkdir($uploadDir, 0755, true);
             }
 
             $uploadPath = $uploadDir . $filename;
+            error_log('[UploadController] Upload path: ' . $uploadPath);
 
             // Move uploaded file
             if (!move_uploaded_file($file['tmp_name'], $uploadPath)) {
@@ -106,7 +115,7 @@ class UploadController
      * Upload product image (for seller)
      * POST /api/upload/product-image
      */
-    public function uploadProductImage($request)
+    public function uploadProductImage()
     {
         try {
             // Validate user is authenticated and is a seller
@@ -133,10 +142,16 @@ class UploadController
 
             // Validate file type
             $allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-            $finfo = finfo_open(FILEINFO_MIME_TYPE);
-            $mimeType = finfo_file($finfo, $file['tmp_name']);
-            finfo_close($finfo);
-
+            $imageInfo = getimagesize($file['tmp_name']);
+            if ($imageInfo === false) {
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Invalid file type. Only JPEG, PNG, and WebP images are allowed.'
+                ]);
+                return;
+            }
+            $mimeType = $imageInfo['mime'];
             if (!in_array($mimeType, $allowedTypes)) {
                 http_response_code(400);
                 echo json_encode([
@@ -162,7 +177,7 @@ class UploadController
             $filename = 'product_' . uniqid() . '_' . time() . '.' . $extension;
 
             // Create upload directory if it doesn't exist
-            $uploadDir = __DIR__ . '/../../uploads/';
+            $uploadDir = __DIR__ . '/../uploads/';
             if (!is_dir($uploadDir)) {
                 mkdir($uploadDir, 0755, true);
             }
