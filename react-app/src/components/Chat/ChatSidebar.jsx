@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
-import './ChatSidebar.css';
+import '../../styles/ChatSidebar.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_NODE_URL || '/api/node';
 const resolveImageUrl = (path) => {
