@@ -56,6 +56,7 @@ class SellerProductController extends Controller {
         $filters = [
             'search' => isset($query['search']) ? trim($query['search']) : '',
             'category_id' => isset($query['category_id']) ? (int)$query['category_id'] : null,
+            'tab' => $tab,
             'sort_by' => isset($query['sort_by']) ? trim($query['sort_by']) : 'product_name',
             'sort_order' => isset($query['sort_order']) ? trim($query['sort_order']) : 'ASC',
             'page' => isset($query['page']) ? (int)$query['page'] : 1,

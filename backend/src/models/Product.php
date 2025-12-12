@@ -55,6 +55,7 @@ class Product {
     public function getProductsByStore($storeId, $filters) {
         $search = $filters['search'] ?? '';
         $categoryId = $filters['category_id'] ?? null;
+        $tab = $filters['tab'] ?? 'all';
         $sortBy = $filters['sort_by'] ?? 'product_name';
         $sortOrder = strtoupper($filters['sort_order'] ?? 'ASC');
         $page = max(1, (int)($filters['page'] ?? 1));
@@ -72,6 +73,11 @@ class Product {
 
         $conditions = ["p.store_id = :storeId", "p.deleted_at IS NULL"];
         $params = ['storeId' => $storeId];
+
+        // Filter by tab
+        if ($tab === 'auctioned') {
+            $conditions[] = "EXISTS (SELECT 1 FROM auctions a WHERE a.product_id = p.product_id AND a.status IN ('scheduled', 'active'))";
+        }
 
         if ($search !== '') {
             $conditions[] = "LOWER(p.product_name) LIKE :search";

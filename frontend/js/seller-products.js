@@ -388,21 +388,8 @@
         elements.tableBody.innerHTML = '';
         elements.mobileContainer.innerHTML = '';
 
-        // Filter products based on active tab
-        let filteredProducts = products;
-        if (state.activeTab === 'auctioned') {
-            // Show only products with active or scheduled auctions
-            filteredProducts = products.filter(function(product) {
-                return product.has_active_auction === true;
-            });
-        } else if (state.activeTab === 'history') {
-            // Show only products with auction history (ended or cancelled)
-            filteredProducts = products.filter(function(product) {
-                return product.latest_auction_id &&
-                       product.latest_auction_status &&
-                       (product.latest_auction_status === 'ended' || product.latest_auction_status === 'cancelled');
-            });
-        }
+        // Backend already filters products based on tab, no need for client-side filtering
+        const filteredProducts = products;
 
         const hasFilters = hasActiveFilters();
         if (!filteredProducts || !filteredProducts.length) {
