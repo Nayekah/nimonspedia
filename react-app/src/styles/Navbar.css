@@ -279,6 +279,39 @@
     background-color: #f3f4f6;
 }
 
+/* Loading Spinner */
+.loading-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #42b549;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-left: 8px;
+}
+
+.btn-loading {
+    display: flex;
+    align-items: center;
+}
+
+.btn-loading.hidden {
+    display: none;
+}
+
+.btn-text {
+    display: inline;
+}
+
+.btn-text.hidden {
+    display: none;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
 /* Modal Styles */
 .modal {
     display: flex;
@@ -294,22 +327,15 @@
 }
 
 .modal-backdrop {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    /* Empty backdrop element for HTML compatibility */
 }
 
 .modal-content {
-    position: relative;
     background-color: white;
     border-radius: 12px;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-    max-width: 500px;
     width: 90%;
-    max-height: 90vh;
-    overflow-y: auto;
+    max-width: 500px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
 .modal-header {
@@ -411,6 +437,102 @@
     border-top: 1px solid #e5e7eb;
 }
 
+/* Notification Settings Modal Styles */
+.notification-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.notification-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 2px solid #E5E7EB;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.notification-item:hover {
+    border-color: #03AC0E;
+    background: #F0FDF4;
+}
+
+.notification-info {
+    flex: 1;
+}
+
+.notification-label {
+    display: flex;
+    align-items: center;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1F2937;
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+}
+
+.notification-description {
+    font-size: 0.875rem;
+    color: #6B7280;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Toggle Switch Styles */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #D1D5DB;
+    border-radius: 28px;
+    transition: 0.3s;
+}
+
+.toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    border-radius: 50%;
+    transition: 0.3s;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-switch input:checked + .toggle-slider {
+    background-color: #03AC0E;
+}
+
+.toggle-switch input:checked + .toggle-slider:before {
+    transform: translateX(24px);
+}
+
+.toggle-switch input:focus + .toggle-slider {
+    box-shadow: 0 0 0 3px rgba(3, 172, 14, 0.2);
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     .header-content {
@@ -440,6 +562,59 @@
 
     .seller-nav .nav-menu {
         display: none;
+    }
+
+    .notification-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .toggle-switch {
+        align-self: flex-end;
+    }
+}
+
+/* Toast Notification Styles */
+.toast-notification-nav {
+    position: fixed;
+    top: 2rem;
+    right: 2rem;
+    background: #03AC0E;
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    z-index: 2000;
+    animation: slideInFromTop 0.3s ease;
+}
+
+.toast-notification-nav.error {
+    background: #e74c3c;
+}
+
+.toast-notification-nav.slide-out-to-top {
+    animation: slideOutToTop 0.3s ease;
+}
+
+@keyframes slideInFromTop {
+    from {
+        opacity: 0;
+        transform: translateY(-100%);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideOutToTop {
+    from {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateY(-100px);
+        opacity: 0;
     }
 }
 
