@@ -38,6 +38,11 @@ const useWebSocket = () => {
             path,
             withCredentials: true,
             transports: ['websocket', 'polling'],
+            reconnection: true,              // Enable auto-reconnect (default: true)
+            reconnectionAttempts: Infinity,  // Infinite retries (default)
+            reconnectionDelay: 1000,         // Start with 1 second delay
+            reconnectionDelayMax: 5000,      // Max 5 seconds between retries
+            timeout: 20000,                  // Connection timeout
         };
 
         const socketInstance = url ? io(url, socketConfig) : io(socketConfig);
@@ -62,10 +67,32 @@ const useWebSocket = () => {
             setConnected(false);
         });
 
+        // Reconnection event listeners
+        socketInstance.on('reconnect', (attemptNumber) => {
+            console.log('[useWebSocket] Reconnected after', attemptNumber, 'attempts');
+            setConnected(true);
+        });
+
+        socketInstance.on('reconnect_attempt', (attemptNumber) => {
+            console.log('[useWebSocket] Reconnection attempt:', attemptNumber);
+        });
+
+        socketInstance.on('reconnect_error', (error) => {
+            console.error('[useWebSocket] Reconnection error:', error.message);
+        });
+
+        socketInstance.on('reconnect_failed', () => {
+            console.error('[useWebSocket] Reconnection failed - max attempts reached');
+        });
+
         return () => {
             socketInstance.off('connect', handleConnect);
             socketInstance.off('disconnect', handleDisconnect);
             socketInstance.off('connect_error');
+            socketInstance.off('reconnect');
+            socketInstance.off('reconnect_attempt');
+            socketInstance.off('reconnect_error');
+            socketInstance.off('reconnect_failed');
             socketInstance.disconnect();
             socketRef.current = null;
             setSocket(null);
