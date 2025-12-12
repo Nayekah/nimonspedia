@@ -418,12 +418,33 @@
   }
 
   // Handle checkout
-  function handleCheckout() {
+  async function handleCheckout() {
     if (!cartData || !cartData.stores || cartData.stores.length === 0) {
       showToast('Keranjang belanja kosong', 'error');
       return;
     }
-    
+
+    // Check if checkout is enabled
+    try {
+      const response = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+        credentials: true
+      });
+
+      if (response.data.success && response.data.data) {
+        const flags = response.data.data.flags;
+        const checkoutEnabled = typeof flags.checkout_enabled === 'object'
+          ? flags.checkout_enabled.enabled
+          : flags.checkout_enabled;
+
+        if (!checkoutEnabled) {
+          window.location.href = '/feature-disabled?feature=checkout_enabled';
+          return;
+        }
+      }
+    } catch (error) {
+      console.error('Error checking feature flags:', error);
+    }
+
     // Redirect to checkout page
     window.location.href = '/checkout';
   }
@@ -468,30 +489,53 @@
   // Initialize cart page
   async function init() {
     showLoadingState();
-    
+
     // Check authentication
     try {
       currentUser = await checkAuth();
-      
+
       // Check if user is a buyer
       if (currentUser && currentUser.role !== 'BUYER') {
         // Redirect sellers to their dashboard
         window.location.href = '/seller-dashboard';
         return;
       }
-      
+
+      // Check if checkout feature is enabled for authenticated users
+      if (currentUser) {
+        try {
+          const response = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+            credentials: true
+          });
+
+          if (response.data.success && response.data.data) {
+            const flags = response.data.data.flags;
+            const checkoutEnabled = typeof flags.checkout_enabled === 'object'
+              ? flags.checkout_enabled.enabled
+              : flags.checkout_enabled;
+
+            if (!checkoutEnabled) {
+              window.location.href = '/feature-disabled?feature=checkout_enabled';
+              return;
+            }
+          }
+        } catch (error) {
+          console.error('Error checking feature flags:', error);
+        }
+      }
+
       if (currentUser) {
         // Load cart data
         await loadCart();
       } else {
         showGuestState();
       }
-      
+
     } catch (error) {
       console.error('Auth check failed:', error);
       showGuestState();
     }
-    
+
     setupModalListeners();
     elements.checkoutBtn.addEventListener('click', handleCheckout);
   }

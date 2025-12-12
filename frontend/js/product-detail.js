@@ -183,12 +183,13 @@
       }
 
       elements.storeLink.href = `/store-detail?id=${product.store.id || product.store.store_id}`;
-      
+
+      // Check feature flags before showing chat button
       if (!isGuest && elements.startChatBtn) {
-        elements.startChatBtn.style.display = 'flex';
+        checkFeatureFlagsForButtons();
       }
     }
-    
+
     checkProductAuction(product.id || product.product_id);
     
     // Update cart section based on auth status
@@ -203,6 +204,47 @@
   }
 
   let currentAuction = null;
+
+  // Check feature flags and show/hide buttons accordingly
+  async function checkFeatureFlagsForButtons() {
+    try {
+      const response = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+        credentials: true
+      });
+
+      if (response.data.success && response.data.data) {
+        const flags = response.data.data.flags;
+
+        // Check chat_enabled
+        const chatEnabled = typeof flags.chat_enabled === 'object'
+          ? flags.chat_enabled.enabled
+          : flags.chat_enabled;
+
+        if (elements.startChatBtn) {
+          elements.startChatBtn.style.display = chatEnabled ? 'flex' : 'none';
+        }
+
+        // Check auction_enabled for auction button
+        const auctionEnabled = typeof flags.auction_enabled === 'object'
+          ? flags.auction_enabled.enabled
+          : flags.auction_enabled;
+
+        if (elements.goToAuctionBtn && currentAuction) {
+          elements.goToAuctionBtn.style.display = auctionEnabled ? 'flex' : 'none';
+        }
+
+        if (!auctionEnabled && elements.auctionSection) {
+          elements.auctionSection.classList.add('hidden');
+        }
+      }
+    } catch (error) {
+      console.error('Error checking feature flags:', error);
+      // On error, show buttons (fail open for better UX)
+      if (elements.startChatBtn) {
+        elements.startChatBtn.style.display = 'flex';
+      }
+    }
+  }
 
   function checkProductAuction(productId) {
     const url = `${API_BASE_URL}/auctions/product/${productId}`;
@@ -232,6 +274,9 @@
                 Pergi ke Lelang (Segera)
               `;
             }
+
+            // Check feature flags after auction section is shown
+            checkFeatureFlagsForButtons();
           } else if (elements.auctionSection) {
             elements.auctionSection.classList.add('hidden');
             currentAuction = null;
@@ -252,28 +297,49 @@
   // Add to cart functionality
   async function addToCart() {
     if (!currentProduct || !currentUser) return;
-    
+
+    // Check if checkout feature is enabled
+    try {
+      const flagResponse = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+        credentials: true
+      });
+
+      if (flagResponse.data.success && flagResponse.data.data) {
+        const flags = flagResponse.data.data.flags;
+        const checkoutEnabled = typeof flags.checkout_enabled === 'object'
+          ? flags.checkout_enabled.enabled
+          : flags.checkout_enabled;
+
+        if (!checkoutEnabled) {
+          showToast('Fitur checkout sedang tidak tersedia', 'error');
+          return;
+        }
+      }
+    } catch (error) {
+      console.error('Error checking feature flags:', error);
+    }
+
     const quantity = parseInt(elements.quantity.value) || 1;
     const productId = currentProduct.id || currentProduct.product_id;
-    
+
     if (quantity < 1) {
       showToast('Jumlah produk tidak valid', 'error');
       return;
     }
-    
+
     // Show loading state
     const btnText = elements.addToCartBtn.querySelector('.btn-text');
     const btnLoading = elements.addToCartBtn.querySelector('.btn-loading');
-    
+
     btnText.classList.add('hidden');
     btnLoading.classList.remove('hidden');
     elements.addToCartBtn.disabled = true;
-    
+
     const cartData = {
       product_id: productId,
       quantity: quantity
     };
-    
+
     try {
       const response = await AjaxUtils.post(`${API_BASE_URL}/cart`, cartData, {
         credentials: true
@@ -402,18 +468,79 @@
     elements.addToCartBtn.addEventListener('click', addToCart);
     
     if (elements.startChatBtn) {
-      elements.startChatBtn.addEventListener('click', () => {
+      elements.startChatBtn.addEventListener('click', async () => {
         if (currentProduct && currentProduct.store) {
+          // Check if chat feature is enabled
+          try {
+            const flagResponse = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+              credentials: true
+            });
+
+            if (flagResponse.data.success && flagResponse.data.data) {
+              const flags = flagResponse.data.data.flags;
+              const chatEnabled = typeof flags.chat_enabled === 'object'
+                ? flags.chat_enabled.enabled
+                : flags.chat_enabled;
+
+              if (!chatEnabled) {
+                window.location.href = '/feature-disabled?feature=chat_enabled';
+                return;
+              }
+            }
+          } catch (error) {
+            console.error('Error checking feature flags:', error);
+          }
+
           const storeId = currentProduct.store.id || currentProduct.store.store_id;
-          // Redirect to React chat page
-          window.location.href = `/chat?store_id=${storeId}`;
+
+          // Check if buyer already has chat room with this store, if not create one
+          try {
+            const nodeBackendUrl = (API_BASE_URL.replace(/\/api$/, '') || 'http://localhost:3000') + ':3111';
+            const response = await AjaxUtils.post(nodeBackendUrl + '/api/node/chat/rooms', {
+              store_id: storeId
+            }, {
+              credentials: true
+            });
+
+            if (response.data && response.data.success) {
+              // Navigate to chat with this store
+              window.location.href = `/chat?store_id=${storeId}`;
+            } else {
+              showToast('Gagal membuka chat', 'error');
+            }
+          } catch (error) {
+            console.error('Error creating/checking chat room:', error);
+            // Still redirect, React app will handle room creation
+            window.location.href = `/chat?store_id=${storeId}`;
+          }
         }
       });
     }
 
     if (elements.goToAuctionBtn) {
-      elements.goToAuctionBtn.addEventListener('click', () => {
+      elements.goToAuctionBtn.addEventListener('click', async () => {
         if (currentAuction) {
+          // Check if auction feature is enabled
+          try {
+            const flagResponse = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+              credentials: true
+            });
+
+            if (flagResponse.data.success && flagResponse.data.data) {
+              const flags = flagResponse.data.data.flags;
+              const auctionEnabled = typeof flags.auction_enabled === 'object'
+                ? flags.auction_enabled.enabled
+                : flags.auction_enabled;
+
+              if (!auctionEnabled) {
+                window.location.href = '/feature-disabled?feature=auction_enabled';
+                return;
+              }
+            }
+          } catch (error) {
+            console.error('Error checking feature flags:', error);
+          }
+
           const auctionId = currentAuction.auction_id || currentAuction.id;
           // Redirect to React auction detail page
           window.location.href = `/auction/${auctionId}`;

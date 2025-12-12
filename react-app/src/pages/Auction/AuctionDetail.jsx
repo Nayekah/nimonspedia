@@ -187,6 +187,32 @@ const AuctionDetail = () => {
 
   // Fetch current user from session
   useEffect(() => {
+    // Check feature flag before loading auction
+    const checkFeatureAccess = async () => {
+      try {
+        const response = await fetch('/api/user/feature-flags', {
+          credentials: 'include'
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data && data.data.flags) {
+            const auctionFlag = data.data.flags.auction_enabled;
+            const isEnabled = typeof auctionFlag === 'object' ? auctionFlag.enabled : auctionFlag;
+
+            if (isEnabled === false) {
+              navigate('/feature-disabled?feature=auction_enabled');
+              return false;
+            }
+          }
+        }
+        return true;
+      } catch (error) {
+        console.error('Error checking feature access:', error);
+        return true; // Fail open to avoid breaking UX
+      }
+    };
+
     const fetchCurrentUser = async () => {
       try {
         const response = await fetch('/api/user/me', {
@@ -232,7 +258,14 @@ const AuctionDetail = () => {
       }
     };
 
-    fetchCurrentUser();
+    const init = async () => {
+      const hasAccess = await checkFeatureAccess();
+      if (hasAccess) {
+        fetchCurrentUser();
+      }
+    };
+
+    init();
   }, [navigate]);
 
   // Fetch auction details
@@ -313,6 +346,23 @@ const AuctionDetail = () => {
       };
     }
   }, [socket, isConnected, auctionId]);
+
+  // Listen to feature flag updates (real-time)
+  useSocketEvent(socket, 'feature-flags-updated', async (data) => {
+    console.log('[AuctionDetail] Received feature-flags-updated:', data);
+
+    // Check if auction is now disabled
+    if (data.flags && data.flags.auction_enabled) {
+      const isEnabled = typeof data.flags.auction_enabled === 'object'
+        ? data.flags.auction_enabled.enabled
+        : data.flags.auction_enabled;
+
+      if (isEnabled === false) {
+        console.log('[AuctionDetail] Auction feature disabled, redirecting...');
+        navigate('/feature-disabled?feature=auction_enabled');
+      }
+    }
+  });
 
   // Listen to auction state updates
   useSocketEvent(socket, 'auction-state', (data) => {

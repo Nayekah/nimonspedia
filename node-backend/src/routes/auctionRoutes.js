@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const auctionService = require('../services/auctionService');
 const { verifySession } = require('../utils/sessionVerifier');
+const { checkAuctionEnabled } = require('../middleware/featureFlagMiddleware');
 
 // Middleware to verify session for all auction routes
 router.use(async (req, res, next) => {
@@ -18,6 +19,9 @@ router.use(async (req, res, next) => {
     req.user = user;
     next();
 });
+
+// Check if auction feature is enabled for all routes
+router.use(checkAuctionEnabled);
 
 // GET /api/node/auctions - Get auctions with filters and pagination
 router.get('/', async (req, res) => {
