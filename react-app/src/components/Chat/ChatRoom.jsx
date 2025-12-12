@@ -547,15 +547,24 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
 
     const fetchProducts = useCallback(async () => {
         if (!room) return;
+        console.log('[ChatRoom] Fetching products for store:', room.store_id);
         try {
-            const response = await axios.get(`/api/products`, {
-                params: { store_id: room.store_id, limit: 50 },
+            const response = await axios.get(`/api/stores/${room.store_id}/products`, {
+                params: { limit: 50 },
                 withCredentials: true
             });
+            console.log('[ChatRoom] Products API response:', response.data);
             if (response.data.success) {
-                const productsData = response.data.data.products || [];
-                console.log('[ChatRoom] Fetched products:', productsData);
+                const productsData = (response.data.data.items || []).map(product => ({
+                    product_id: product.product_id,
+                    name: product.product_name,
+                    price: product.price,
+                    image_path: product.main_image_path
+                }));
+                console.log('[ChatRoom] Mapped products:', productsData);
                 setProducts(productsData);
+            } else {
+                console.error('[ChatRoom] API returned success=false:', response.data);
             }
         } catch (err) {
             console.error('Failed to fetch products:', err);
@@ -691,7 +700,7 @@ const ChatRoom = ({ user, room, socket, connected, onBack }) => {
                                         )}
                                     </div>
                                     {msg.product_id && (
-                                        <a href={`/product/${msg.product_id}`} className="view-product-link" target="_blank" rel="noopener noreferrer">
+                                        <a href={`http://localhost/product-detail?id=${msg.product_id}`} className="view-product-link" target="_blank" rel="noopener noreferrer">
                                             Lihat Produk →
                                         </a>
                                     )}

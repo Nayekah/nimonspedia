@@ -152,7 +152,7 @@
       const fullImageUrl = imageUrl ? (imageUrl.startsWith('http') ? imageUrl : backendBaseUrl + imageUrl) : '/public/images/placeholder.jpg';
       
       const productLink = template.querySelector('[data-product-field="link"]');
-      productLink.href = `/product-detail.html?id=${item.id}`;
+      productLink.href = `/product-detail?id=${item.id}`;
       productLink.setAttribute('aria-label', `Lihat ${item.name}`);
       
       const img = template.querySelector('[data-product-field="image"]');
