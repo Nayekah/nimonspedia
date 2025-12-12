@@ -26,22 +26,7 @@
   let isFetching = false;
   let isGuest = true;
   let itemsPerPage = 12;
-
-  // ────────────────────────────────────────────────────────────────
-  //  Sample Fallback Data
-  // ────────────────────────────────────────────────────────────────
-  const sampleProducts = (() => {
-    const categories = ['Elektronik', 'Fashion', 'Rumah Tangga', 'Mainan'];
-    return Array.from({ length: 36 }, (_, i) => ({
-      id: i + 1,
-      name: `Produk Contoh ${i + 1}`,
-      price: Math.floor(10000 + Math.random() * 990000),
-      store: { id: (i % 5) + 1, name: `Toko ${(i % 5) + 1}` },
-      image: '/public/images/subaru.jpg',
-      category: categories[i % categories.length],
-      stock: i % 7 === 0 ? 0 : Math.floor(1 + Math.random() * 20),
-    }));
-  })();
+  let checkoutEnabled = true;
 
   // ────────────────────────────────────────────────────────────────
   // Utility Functions
@@ -96,6 +81,24 @@
     for (let i = 0; i < count; i++) {
       const skeleton = elements.skeletonCardTemplate.content.cloneNode(true);
       elements.container.appendChild(skeleton);
+    }
+  }
+
+  async function checkFeatureFlags() {
+    if (isGuest) return;
+    try {
+      const response = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+        credentials: true
+      });
+
+      if (response.data.success && response.data.data) {
+        const flags = response.data.data.flags;
+        checkoutEnabled = typeof flags.checkout_enabled === 'object'
+          ? flags.checkout_enabled.enabled
+          : flags.checkout_enabled;
+      }
+    } catch (error) {
+      console.error('Error checking feature flags:', error);
     }
   }
 
@@ -178,6 +181,9 @@
       } else if (isGuest) {
         addBtn.disabled = true;
         addBtn.title = 'Silakan login untuk menambahkan ke keranjang';
+      } else if (!checkoutEnabled) {
+        addBtn.disabled = true;
+        addBtn.title = 'Fitur checkout sedang tidak tersedia';
       } else {
         addBtn.addEventListener('click', (e) => {
           e.preventDefault();
@@ -278,30 +284,17 @@
           total = res.total || items.length;
         }
 
-        applyFilterOptionsFromData(items.length ? items : sampleProducts);
+        applyFilterOptionsFromData(items);
         renderProducts(items, page, itemsPerPage, total);
       })
       .catch(() => {
-        const all = sampleProducts;
-        applyFilterOptionsFromData(all);
-
-        const params = parseParams();
-        const filtered = all.filter((i) => {
-          const q = params.q?.toLowerCase();
-          if (q && !i.name.toLowerCase().includes(q)) return false;
-          if (params.category && i.category !== params.category) return false;
-          if (params.price_min && i.price < Number(params.price_min)) return false;
-          if (params.price_max && i.price > Number(params.price_max)) return false;
-          return true;
-        });
-
-        const start = (params.page - 1) * itemsPerPage;
-        const pageItems = filtered.slice(start, start + itemsPerPage);
-        renderProducts(pageItems, params.page, itemsPerPage, filtered.length);
+        // On error, show empty state
+        applyFilterOptionsFromData([]);
+        renderProducts([], 1, itemsPerPage, 0);
         
         // Update product count display
         if (elements.productsCount) {
-          elements.productsCount.textContent = `${filtered.length} produk`;
+          elements.productsCount.textContent = `0 produk`;
         }
       })
       .finally(() => {
@@ -342,6 +335,26 @@
 
   async function handleAddToCart(productId, productName, button) {
     if (!productId || isGuest) return;
+    
+    try {
+      const flagResponse = await AjaxUtils.get(API_BASE_URL + '/user/feature-flags', {
+        credentials: true
+      });
+
+      if (flagResponse.data.success && flagResponse.data.data) {
+        const flags = flagResponse.data.data.flags;
+        const checkoutEnabledCheck = typeof flags.checkout_enabled === 'object'
+          ? flags.checkout_enabled.enabled
+          : flags.checkout_enabled;
+
+        if (!checkoutEnabledCheck) {
+          showToast('Fitur checkout sedang tidak tersedia', 'error');
+          return;
+        }
+      }
+    } catch (error) {
+      console.error('Error checking feature flags:', error);
+    }
     
     // Store original button state
     const originalText = button.textContent;
@@ -416,6 +429,8 @@
     
     // Load cart count
     loadCartCount(user);
+    
+    checkFeatureFlags();
     
     // Load categories
     loadCategories();
