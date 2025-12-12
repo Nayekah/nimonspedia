@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useToast } from '../../components/Toast';
 import useWebSocket, { useSocketEvent } from '../../hooks/useWebSocket';
 import Navbar from '../../components/Navbar';
 import '../../styles/AuctionDetail.css';
@@ -7,6 +8,7 @@ import '../../styles/AuctionDetail.css';
 const AuctionDetail = () => {
   const { auctionId } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
 
   // State management
   const [auction, setAuction] = useState(null);
@@ -372,6 +374,20 @@ const AuctionDetail = () => {
     fetchBidHistory();
   });
 
+  // Listen to auction started (scheduled -> active transition)
+  useSocketEvent(socket, 'auction-started', (data) => {
+    console.log('[AuctionDetail] Received auction-started event:', data);
+    if (data.auctionId === parseInt(auctionId)) {
+      setAuction(prev => ({
+        ...prev,
+        status: 'active',
+        startTime: data.startTime,
+      }));
+      setRemainingSeconds(data.remainingSeconds);
+      toast.info('Lelang telah dimulai!', 3000);
+    }
+  });
+
   // Listen to new bids
   useSocketEvent(socket, 'new-bid', (data) => {
     if (data.auctionId === parseInt(auctionId)) {
@@ -441,9 +457,11 @@ const AuctionDetail = () => {
         ...prev,
         balance: prev.balance + data.previousBid,
       }));
-      
-      // Show toast notification
-      alert(`Anda telah di-outbid oleh ${data.bidderName}! Bid baru: ${formatPrice(data.newBid)}`);
+
+      // Only show toast if outbid by another user (not by yourself)
+      if (currentUser && data.newBidderId !== currentUser.user_id) {
+        toast.warning(`Anda telah di-outbid oleh ${data.bidderName}! Bid baru: ${formatPrice(data.newBid)}`, 5000);
+      }
     }
   });
 
@@ -495,13 +513,13 @@ const AuctionDetail = () => {
     e.preventDefault();
 
     if (!currentUser || currentUser.role !== 'BUYER') {
-      alert('Hanya pembeli yang dapat melakukan bid');
+      toast.error('Hanya pembeli yang dapat melakukan bid');
       return;
     }
 
     const amount = parseInt(bidAmount);
     if (isNaN(amount) || amount <= 0) {
-      alert('Jumlah bid tidak valid');
+      toast.error('Jumlah bid tidak valid');
       return;
     }
 
@@ -512,12 +530,12 @@ const AuctionDetail = () => {
       : (auction?.startingPrice || 0);
     
     if (amount < minBid) {
-      alert(`Bid minimal adalah ${formatPrice(minBid)}`);
+      toast.error(`Bid minimal adalah ${formatPrice(minBid)}`);
       return;
     }
 
     if (amount > currentUser.balance) {
-      alert('Saldo tidak mencukupi');
+      toast.error('Saldo tidak mencukupi');
       return;
     }
 
@@ -545,9 +563,9 @@ const AuctionDetail = () => {
         balance: prev.balance - amount,
       }));
 
-      alert('Bid berhasil ditempatkan!');
+      toast.success('Bid berhasil ditempatkan!');
     } catch (error) {
-      alert(error.message);
+      toast.error(error.message);
     } finally {
       setSubmitting(false);
     }
@@ -572,11 +590,11 @@ const AuctionDetail = () => {
       }
 
       const result = await response.json();
-      alert('Lelang berhasil dibatalkan');
+      toast.success('Lelang berhasil dibatalkan');
       setShowCancelModal(false);
       window.location.href = '/seller-products';
     } catch (error) {
-      alert(error.message);
+      toast.error(error.message);
     }
   };
 
@@ -599,10 +617,10 @@ const AuctionDetail = () => {
       }
 
       const result = await response.json();
-      alert('Lelang berhasil dihentikan');
+      toast.success('Lelang berhasil dihentikan');
       window.location.href = '/seller-products';
     } catch (error) {
-      alert(error.message);
+      toast.error(error.message);
     }
   };
 

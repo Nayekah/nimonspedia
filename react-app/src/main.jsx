@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { ToastProvider } from './components/Toast'
 import './index.css'
 import './styles/fonts.css'
 
@@ -35,27 +36,29 @@ const App = () => {
   }, [pushNotification.isSubscribed, pushNotification.error]);
 
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Admin Routes */}
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin" element={<AdminDashboard />} />
+    <ToastProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Admin Routes */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin" element={<AdminDashboard />} />
 
-        {/* Feature Disabled Route */}
-        <Route path="/feature-disabled" element={<FeatureDisabled />} />
+          {/* Feature Disabled Route */}
+          <Route path="/feature-disabled" element={<FeatureDisabled />} />
 
-        {/* Chat Routes (Placeholder) */}
-        <Route path="/chat" element={<ChatPage />} />
+          {/* Chat Routes (Placeholder) */}
+          <Route path="/chat" element={<ChatPage />} />
 
-        {/* Auction Routes */}
-        <Route path="/auction" element={<AuctionList />} />
-        <Route path="/auctions" element={<AuctionList />} />
-        <Route path="/auction/:auctionId" element={<AuctionDetail />} />
+          {/* Auction Routes */}
+          <Route path="/auction" element={<AuctionList />} />
+          <Route path="/auctions" element={<AuctionList />} />
+          <Route path="/auction/:auctionId" element={<AuctionDetail />} />
 
-        {/* Default redirect */}
-        <Route path="*" element={<Navigate to="/admin/login" replace />} />
-      </Routes>
-    </BrowserRouter>
+          {/* Default redirect */}
+          <Route path="*" element={<Navigate to="/admin/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </ToastProvider>
   )
 }
 
