@@ -51,6 +51,8 @@ class SellerProductController extends Controller {
         }
 
         $query = $_GET ?? [];
+        $tab = isset($query['tab']) ? trim($query['tab']) : 'all';
+
         $filters = [
             'search' => isset($query['search']) ? trim($query['search']) : '',
             'category_id' => isset($query['category_id']) ? (int)$query['category_id'] : null,
@@ -60,29 +62,61 @@ class SellerProductController extends Controller {
             'per_page' => isset($query['per_page']) ? (int)$query['per_page'] : 10
         ];
 
-        $result = $this->productModel->getProductsByStore($store['store_id'], $filters);
+        // For history tab, use auction-centric query
+        if ($tab === 'history') {
+            $result = $this->productModel->getAuctionHistoryByStore($store['store_id'], $filters);
 
-        $products = array_map(function ($product) {
-            $categoryNames = [];
-            if ($product['categories']) {
-                $categoryNames = array_map(function ($name) {
-                    return InputSanitizer::sanitizeText($name);
-                }, explode(', ', $product['categories']));
-            }
-            return [
-                'product_id' => (int)$product['product_id'],
-                'product_name' => InputSanitizer::sanitizeText($product['product_name']),
-                'price' => (int)$product['price'],
-                'stock' => (int)$product['stock'],
-                'status' => $product['status'],
-                'main_image_path' => $product['main_image_path'],
-                'categories' => $categoryNames,
-                'has_auction' => (bool)$product['has_auction'],
-                'has_active_auction' => (bool)$product['has_active_auction'],
-                'seller_has_active_auction' => (bool)$product['seller_has_active_auction'],
-                'auction_id' => $product['auction_id'] ? (int)$product['auction_id'] : null
-            ];
-        }, $result['products']);
+            $products = array_map(function ($auction) {
+                $categoryNames = [];
+                if ($auction['categories']) {
+                    $categoryNames = array_map(function ($name) {
+                        return InputSanitizer::sanitizeText($name);
+                    }, explode(', ', $auction['categories']));
+                }
+                return [
+                    'product_id' => (int)$auction['product_id'],
+                    'product_name' => InputSanitizer::sanitizeText($auction['product_name']),
+                    'price' => (int)$auction['price'],
+                    'stock' => (int)$auction['stock'],
+                    'status' => $auction['status'],
+                    'main_image_path' => $auction['main_image_path'],
+                    'categories' => $categoryNames,
+                    'has_auction' => false,
+                    'has_active_auction' => false,
+                    'seller_has_active_auction' => false,
+                    'auction_id' => (int)$auction['auction_id'],
+                    'latest_auction_id' => (int)$auction['auction_id'],
+                    'latest_auction_status' => $auction['auction_status']
+                ];
+            }, $result['auctions']);
+        } else {
+            // For other tabs, use product-centric query
+            $result = $this->productModel->getProductsByStore($store['store_id'], $filters);
+
+            $products = array_map(function ($product) {
+                $categoryNames = [];
+                if ($product['categories']) {
+                    $categoryNames = array_map(function ($name) {
+                        return InputSanitizer::sanitizeText($name);
+                    }, explode(', ', $product['categories']));
+                }
+                return [
+                    'product_id' => (int)$product['product_id'],
+                    'product_name' => InputSanitizer::sanitizeText($product['product_name']),
+                    'price' => (int)$product['price'],
+                    'stock' => (int)$product['stock'],
+                    'status' => $product['status'],
+                    'main_image_path' => $product['main_image_path'],
+                    'categories' => $categoryNames,
+                    'has_auction' => (bool)$product['has_auction'],
+                    'has_active_auction' => (bool)$product['has_active_auction'],
+                    'seller_has_active_auction' => (bool)$product['seller_has_active_auction'],
+                    'auction_id' => $product['auction_id'] ? (int)$product['auction_id'] : null,
+                    'latest_auction_id' => $product['latest_auction_id'] ? (int)$product['latest_auction_id'] : null,
+                    'latest_auction_status' => $product['latest_auction_status'] ?? null
+                ];
+            }, $result['products']);
+        }
 
         Response::success('Products fetched', [
             'products' => $products,
